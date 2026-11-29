@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Repository-local AI context and agent entry point (kept only on this machine).
+/.ai/
+/AGENTS.md
