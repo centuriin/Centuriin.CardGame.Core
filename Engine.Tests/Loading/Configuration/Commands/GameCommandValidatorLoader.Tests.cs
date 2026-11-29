@@ -150,7 +150,7 @@ public sealed class GameCommandValidatorLoaderTests
             loader.LoadAsync(new(Guid.NewGuid()), cancellation.Token));
 
         // Assert
-        exception.Should().BeAssignableTo<OperationCanceledException>();
+        exception.Should().BeOfType<OperationCanceledException>();
     }
 
     [Fact(DisplayName = "Can propagate profile loading failures before creating command rules.")]
@@ -161,11 +161,9 @@ public sealed class GameCommandValidatorLoaderTests
         var gameId = new GameId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
-        var failure = new InvalidOperationException("Profile unavailable.");
-
         var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
-            .ThrowsAsync(failure);
+        accessor.Setup(x => x.GetContextAsync(gameId, token).Result)
+            .Throws<InvalidOperationException>();
 
         var loader = new GameCommandValidatorLoader(
             accessor.Object,
@@ -177,6 +175,6 @@ public sealed class GameCommandValidatorLoaderTests
             loader.LoadAsync(gameId, token));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 }

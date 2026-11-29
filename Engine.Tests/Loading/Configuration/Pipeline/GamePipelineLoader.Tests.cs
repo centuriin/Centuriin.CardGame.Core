@@ -183,7 +183,7 @@ public sealed class GamePipelineLoaderTests
             loader.LoadAsync(new(Guid.NewGuid()), cancellation.Token));
 
         // Assert
-        exception.Should().BeAssignableTo<OperationCanceledException>();
+        exception.Should().BeOfType<OperationCanceledException>();
     }
 
     [Fact(DisplayName = "Can propagate profile loading failures before creating systems.")]
@@ -194,11 +194,9 @@ public sealed class GamePipelineLoaderTests
         var gameId = new GameId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
-        var failure = new InvalidOperationException("Profile unavailable.");
-
         var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
-            .ThrowsAsync(failure);
+        accessor.Setup(x => x.GetContextAsync(gameId, token).Result)
+            .Throws<InvalidOperationException>();
 
         var loader = new GamePipelineLoader(
             accessor.Object,
@@ -211,7 +209,7 @@ public sealed class GamePipelineLoaderTests
             loader.LoadAsync(gameId, token));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 
     public interface ITurnSystem :

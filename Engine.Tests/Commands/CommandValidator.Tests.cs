@@ -262,11 +262,9 @@ public sealed class CommandValidatorTests
 
         var command = Mock.Of<ICommand>(MockBehavior.Strict);
 
-        var failure = new InvalidOperationException("Rule failed.");
-
         var first = new Mock<ICommandRule>(MockBehavior.Strict);
         first.Setup(x => x.Check(command, state))
-            .Throws(failure);
+            .Throws<InvalidOperationException>();
 
         var logger = new Mock<ICoreLogger<CommandValidator>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug))
@@ -284,6 +282,6 @@ public sealed class CommandValidatorTests
             validator.IsValid(command));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 }

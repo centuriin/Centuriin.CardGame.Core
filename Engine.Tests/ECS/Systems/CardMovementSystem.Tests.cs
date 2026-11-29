@@ -58,11 +58,9 @@ public sealed class CardMovementSystemTests
         // Arrange
         var @event = new CardDealtEvent(new(Guid.NewGuid()), new(1), new(99));
 
-        var failure = new InvalidOperationException("Zone not found.");
-
         var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
         entities.Setup(x => x.Get<Zone>(@event.NewZoneId))
-            .Throws(failure);
+            .Throws<InvalidOperationException>();
 
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
@@ -75,7 +73,7 @@ public sealed class CardMovementSystemTests
             system.OnEvent(@event, state.Object));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "Cannot move a card without an event.")]

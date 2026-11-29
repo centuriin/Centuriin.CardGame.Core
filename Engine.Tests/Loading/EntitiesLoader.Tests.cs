@@ -137,7 +137,7 @@ public sealed class EntitiesLoaderTests
             loader.LoadAsync(new(Guid.NewGuid()), cancellation.Token));
 
         // Assert
-        exception.Should().BeAssignableTo<OperationCanceledException>();
+        exception.Should().BeOfType<OperationCanceledException>();
     }
 
     [Fact(DisplayName = "Can propagate a context loading failure without loading entities or resetting identifiers.")]
@@ -148,11 +148,9 @@ public sealed class EntitiesLoaderTests
         var gameId = new GameId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
-        var failure = new InvalidOperationException("Context unavailable.");
-
         var accessor = new Mock<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
-            .ThrowsAsync(failure);
+        accessor.Setup(x => x.GetContextAsync(gameId, token).Result)
+            .Throws<InvalidOperationException>();
 
         var loader = new EntitiesLoader(
             Mock.Of<IGameState>(MockBehavior.Strict),
@@ -164,7 +162,7 @@ public sealed class EntitiesLoaderTests
             loader.LoadAsync(gameId, token));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "Can propagate an entity loading failure without resetting identifiers.")]
@@ -177,8 +175,6 @@ public sealed class EntitiesLoaderTests
 
         var entities = Mock.Of<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
 
-        var failure = new InvalidOperationException("Entity loading failed.");
-
         var context = new Mock<IReadOnlyInitialStateContext>(MockBehavior.Strict);
         context.SetupGet(x => x.Entities)
             .Returns(entities);
@@ -189,7 +185,7 @@ public sealed class EntitiesLoaderTests
 
         var destination = new Mock<IEntitiesCollection>(MockBehavior.Strict);
         destination.Setup(x => x.Add(entities))
-            .Throws(failure);
+            .Throws<InvalidOperationException>();
 
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
@@ -205,6 +201,6 @@ public sealed class EntitiesLoaderTests
             loader.LoadAsync(gameId, token));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 }

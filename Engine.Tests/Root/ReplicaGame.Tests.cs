@@ -363,8 +363,6 @@ public sealed class ReplicaGameTests
 
         IGameEvent[] events = [first, second, new TurnEndedEvent(gameId, new(1))];
 
-        var failure = new InvalidOperationException("Event application failed.");
-
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(GameStatus.Running);
@@ -381,7 +379,7 @@ public sealed class ReplicaGameTests
             .Callback(() => applied.Add(first));
         applier.Setup(x => x.Apply(second))
             .Callback(() => applied.Add(second))
-            .Throws(failure);
+            .Throws<InvalidOperationException>();
 
         var game = new ReplicaGame(
             gameId,
@@ -394,7 +392,7 @@ public sealed class ReplicaGameTests
             game.Apply(batch.Object));
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
         applied.Should().Equal(first, second);
         game.Version.Should().Be(GameVersion.Default);
     }

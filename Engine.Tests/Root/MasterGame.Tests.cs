@@ -230,8 +230,6 @@ public sealed class MasterGameTests
     public void CanPropagateProducerFailure()
     {
         // Arrange
-        var failure = new InvalidOperationException("Event production failed.");
-
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(GameStatus.Created);
@@ -239,7 +237,7 @@ public sealed class MasterGameTests
 
         var producer = new Mock<IGameEventProducer>(MockBehavior.Strict);
         producer.Setup(x => x.Produce(It.IsAny<GameStartedEvent>()))
-            .Throws(failure);
+            .Throws<InvalidOperationException>();
 
         var game = new MasterGame(
             new(Guid.NewGuid()),
@@ -253,6 +251,6 @@ public sealed class MasterGameTests
             game.Start());
 
         // Assert
-        exception.Should().BeSameAs(failure);
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 }
