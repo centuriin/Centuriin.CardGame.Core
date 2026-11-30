@@ -1,7 +1,9 @@
-﻿using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
+using Centuriin.CardGame.Core.Engine.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
@@ -14,14 +16,14 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Reserves the Drunkard-specific dealing system implementation.
+/// Deals the shared deck to the Drunkard participants.
 /// </summary>
 internal sealed class DealerSystem :
     ISystem,
-    IProducingSubscriber<GameStartedEvent>
+    IProducingSubscriber<GameStartedEvent>,
+    IConsumingSubscriber<OrderedCardDealtEvent>
 {
-    private const int PLAYERS_COUNT = 2;
-
+    /// <inheritdoc/>
     public void OnEvent(
         GameStartedEvent @event,
         IReadOnlyGameState readOnlyGameState,
@@ -31,43 +33,58 @@ internal sealed class DealerSystem :
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
         ArgumentNullException.ThrowIfNull(eventBusWriter);
 
-        var deckId = readOnlyGameState.Entities.Query<Zone>()
-            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Deck)
-            .Single()
-            .Id;
-
-        var deckCards = readOnlyGameState.Entities.Query<Card>()
-            .WithComponent((ZoneComponent x) => x.CurrentZoneId == deckId)
-            .Shuffle()
-            .ToList();
-
-        var activePlayers = readOnlyGameState.Entities.Query<Player>()
+        var entities = readOnlyGameState.Entities;
+        var hands = entities
+            .Query<Player>()
             .WithComponent((PlayerRoleComponent x) => x.Role.HasFlag(PlayerRole.Participant))
-            .ToList();
-
-        if (activePlayers.Count != PLAYERS_COUNT)
-        {
-            throw new InvalidOperationException(
-                $"Active players count should be {PLAYERS_COUNT}," +
-                $" but found {activePlayers.Count}");
-        }
-
-        var cardPerPlayerCount = deckCards.Count / PLAYERS_COUNT;
-
-        for (var i = 0; i < activePlayers.Count; i++)
-        {
-            var player = activePlayers[i];
-
-            var hand = readOnlyGameState.Entities.Query<Zone>()
+            .Select(player => entities
+                .Query<Zone>()
+                .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Hand)
                 .WithComponent((OwnerComponent x) => x.CurrentOwnerId == player.Id)
-                .Single();
+                .Single());
 
-            foreach (var card in deckCards
-                .Skip(i * cardPerPlayerCount)
-                .Take(cardPerPlayerCount))
-            {
-                eventBusWriter.Write(new CardDealtEvent(@event.GameId, card.Id, hand.Id));
-            }
+        var nextDeals = new Queue<(EntityId ZoneId, int Position)>(
+            hands.Select(hand => (hand.Id, 0)));
+
+        var deck = entities
+            .Query<Zone>()
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Deck)
+            .Single();
+
+        var shuffledCards = entities
+            .Query<Card>()
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == deck.Id)
+            .Select(card => card.Id)
+            .Shuffle();
+
+        foreach (var cardId in shuffledCards)
+        {
+            var (zoneId, position) = nextDeals.Dequeue();
+
+            var dealt = new OrderedCardDealtEvent(
+                @event.GameId,
+                cardId,
+                zoneId,
+                position);
+
+            eventBusWriter.Write(dealt);
+            nextDeals.Enqueue((zoneId, position + 1));
         }
+    }
+
+    /// <inheritdoc/>
+    public void OnEvent(OrderedCardDealtEvent @event, IGameState gameState)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(gameState);
+
+        var zone = gameState.Entities.Get<Zone>(@event.NewZoneId);
+        var ownerId = zone.Get<OwnerComponent>().CurrentOwnerId;
+        var card = gameState.Entities.Get<Card>(@event.CardId);
+
+        card.Set(
+            new OwnerComponent(ownerId),
+            new ZoneComponent(zone.Id),
+            new PositionComponent(@event.Position));
     }
 }

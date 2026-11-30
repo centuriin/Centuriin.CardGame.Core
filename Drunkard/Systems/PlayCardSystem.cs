@@ -1,0 +1,127 @@
+using Centuriin.CardGame.Core.Drunkard.Events;
+using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.ECS.Components;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
+using Centuriin.CardGame.Core.Engine.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.ECS.Systems;
+using Centuriin.CardGame.Core.Engine.Events;
+using Centuriin.CardGame.Core.Engine.Events.Dispatching;
+using Centuriin.CardGame.Core.Engine.Events.Domain;
+using Centuriin.CardGame.Core.Engine.Root.State;
+
+namespace Centuriin.CardGame.Core.Drunkard.Systems;
+
+/// <summary>
+/// Plays the participant's top card, refilling their hand from discard when needed.
+/// </summary>
+internal sealed class PlayCardSystem :
+    ISystem,
+    IProducingSubscriber<PlayCardEvent>,
+    IConsumingSubscriber<HandRefilledEvent>,
+    IConsumingSubscriber<CardPlayedEvent>
+{
+    /// <inheritdoc/>
+    public void OnEvent(
+        PlayCardEvent @event,
+        IReadOnlyGameState readOnlyGameState,
+        IGameEventBusWriter eventBusWriter)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(readOnlyGameState);
+        ArgumentNullException.ThrowIfNull(eventBusWriter);
+
+        var entities = readOnlyGameState.Entities;
+        var zones = entities.Query<Zone>();
+
+        var table = zones
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot)
+            .WithComponent((TemplateComponent x) => x.TemplateId == SlotTemplates.Table)
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == @event.PlayerId)
+            .Single();
+
+        var hand = zones
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Hand)
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == @event.PlayerId)
+            .Single();
+
+        var cards = entities.Query<Card>();
+        var cardId = cards
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == hand.Id)
+            .MinBy(card => card.Get<PositionComponent>().Position)?.Id;
+
+        if (cardId is null)
+        {
+            var discard = zones
+                .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot)
+                .WithComponent((TemplateComponent x) => x.TemplateId == SlotTemplates.Discard)
+                .WithComponent((OwnerComponent x) => x.CurrentOwnerId == @event.PlayerId)
+                .Single();
+
+            var refilledCards = cards
+                .WithComponent((ZoneComponent x) => x.CurrentZoneId == discard.Id)
+                .OrderBy(card => card.Get<PositionComponent>().Position)
+                .Select(card => card.Id)
+                .ToList();
+
+            cardId = refilledCards.First();
+
+            eventBusWriter.Write(
+                new HandRefilledEvent(@event.GameId, hand.Id, refilledCards));
+        }
+
+        eventBusWriter.Write(
+            new CardPlayedEvent(
+                @event.GameId,
+                @event.PlayerId,
+                cardId.Value,
+                table.Id));
+    }
+
+    /// <inheritdoc/>
+    public void OnEvent(HandRefilledEvent @event, IGameState gameState)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(gameState);
+
+        var hand = gameState.Entities.Get<Zone>(@event.HandId);
+        var ownerId = hand.Get<OwnerComponent>().CurrentOwnerId;
+
+        var position = 0;
+
+        foreach (var cardId in @event.CardIds)
+        {
+            var card = gameState.Entities.Get<Card>(cardId);
+
+            PlaceCard(card, hand.Id, ownerId, position);
+            position++;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void OnEvent(CardPlayedEvent @event, IGameState gameState)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(gameState);
+
+        var table = gameState.Entities.Get<Zone>(@event.ZoneId);
+        var ownerId = table.Get<OwnerComponent>().CurrentOwnerId;
+        var card = gameState.Entities.Get<Card>(@event.CardId);
+
+        PlaceCard(card, table.Id, ownerId, position: 0);
+    }
+
+    private static void PlaceCard(
+        EditableEntity<Card> card,
+        EntityId zoneId,
+        EntityId ownerId,
+        int position)
+    {
+        card.Set(
+            new OwnerComponent(ownerId),
+            new ZoneComponent(zoneId),
+            new PositionComponent(position));
+    }
+}
