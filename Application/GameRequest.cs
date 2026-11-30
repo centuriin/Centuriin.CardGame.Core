@@ -35,8 +35,8 @@ public sealed class GameRequest
     /// The game-specific settings.
     /// </param>
     public GameRequest(
-        GameTypeId gameTypeId, 
-        PlayerId playerId, 
+        GameTypeId gameTypeId,
+        PlayerId playerId,
         IGameSettings settings)
     {
         GameTypeId = gameTypeId;

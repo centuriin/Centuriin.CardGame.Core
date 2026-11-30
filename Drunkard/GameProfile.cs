@@ -1,4 +1,8 @@
-﻿using Centuriin.CardGame.Core.Engine.Commands.Rules;
+using Centuriin.CardGame.Core.Drunkard.Events;
+using Centuriin.CardGame.Core.Drunkard.Systems;
+using Centuriin.CardGame.Core.Engine.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.ECS.Systems;
+using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration.Commands;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
@@ -13,7 +17,27 @@ internal sealed class GameProfile : IGameProfile
         ArgumentNullException.ThrowIfNull(configurableGamePipeline);
 
         _ = configurableGamePipeline
-            .UseDefaultProfile();
+            .UseDefaultProfile()
+
+            .Replace<DefaultDealerSystem, DealerSystem>()
+                .ForEvent<GameStartedEvent>()
+                .ForEvent<OrderedCardDealtEvent>()
+                .Pipeline
+
+            .Add<PlayCardSystem>()
+                .ForEvent<PlayCardEvent>()
+                .ForEvent<HandRefilledEvent>()
+                .ForEvent<CardPlayedEvent>()
+                .Pipeline
+
+            .Add<BattleSystem>()
+                .ForEvent<CardPlayedEvent>()
+                .ForEvent<BattleResolvedEvent>()
+                .Pipeline
+
+            .Add<VictorySystem>()
+                .ForEvent<BattleResolvedEvent>()
+                .ForEvent<GameWonEvent>();
     }
 
     /// <inheritdoc/>

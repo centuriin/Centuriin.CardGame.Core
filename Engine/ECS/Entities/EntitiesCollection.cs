@@ -65,7 +65,7 @@ public sealed class EntitiesCollection : IEntitiesCollection
     }
 
     /// <inheritdoc/>
-    public void Remove(EntityBase entity) => 
+    public void Remove(EntityBase entity) =>
         _ = ((IDictionary<EntityId, EntityBase>)_entities[entity.GetType()])
             .Remove(entity.Id);
 
@@ -118,11 +118,11 @@ public sealed class EntitiesCollection : IEntitiesCollection
     }
 
     /// <inheritdoc/>
-    public IEnumerator<EntityBase> GetEnumerator() => 
+    public IEnumerator<EntityBase> GetEnumerator() =>
         _entities.Values
             .SelectMany(x => x.Values.OfType<EntityBase>())
             .GetEnumerator();
-    
+
     /// <inheritdoc/>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

@@ -32,7 +32,7 @@ public sealed class GameStartupService : IGameStartupService
 
     /// <inheritdoc/>
     public async Task<IGameSession> StartupGameAsync(
-        GameDescription description, 
+        GameDescription description,
         CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(description);

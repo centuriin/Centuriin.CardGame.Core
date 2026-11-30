@@ -15,7 +15,7 @@ public sealed class CardFactory : EntityFactoryBase<Card, CardTemplate>
     /// <param name="entityIdProvider">
     /// The provider used to allocate entity identifiers.
     /// </param>
-    public CardFactory(IEntityIdProvider entityIdProvider) 
+    public CardFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)
     {
     }

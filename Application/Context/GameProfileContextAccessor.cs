@@ -46,7 +46,7 @@ public sealed class GameProfileContextAccessor :
                 $"Can't find description for game {gameId.Value}.");
 
         var module = await _profilesRepository.GetModuleAsync(
-            description.GameTypeId, 
+            description.GameTypeId,
             token);
 
         return new Context

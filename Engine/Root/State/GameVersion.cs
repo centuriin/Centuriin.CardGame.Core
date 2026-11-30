@@ -39,7 +39,7 @@ public readonly record struct GameVersion : IComparable<GameVersion>
     /// <returns>
     /// The resulting value.
     /// </returns>
-    public static GameVersion operator ++(GameVersion version) => 
+    public static GameVersion operator ++(GameVersion version) =>
         new(version.Value + 1);
 
     /// <summary>
@@ -54,7 +54,7 @@ public readonly record struct GameVersion : IComparable<GameVersion>
     /// <returns>
     /// The result of the comparison.
     /// </returns>
-    public static bool operator >(GameVersion first, GameVersion second) => 
+    public static bool operator >(GameVersion first, GameVersion second) =>
         first.Value > second.Value;
 
     /// <summary>
@@ -84,7 +84,7 @@ public readonly record struct GameVersion : IComparable<GameVersion>
     /// <returns>
     /// The result of the comparison.
     /// </returns>
-    public static bool operator <(GameVersion first, GameVersion second) => 
+    public static bool operator <(GameVersion first, GameVersion second) =>
         first.Value < second.Value;
 
     /// <summary>

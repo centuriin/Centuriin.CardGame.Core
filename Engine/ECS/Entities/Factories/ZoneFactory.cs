@@ -15,12 +15,12 @@ public sealed class ZoneFactory : EntityFactoryBase<Zone, ZoneTemplate>
     /// <param name="entityIdProvider">
     /// The provider used to allocate entity identifiers.
     /// </param>
-    public ZoneFactory(IEntityIdProvider entityIdProvider) 
+    public ZoneFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)
     {
     }
 
     /// <inheritdoc/>
-    protected override Zone CreateEntity(EntityId id, ZoneTemplate template) => 
+    protected override Zone CreateEntity(EntityId id, ZoneTemplate template) =>
         new(id, [.. template.Components, new TemplateComponent(template.Id)]);
 }

@@ -1,7 +1,7 @@
 using Centuriin.CardGame.Core.Engine.ECS.Components;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 
 using FluentAssertions;
 

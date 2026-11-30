@@ -15,7 +15,7 @@ public sealed class Player : EntityBase, IEquatable<Player>
         new(
             EntityId.Default,
             [
-                new PlayerRoleComponent(PlayerRole.Bank), 
+                new PlayerRoleComponent(PlayerRole.Bank),
                 PlayerIdentifierComponent.System
             ]);
 

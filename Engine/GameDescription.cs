@@ -42,7 +42,7 @@ public sealed class GameDescription
     /// </param>
     public GameDescription(
         GameId gameId,
-        GameTypeId gameTypeId, 
+        GameTypeId gameTypeId,
         IGameSettings gameSettings,
         IReadOnlyList<PlayerId> playerIds)
     {

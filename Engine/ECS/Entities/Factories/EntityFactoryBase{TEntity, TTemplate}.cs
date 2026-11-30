@@ -38,7 +38,7 @@ public abstract class EntityFactoryBase<TEntity, TTemplate> :
 
         var entities = new List<EditableEntity<TEntity>>(templates.Count);
 
-        foreach(var template in templates)
+        foreach (var template in templates)
         {
             entities.Add(new(CreateEntity(_entityIdProvider.GetNextId(), template)));
         }

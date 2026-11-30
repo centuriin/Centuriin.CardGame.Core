@@ -14,7 +14,7 @@ public sealed class PlayerFactory : EntityFactoryBase<Player, PlayerTemplate>
     /// <param name="entityIdProvider">
     /// The provider used to allocate entity identifiers.
     /// </param>
-    public PlayerFactory(IEntityIdProvider entityIdProvider) 
+    public PlayerFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)
     {
     }
