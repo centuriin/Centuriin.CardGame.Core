@@ -24,20 +24,20 @@ internal sealed class DefaultProfile : IGameProfile
         ArgumentNullException.ThrowIfNull(configurableGamePipeline);
 
         _ = configurableGamePipeline
-            .Add<SetupTurnFlowSystem>()
+            .Add<DefaultSetupTurnFlowSystem>()
                 .ForEvent<GameStartedEvent>()
                 .Pipeline
 
-            .Add<DealerSystem>()
+            .Add<DefaultDealerSystem>()
                 .ForEvent<GameStartedEvent>()
                 .Pipeline
 
-            .Add<TurnFlowSystem>()
+            .Add<DefaultTurnFlowSystem>()
                 .ForEvent<TurnFlowDefinedEvent>()
                 .ForEvent<TurnEndedEvent>()
                 .Pipeline
 
-            .Add<CardMovementSystem>()
+            .Add<DefaultCardMovementSystem>()
                 .ForEvent<CardDealtEvent>();
     }
     /// <inheritdoc/>

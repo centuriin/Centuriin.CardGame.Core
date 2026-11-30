@@ -10,7 +10,7 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 /// <summary>
 /// Applies card-dealing events by changing the card's owner and zone.
 /// </summary>
-public sealed class CardMovementSystem :
+public sealed class DefaultCardMovementSystem :
     ISystem,
     IConsumingSubscriber<CardDealtEvent>
 {

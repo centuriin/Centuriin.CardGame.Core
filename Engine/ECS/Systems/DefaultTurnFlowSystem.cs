@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 /// <summary>
 /// Applies turn order changes and produces notifications for the next active player.
 /// </summary>
-public sealed class TurnFlowSystem :
+public sealed class DefaultTurnFlowSystem :
     ISystem,
     IConsumingSubscriber<TurnFlowDefinedEvent>,
     IProducingSubscriber<TurnFlowDefinedEvent>,

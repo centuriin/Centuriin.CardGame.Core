@@ -13,7 +13,7 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 /// <summary>
 /// Produces the initial card-dealing events for zones that request starting cards.
 /// </summary>
-public sealed class DealerSystem :
+public sealed class DefaultDealerSystem :
     ISystem,
     IProducingSubscriber<GameStartedEvent>
 {

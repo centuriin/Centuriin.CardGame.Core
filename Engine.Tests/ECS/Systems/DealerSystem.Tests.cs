@@ -53,7 +53,7 @@ public sealed class DealerSystemTests
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
             .Callback<IGameEvent>(e => events.Add((CardDealtEvent)e));
 
-        var system = new DealerSystem();
+        var system = new DefaultDealerSystem();
 
         // Act
         system.OnEvent(new GameStartedEvent(gameId), state.Object, writer.Object);
@@ -103,7 +103,7 @@ public sealed class DealerSystemTests
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
             .Callback<IGameEvent>(e => events.Add((CardDealtEvent)e));
 
-        var system = new DealerSystem();
+        var system = new DefaultDealerSystem();
 
         // Act
         system.OnEvent(new GameStartedEvent(new(Guid.NewGuid())), state.Object, writer.Object);
@@ -132,7 +132,7 @@ public sealed class DealerSystemTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var system = new DealerSystem();
+        var system = new DefaultDealerSystem();
 
         // Act
         var exception = Record.Exception(() =>
@@ -167,7 +167,7 @@ public sealed class DealerSystemTests
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()));
 
-        var system = new DealerSystem();
+        var system = new DefaultDealerSystem();
 
         // Act
         var exception = Record.Exception(() =>
@@ -186,7 +186,7 @@ public sealed class DealerSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new DealerSystem().OnEvent(
+            new DefaultDealerSystem().OnEvent(
                 null!,
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -201,7 +201,7 @@ public sealed class DealerSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new DealerSystem().OnEvent(
+            new DefaultDealerSystem().OnEvent(
                 new GameStartedEvent(new(Guid.NewGuid())),
                 null!,
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -216,7 +216,7 @@ public sealed class DealerSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new DealerSystem().OnEvent(
+            new DefaultDealerSystem().OnEvent(
                 new GameStartedEvent(new(Guid.NewGuid())),
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 null!));

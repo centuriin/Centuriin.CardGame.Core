@@ -35,18 +35,18 @@ public sealed class ConfigurableGamePipelineTests
         var pipeline = new ConfigurableGamePipeline();
 
         // Act
-        pipeline.Add<SetupTurnFlowSystem>();
-        pipeline.Add<TurnFlowSystem>();
-        pipeline.AddAfter<SetupTurnFlowSystem, DealerSystem>();
-        pipeline.AddBefore<TurnFlowSystem, CardMovementSystem>();
+        pipeline.Add<DefaultSetupTurnFlowSystem>();
+        pipeline.Add<DefaultTurnFlowSystem>();
+        pipeline.AddAfter<DefaultSetupTurnFlowSystem, DefaultDealerSystem>();
+        pipeline.AddBefore<DefaultTurnFlowSystem, DefaultCardMovementSystem>();
         var systems = pipeline.Freeze();
 
         // Assert
         systems.Select(x => x.SystemType).Should().Equal(
-            typeof(SetupTurnFlowSystem),
-            typeof(DealerSystem),
-            typeof(CardMovementSystem),
-            typeof(TurnFlowSystem));
+            typeof(DefaultSetupTurnFlowSystem),
+            typeof(DefaultDealerSystem),
+            typeof(DefaultCardMovementSystem),
+            typeof(DefaultTurnFlowSystem));
     }
 
     [Fact(DisplayName = "Can replace a system at its current position with a new subscription configuration.")]
@@ -55,21 +55,21 @@ public sealed class ConfigurableGamePipelineTests
     {
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
-        pipeline.Add<SetupTurnFlowSystem>();
-        pipeline.Add<DealerSystem>()
+        pipeline.Add<DefaultSetupTurnFlowSystem>();
+        pipeline.Add<DefaultDealerSystem>()
             .ForEvent<GameStartedEvent>();
-        pipeline.Add<TurnFlowSystem>();
+        pipeline.Add<DefaultTurnFlowSystem>();
 
         // Act
-        pipeline.Replace<DealerSystem, CardMovementSystem>()
+        pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>()
             .ForEvent<CardDealtEvent>();
         var systems = pipeline.Freeze().ToArray();
 
         // Assert
         systems.Select(x => x.SystemType).Should().Equal(
-            typeof(SetupTurnFlowSystem),
-            typeof(CardMovementSystem),
-            typeof(TurnFlowSystem));
+            typeof(DefaultSetupTurnFlowSystem),
+            typeof(DefaultCardMovementSystem),
+            typeof(DefaultTurnFlowSystem));
         systems[1].ConsumingSubscriptions.Should().ContainSingle();
         systems[1].ProducingSubscriptions.Should().BeEmpty();
     }
@@ -148,10 +148,10 @@ public sealed class ConfigurableGamePipelineTests
 
         // Assert
         systems.Select(x => x.SystemType).Should().Equal(
-            typeof(SetupTurnFlowSystem),
-            typeof(DealerSystem),
-            typeof(TurnFlowSystem),
-            typeof(CardMovementSystem));
+            typeof(DefaultSetupTurnFlowSystem),
+            typeof(DefaultDealerSystem),
+            typeof(DefaultTurnFlowSystem),
+            typeof(DefaultCardMovementSystem));
         systems.Sum(x => x.ConsumingSubscriptions.Count).Should().Be(3);
         systems.Sum(x => x.ProducingSubscriptions.Count).Should().Be(4);
     }
@@ -162,11 +162,11 @@ public sealed class ConfigurableGamePipelineTests
     {
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
-        pipeline.Add<DealerSystem>();
+        pipeline.Add<DefaultDealerSystem>();
 
         // Act
         var exception = Record.Exception(() =>
-            pipeline.Add<DealerSystem>());
+            pipeline.Add<DefaultDealerSystem>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -179,7 +179,7 @@ public sealed class ConfigurableGamePipelineTests
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
 
-        var system = pipeline.Add<DealerSystem>()
+        var system = pipeline.Add<DefaultDealerSystem>()
             .ForEvent<GameStartedEvent>();
 
         // Act
@@ -198,7 +198,7 @@ public sealed class ConfigurableGamePipelineTests
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
 
-        var system = pipeline.Add<DealerSystem>();
+        var system = pipeline.Add<DefaultDealerSystem>();
 
         // Act
         var exception = Record.Exception(() =>
@@ -218,7 +218,7 @@ public sealed class ConfigurableGamePipelineTests
 
         // Act
         var exception = Record.Exception(() =>
-            pipeline.AddAfter<DealerSystem, CardMovementSystem>());
+            pipeline.AddAfter<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -233,7 +233,7 @@ public sealed class ConfigurableGamePipelineTests
 
         // Act
         var exception = Record.Exception(() =>
-            pipeline.AddBefore<DealerSystem, CardMovementSystem>());
+            pipeline.AddBefore<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -248,7 +248,7 @@ public sealed class ConfigurableGamePipelineTests
 
         // Act
         var exception = Record.Exception(() =>
-            pipeline.Replace<DealerSystem, CardMovementSystem>());
+            pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -260,12 +260,12 @@ public sealed class ConfigurableGamePipelineTests
     {
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
-        pipeline.Add<DealerSystem>();
-        pipeline.Add<CardMovementSystem>();
+        pipeline.Add<DefaultDealerSystem>();
+        pipeline.Add<DefaultCardMovementSystem>();
 
         // Act
         var exception = Record.Exception(() =>
-            pipeline.Replace<DealerSystem, CardMovementSystem>());
+            pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -277,14 +277,14 @@ public sealed class ConfigurableGamePipelineTests
     {
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
-        pipeline.Add<DealerSystem>();
+        pipeline.Add<DefaultDealerSystem>();
         _ = pipeline.Freeze();
 
         Action[] changes = [
-            () => pipeline.Add<CardMovementSystem>(),
-            () => pipeline.AddAfter<DealerSystem, CardMovementSystem>(),
-            () => pipeline.AddBefore<DealerSystem, CardMovementSystem>(),
-            () => pipeline.Replace<DealerSystem, CardMovementSystem>(),
+            () => pipeline.Add<DefaultCardMovementSystem>(),
+            () => pipeline.AddAfter<DefaultDealerSystem, DefaultCardMovementSystem>(),
+            () => pipeline.AddBefore<DefaultDealerSystem, DefaultCardMovementSystem>(),
+            () => pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>(),
             () => pipeline.UseDefaultProfile()
         ];
 
@@ -302,7 +302,7 @@ public sealed class ConfigurableGamePipelineTests
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
 
-        var system = pipeline.Add<DealerSystem>();
+        var system = pipeline.Add<DefaultDealerSystem>();
         _ = pipeline.Freeze();
 
         // Act

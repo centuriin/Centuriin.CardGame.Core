@@ -44,7 +44,7 @@ public sealed class TurnFlowSystemTests
         state.SetupGet(x => x.TurnAutomat)
             .Returns(automat.Object);
 
-        var system = new TurnFlowSystem();
+        var system = new DefaultTurnFlowSystem();
 
         // Act
         system.OnEvent(new TurnFlowDefinedEvent(
@@ -72,7 +72,7 @@ public sealed class TurnFlowSystemTests
         state.SetupGet(x => x.TurnAutomat)
             .Returns(automat.Object);
 
-        var system = new TurnFlowSystem();
+        var system = new DefaultTurnFlowSystem();
 
         // Act
         system.OnEvent(new TurnEndedEvent(new(Guid.NewGuid()), new(1)), state.Object);
@@ -102,7 +102,7 @@ public sealed class TurnFlowSystemTests
         writer.Setup(x => x.Write(It.IsAny<TurnStartedEvent>()))
             .Callback<IGameEvent>(events.Add);
 
-        var system = new TurnFlowSystem();
+        var system = new DefaultTurnFlowSystem();
 
         // Act
         system.OnEvent(
@@ -138,7 +138,7 @@ public sealed class TurnFlowSystemTests
         writer.Setup(x => x.Write(It.IsAny<TurnStartedEvent>()))
             .Callback<IGameEvent>(events.Add);
 
-        var system = new TurnFlowSystem();
+        var system = new DefaultTurnFlowSystem();
 
         // Act
         system.OnEvent(new TurnEndedEvent(gameId, new(1)), state.Object, writer.Object);
@@ -153,7 +153,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 (TurnFlowDefinedEvent)null!,
                 Mock.Of<IGameState>(MockBehavior.Strict)));
 
@@ -167,7 +167,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 new TurnFlowDefinedEvent(
                     new(Guid.NewGuid()),
                     [new(1)],
@@ -184,7 +184,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 (TurnFlowDefinedEvent)null!,
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -199,7 +199,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 new TurnFlowDefinedEvent(
                     new(Guid.NewGuid()),
                     [new(1)],
@@ -217,7 +217,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 new TurnFlowDefinedEvent(
                     new(Guid.NewGuid()),
                     [new(1)],
@@ -235,7 +235,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent((TurnEndedEvent)null!, Mock.Of<IGameState>(MockBehavior.Strict)));
+            new DefaultTurnFlowSystem().OnEvent((TurnEndedEvent)null!, Mock.Of<IGameState>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -247,7 +247,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 new TurnEndedEvent(new(Guid.NewGuid()), new(1)),
                 null!));
 
@@ -261,7 +261,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 (TurnEndedEvent)null!,
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -276,7 +276,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 new TurnEndedEvent(new(Guid.NewGuid()), new(1)),
                 null!,
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -291,7 +291,7 @@ public sealed class TurnFlowSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowSystem().OnEvent(
+            new DefaultTurnFlowSystem().OnEvent(
                 new TurnEndedEvent(new(Guid.NewGuid()), new(1)),
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 null!));

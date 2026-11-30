@@ -40,7 +40,7 @@ public sealed class CardMovementSystemTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var system = new CardMovementSystem();
+        var system = new DefaultCardMovementSystem();
 
         // Act
         system.OnEvent(@event, state.Object);
@@ -66,7 +66,7 @@ public sealed class CardMovementSystemTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var system = new CardMovementSystem();
+        var system = new DefaultCardMovementSystem();
 
         // Act
         var exception = Record.Exception(() =>
@@ -82,7 +82,7 @@ public sealed class CardMovementSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new CardMovementSystem().OnEvent(null!, Mock.Of<IGameState>(MockBehavior.Strict)));
+            new DefaultCardMovementSystem().OnEvent(null!, Mock.Of<IGameState>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -94,7 +94,7 @@ public sealed class CardMovementSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new CardMovementSystem().OnEvent(
+            new DefaultCardMovementSystem().OnEvent(
                 new CardDealtEvent(
                     new(Guid.NewGuid()),
                     new(1),
