@@ -34,9 +34,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\Drunkard\Drunkard.csproj" />
-	  <ProjectReference Include="..\Extensions.DependencyInjection\Extensions.DependencyInjection.csproj" />
-	  <ProjectReference Include="..\InMemory\InMemory.csproj" />
+		  <ProjectReference Include="..\Extensions.DependencyInjection\Extensions.DependencyInjection.csproj" />
+		  <ProjectReference Include="..\Games\Drunkard\Drunkard.csproj" />
+		  <ProjectReference Include="..\Infrastructure\Storage\InMemory\InMemory.csproj" />
 	</ItemGroup>
 
 </Project>

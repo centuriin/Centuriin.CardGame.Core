@@ -9,31 +9,22 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<AssemblyName>Centuriin.CardGame.Core.Drunkard</AssemblyName>
-		<RootNamespace>Centuriin.CardGame.Core.Drunkard</RootNamespace>
+		<AssemblyName>Centuriin.CardGame.Core.Infrastructure.Storage.InMemory</AssemblyName>
+		<RootNamespace>Centuriin.CardGame.Core.Infrastructure.Storage.InMemory</RootNamespace>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<Authors>arabanas</Authors>
 		<Company>Centuriin</Company>
-		<PackageId>Centuriin.CardGame.Core.Drunkard</PackageId>
+		<PackageId>Centuriin.CardGame.Core.Infrastructure.Storage.InMemory</PackageId>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <None Remove="LICENSE.txt" />
+	  <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<InternalsVisibleTo Include="Centuriin.CardGame.Core.Drunkard.Tests" />
+	  <ProjectReference Include="..\Abstractions\Abstractions.csproj" />
 	</ItemGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
-	</ItemGroup>
-	
-	<ItemGroup>
-	  <ProjectReference Include="..\Application\Application.csproj" />
-	</ItemGroup>
-
 </Project>
