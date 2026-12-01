@@ -11,6 +11,7 @@ using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Events.Dispatching;
+using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
@@ -63,6 +64,9 @@ internal sealed class BattleSystem :
 
         if (openingCard is null)
         {
+            eventBusWriter.Write(
+                new TurnEndedEvent(@event.GameId, @event.PlayerId));
+
             return;
         }
 

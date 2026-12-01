@@ -2,9 +2,11 @@ using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Events;
@@ -15,11 +17,12 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Plays the participant's top card, refilling their hand from discard when needed.
+/// Plays the participant's top card and refills empty hands from discard.
 /// </summary>
 internal sealed class PlayCardSystem :
     ISystem,
     IProducingSubscriber<PlayCardEvent>,
+    IProducingSubscriber<TurnEndedEvent>,
     IConsumingSubscriber<HandRefilledEvent>,
     IConsumingSubscriber<CardPlayedEvent>
 {
@@ -34,17 +37,23 @@ internal sealed class PlayCardSystem :
         ArgumentNullException.ThrowIfNull(eventBusWriter);
 
         var entities = readOnlyGameState.Entities;
+
+        var playerId = entities.Query<Player>()
+            .WithComponent((PlayerIdentifierComponent x) => x.PlayerId == @event.PlayerId)
+            .Single()
+            .Id;
+
         var zones = entities.Query<Zone>();
 
         var table = zones
             .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot)
             .WithComponent((TemplateComponent x) => x.TemplateId == SlotTemplates.Table)
-            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == @event.PlayerId)
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == playerId)
             .Single();
 
         var hand = zones
             .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Hand)
-            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == @event.PlayerId)
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == playerId)
             .Single();
 
         var cards = entities.Query<Card>();
@@ -57,7 +66,7 @@ internal sealed class PlayCardSystem :
             var discard = zones
                 .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot)
                 .WithComponent((TemplateComponent x) => x.TemplateId == SlotTemplates.Discard)
-                .WithComponent((OwnerComponent x) => x.CurrentOwnerId == @event.PlayerId)
+                .WithComponent((OwnerComponent x) => x.CurrentOwnerId == playerId)
                 .Single();
 
             var refilledCards = cards
@@ -75,9 +84,66 @@ internal sealed class PlayCardSystem :
         eventBusWriter.Write(
             new CardPlayedEvent(
                 @event.GameId,
-                @event.PlayerId,
+                playerId,
                 cardId.Value,
                 table.Id));
+    }
+
+    /// <inheritdoc/>
+    public void OnEvent(
+        TurnEndedEvent @event,
+        IReadOnlyGameState readOnlyGameState,
+        IGameEventBusWriter eventBusWriter)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(readOnlyGameState);
+        ArgumentNullException.ThrowIfNull(eventBusWriter);
+
+        RefillHand(@event.GameId, @event.PlayerId, readOnlyGameState, eventBusWriter);
+
+        var nextPlayer = readOnlyGameState.TurnAutomat.ActivePlayer;
+        if (nextPlayer != @event.PlayerId)
+        {
+            RefillHand(@event.GameId, nextPlayer, readOnlyGameState, eventBusWriter);
+        }
+    }
+
+    private static void RefillHand(
+        GameId gameId,
+        EntityId playerId,
+        IReadOnlyGameState readOnlyGameState,
+        IGameEventBusWriter eventBusWriter)
+    {
+        var entities = readOnlyGameState.Entities;
+        var ownedZones = entities.Query<Zone>()
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == playerId);
+
+        var hand = ownedZones
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Hand)
+            .Single();
+
+        var cards = entities.Query<Card>();
+        if (cards.WithComponent((ZoneComponent x) => x.CurrentZoneId == hand.Id).Any())
+        {
+            return;
+        }
+
+        var discard = ownedZones
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot)
+            .WithComponent((TemplateComponent x) => x.TemplateId == SlotTemplates.Discard)
+            .Single();
+
+        var refilledCards = cards
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == discard.Id)
+            .OrderBy(card => card.Get<PositionComponent>().Position)
+            .Select(card => card.Id)
+            .ToList();
+
+        if (refilledCards.Count > 0)
+        {
+            eventBusWriter.Write(
+                new HandRefilledEvent(gameId, hand.Id, refilledCards));
+        }
     }
 
     /// <inheritdoc/>

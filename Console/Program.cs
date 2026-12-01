@@ -2,7 +2,6 @@
 
 using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Application.Events;
-using Centuriin.CardGame.Core.Drunkard;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
@@ -53,10 +52,6 @@ var startup = scope.ServiceProvider.GetRequiredService<IGameStartupService>();
 
 var g1 = await startup.StartupGameAsync(
     descriptionRepo.FirstGame,
-    CancellationToken.None);
-
-await g1.ExecuteAsync(
-    new FakeCommand(g1.GameId, descriptionRepo.FirstGame.PlayerIds[1]),
     CancellationToken.None);
 
 g1.Dispose();

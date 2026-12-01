@@ -1,3 +1,5 @@
+using Centuriin.CardGame.Core.Drunkard.Commands;
+using Centuriin.CardGame.Core.Drunkard.Commands.Validation;
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
 using Centuriin.CardGame.Core.Engine.Commands.Rules;
@@ -17,17 +19,18 @@ internal sealed class GameProfile : IGameProfile
         ArgumentNullException.ThrowIfNull(configurableGamePipeline);
 
         _ = configurableGamePipeline
+            .Add<PlayCardSystem>()
+                .ForEvent<PlayCardEvent>()
+                .ForEvent<TurnEndedEvent>()
+                .ForEvent<HandRefilledEvent>()
+                .ForEvent<CardPlayedEvent>()
+                .Pipeline
+
             .UseDefaultProfile()
 
             .Replace<DefaultDealerSystem, DealerSystem>()
                 .ForEvent<GameStartedEvent>()
                 .ForEvent<OrderedCardDealtEvent>()
-                .Pipeline
-
-            .Add<PlayCardSystem>()
-                .ForEvent<PlayCardEvent>()
-                .ForEvent<HandRefilledEvent>()
-                .ForEvent<CardPlayedEvent>()
                 .Pipeline
 
             .Add<BattleSystem>()
@@ -47,7 +50,7 @@ internal sealed class GameProfile : IGameProfile
 
         _ = configurableCommandValidations
             .AddGeneralRule<ActorIsActivePlayerRule>()
-            .AddValidation<FakeCommand>()
-                .AddRule<ActorIsActivePlayerRule>();
+            .AddValidation<PlayCardCommand>()
+                .AddRule<PlayCardAvailabilityRule>();
     }
 }
