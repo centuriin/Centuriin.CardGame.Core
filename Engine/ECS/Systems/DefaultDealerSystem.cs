@@ -17,6 +17,23 @@ public sealed class DefaultDealerSystem :
     ISystem,
     IProducingSubscriber<GameStartedEvent>
 {
+    private readonly IRandomProvider _randomProvider;
+
+    /// <summary>
+    /// Creates new instance of <see cref="DefaultDealerSystem"/>.
+    /// </summary>
+    /// <param name="randomProvider">
+    /// Random provider.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// When <paramref name="randomProvider"/> was <see langword="null"/>.
+    /// </exception>
+    public DefaultDealerSystem(IRandomProvider randomProvider)
+    {
+        ArgumentNullException.ThrowIfNull(randomProvider);
+        _randomProvider = randomProvider;
+    }
+
     /// <inheritdoc/>
     public void OnEvent(
         GameStartedEvent @event,
@@ -34,7 +51,7 @@ public sealed class DefaultDealerSystem :
                 v => v.Id)
             .ToDictionary(
                 k => k.Key,
-                v => new Queue<EntityId>(v.Shuffle()));
+                v => new Queue<EntityId>(_randomProvider.Shuffle(v)));
 
         foreach (var zone in readOnlyGameState.Entities
             .Query<Zone>()

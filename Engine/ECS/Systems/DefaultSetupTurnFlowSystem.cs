@@ -14,6 +14,23 @@ public sealed class DefaultSetupTurnFlowSystem :
     ISystem,
     IProducingSubscriber<GameStartedEvent>
 {
+    private readonly IRandomProvider _randomProvider;
+
+    /// <summary>
+    /// Creates new instance of <see cref="DefaultSetupTurnFlowSystem"/>.
+    /// </summary>
+    /// <param name="randomProvider">
+    /// Random provider.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// When <paramref name="randomProvider"/> was <see langword="null"/>.
+    /// </exception>
+    public DefaultSetupTurnFlowSystem(IRandomProvider randomProvider)
+    {
+        ArgumentNullException.ThrowIfNull(randomProvider);
+        _randomProvider = randomProvider;
+    }
+
     /// <inheritdoc/>
     public void OnEvent(
         GameStartedEvent @event,
@@ -24,11 +41,13 @@ public sealed class DefaultSetupTurnFlowSystem :
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
         ArgumentNullException.ThrowIfNull(eventBusWriter);
 
-        var orderedPlayerIds = readOnlyGameState.Entities
-            .Query<Player>()
-            .WithComponent((PlayerRoleComponent x) => x.Role == PlayerRole.Participant)
-            .Select(x => x.Id)
-            .Shuffle()
+        var orderedPlayerIds = _randomProvider
+            .Shuffle(
+                readOnlyGameState.Entities
+                    .Query<Player>()
+                    .WithComponent((PlayerRoleComponent x) => 
+                        x.Role == PlayerRole.Participant)
+                    .Select(x => x.Id))
             .ToList();
 
         eventBusWriter.Write(
