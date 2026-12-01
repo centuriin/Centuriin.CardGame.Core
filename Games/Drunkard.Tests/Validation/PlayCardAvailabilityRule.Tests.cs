@@ -2,13 +2,17 @@ using Centuriin.CardGame.Core.Drunkard.Commands;
 using Centuriin.CardGame.Core.Drunkard.Commands.Validation;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Root.State;
 
 using FluentAssertions;
+
+using Moq;
 
 using Xunit;
 
@@ -16,52 +20,44 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Validation;
 
 public sealed class PlayCardAvailabilityRuleTests
 {
-    [Theory(DisplayName = "Playing a card requires a card owned by the command actor in their hand.")]
+    [Theory(DisplayName = "Requires a card the actor owns in their hand.")]
     [InlineData(10, 1, true)]
-    [InlineData(12, 1, false)]
-    [InlineData(13, 2, false)]
+    [InlineData(11, 1, false)]
+    [InlineData(12, 2, false)]
     [Trait("Category", "Unit")]
-    public void CanCheckPlayCardAvailability(
-        int cardZoneId,
-        int cardOwnerId,
-        bool expected)
+    public void CanCheckPlayCardAvailability(int cardZoneId, int cardOwnerId, bool expected)
     {
         // Arrange
-        var player = new EntityId(1);
-        var opponent = new EntityId(2);
         var actor = new PlayerId(Guid.NewGuid());
-        var hand = new EntityId(10);
-        var table = new EntityId(11);
-        var discard = new EntityId(12);
-        var opponentHand = new EntityId(13);
-        var card = new Card(new(20), [
-            new OwnerComponent(new(cardOwnerId)),
-            new ZoneComponent(new(cardZoneId)),
-            new PositionComponent(0)
-        ]);
+        var command = new PlayCardCommand(new(Guid.NewGuid()), actor);
 
-        var gameState = new TestGameStateBuilder()
-            .WithPlayer(player, PlayerRole.Participant)
-            .WithPlayer(opponent, PlayerRole.Participant)
-            .WithSlot(new(14), opponent, SlotTemplates.Table)
-            .WithHand(hand, player)
-            .WithSlot(table, player, SlotTemplates.Table)
-            .WithHand(opponentHand, opponent)
-            .WithSlot(discard, player, SlotTemplates.Discard)
-            .WithSlot(new(15), opponent, SlotTemplates.Discard)
-            .WithCard(card)
-            .Build();
-        _ = gameState.Entities.Get<Player>(player).Set(new PlayerIdentifierComponent(actor));
-        _ = gameState.Entities.Get<Player>(opponent).Set(new PlayerIdentifierComponent(new(Guid.NewGuid())));
-        gameState.TurnAutomat.SetCycle([opponent, player]);
+        var player = new Player(new(1), [new PlayerIdentifierComponent(actor)]);
+        var opponent = new Player(new(2), [new PlayerIdentifierComponent(new(Guid.NewGuid()))]);
 
-        var command = new PlayCardCommand(
-            new(Guid.NewGuid()),
-            actor);
+        var hand = new ZoneRoleComponent(ZoneRole.Hand);
+        var owner = new OwnerComponent(player.Id);
+        Zone[] zones = [
+            new(new(11), [new ZoneRoleComponent(ZoneRole.Slot), owner, new TemplateComponent(SlotTemplates.Discard)]),
+            new(new(12), [hand, new OwnerComponent(opponent.Id)]),
+            new(new(10), [hand, owner])
+        ];
+
+        var card = new Card(new(20), [new OwnerComponent(new(cardOwnerId)), new ZoneComponent(new(cardZoneId))]);
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Player>())
+            .Returns([opponent, player]);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns(zones);
+        entities.Setup(x => x.Query<Card>())
+            .Returns([card]);
+
+        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+
         var rule = new PlayCardAvailabilityRule();
 
         // Act
-        var result = rule.Check(command, gameState);
+        var result = rule.Check(command, state);
 
         // Assert
         result.Should().Be(expected);

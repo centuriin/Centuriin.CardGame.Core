@@ -45,7 +45,7 @@ public sealed class DefaultSetupTurnFlowSystem :
             .Shuffle(
                 readOnlyGameState.Entities
                     .Query<Player>()
-                    .WithComponent((PlayerRoleComponent x) => 
+                    .WithComponent((PlayerRoleComponent x) =>
                         x.Role == PlayerRole.Participant)
                     .Select(x => x.Id))
             .ToList();

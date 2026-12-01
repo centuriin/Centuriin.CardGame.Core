@@ -23,37 +23,55 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Systems;
 
 public sealed class PlayCardSystemTests
 {
-    [Theory(DisplayName = "Can choose the top card and table slot of either participant.")]
-    [InlineData(81, 201, 61)]
-    [InlineData(73, 303, 12)]
+    [Theory(DisplayName = "Plays the actor's top card to their table.")]
+    [InlineData(1, 21, 12)]
+    [InlineData(2, 23, 13)]
     [Trait("Category", "Unit")]
-    public void CanPlayTopCard(int playerEntityId, int cardId, int tableId)
+    public void CanPlayTopCard(int playerId, int topCardId, int tableId)
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var first = new EntityId(81);
-        var second = new EntityId(73);
-        var firstActor = new PlayerId(Guid.NewGuid());
-        var secondActor = new PlayerId(Guid.NewGuid());
-        var player = new EntityId(playerEntityId);
-        var actor = player == first ? firstActor : secondActor;
-        var firstHand = new EntityId(29);
-        var secondHand = new EntityId(45);
+        var first = new EntityId(1);
+        var second = new EntityId(2);
 
-        var state = new TestGameStateBuilder()
-            .WithPlayer(first, PlayerRole.Participant)
-            .WithPlayer(second, PlayerRole.Participant)
-            .WithSlot(new(12), second, SlotTemplates.Table)
-            .WithHand(firstHand, first)
-            .WithSlot(new(61), first, SlotTemplates.Table)
-            .WithHand(secondHand, second)
-            .WithCard(new(100), firstHand, position: 7)
-            .WithCard(new(201), firstHand, position: 3)
-            .WithCard(new(103), secondHand, position: 6)
-            .WithCard(new(303), secondHand, position: 0)
-            .Build();
-        _ = state.Entities.Get<Player>(first).Set(new PlayerIdentifierComponent(firstActor));
-        _ = state.Entities.Get<Player>(second).Set(new PlayerIdentifierComponent(secondActor));
+        var firstActor = new PlayerIdentifierComponent(new(Guid.NewGuid()));
+        var secondActor = new PlayerIdentifierComponent(new(Guid.NewGuid()));
+        var actor = playerId == first.Value ? firstActor.PlayerId : secondActor.PlayerId;
+        var play = new PlayCardEvent(new(Guid.NewGuid()), actor);
+
+        Player[] players = [
+            new(first, [firstActor]),
+            new(second, [secondActor])
+        ];
+
+        var firstOwner = new OwnerComponent(first);
+        var secondOwner = new OwnerComponent(second);
+        var hand = new ZoneRoleComponent(ZoneRole.Hand);
+        var slot = new ZoneRoleComponent(ZoneRole.Slot);
+        var table = new TemplateComponent(SlotTemplates.Table);
+
+        var firstHand = new Zone(new(10), [hand, firstOwner]);
+        var secondHand = new Zone(new(11), [hand, secondOwner]);
+        var firstTable = new Zone(new(12), [slot, table, firstOwner]);
+        var secondTable = new Zone(new(13), [slot, table, secondOwner]);
+
+        var firstHandZone = new ZoneComponent(firstHand.Id);
+        var secondHandZone = new ZoneComponent(secondHand.Id);
+        Card[] cards = [
+            new(new(20), [firstHandZone, new PositionComponent(7)]),
+            new(new(21), [firstHandZone, new PositionComponent(3)]),
+            new(new(22), [secondHandZone, new PositionComponent(6)]),
+            new(new(23), [secondHandZone, new PositionComponent(0)])
+        ];
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Player>())
+            .Returns(players);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns([secondTable, firstHand, firstTable, secondHand]);
+        entities.Setup(x => x.Query<Card>())
+            .Returns(cards);
+
+        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var events = new List<IGameEvent>();
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
@@ -63,32 +81,35 @@ public sealed class PlayCardSystemTests
         var system = new PlayCardSystem();
 
         // Act
-        system.OnEvent(new PlayCardEvent(gameId, actor), state, writer.Object);
+        system.OnEvent(play, state, writer.Object);
 
         // Assert
-        events.Should().ContainSingle()
-            .Which.Should().Be(new CardPlayedEvent(gameId, player, new(cardId), new(tableId)));
+        events.Should().Equal(new CardPlayedEvent(play.GameId, new(playerId), new(topCardId), new(tableId)));
     }
 
-    [Fact(DisplayName = "Can request that a participant's last card be moved to the table.")]
+    [Fact(DisplayName = "Plays the last card in hand.")]
     [Trait("Category", "Unit")]
     public void CanPlayLastCard()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var actor = new PlayerId(Guid.NewGuid());
-        var player = new Player(new(81), [new PlayerIdentifierComponent(actor)]);
-        var owner = new OwnerComponent(player.Id);
+        var play = new PlayCardEvent(new(Guid.NewGuid()), new(Guid.NewGuid()));
+        var player = new Player(new(1), [new PlayerIdentifierComponent(play.PlayerId)]);
 
-        var hand = new Zone(new(29), [new ZoneRoleComponent(ZoneRole.Hand), owner]);
-        var table = new Zone(new(61), [
-            new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Table), owner]);
-        var card = new Card(new(102), [new ZoneComponent(hand.Id), new PositionComponent(2)]);
+        var owner = new OwnerComponent(player.Id);
+        var hand = new Zone(new(10), [new ZoneRoleComponent(ZoneRole.Hand), owner]);
+        var table = new Zone(new(11), [
+            new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Table), owner
+        ]);
+
+        var card = new Card(new(20), [new ZoneComponent(hand.Id), new PositionComponent(2)]);
 
         var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
-        entities.Setup(x => x.Query<Player>()).Returns([player]);
-        entities.Setup(x => x.Query<Zone>()).Returns([table, hand]);
-        entities.Setup(x => x.Query<Card>()).Returns([card]);
+        entities.Setup(x => x.Query<Player>())
+            .Returns([player]);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns([table, hand]);
+        entities.Setup(x => x.Query<Card>())
+            .Returns([card]);
 
         var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
@@ -100,136 +121,42 @@ public sealed class PlayCardSystemTests
         var system = new PlayCardSystem();
 
         // Act
-        system.OnEvent(new PlayCardEvent(gameId, actor), state, writer.Object);
+        system.OnEvent(play, state, writer.Object);
 
         // Assert
-        events.Should().ContainSingle()
-            .Which.Should().Be(new CardPlayedEvent(gameId, player.Id, card.Id, table.Id));
+        events.Should().Equal(new CardPlayedEvent(play.GameId, player.Id, card.Id, table.Id));
     }
 
-    [Fact(DisplayName = "Can record the discard order and publish the refill before playing the oldest card.")]
+    [Fact(DisplayName = "Refills the hand before playing the oldest discard.")]
     [Trait("Category", "Unit")]
     public void CanQueueRefillBeforePlayingFirstDiscard()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var playerId = new EntityId(73);
-        var actor = new PlayerId(Guid.NewGuid());
-        var hand = new EntityId(45);
-        var table = new EntityId(12);
-        var discard = new EntityId(59);
-        var otherDiscard = new EntityId(37);
+        var play = new PlayCardEvent(new(Guid.NewGuid()), new(Guid.NewGuid()));
+        var player = new Player(new(1), [new PlayerIdentifierComponent(play.PlayerId)]);
 
-        var newer = new EntityId(117);
-        var oldest = new EntityId(233);
-        var middle = new EntityId(190);
-
-        var state = new TestGameStateBuilder()
-            .WithPlayer(playerId, PlayerRole.Participant)
-            .WithSlot(otherDiscard, new(81), SlotTemplates.Discard)
-            .WithSlot(table, playerId, SlotTemplates.Table)
-            .WithSlot(discard, playerId, SlotTemplates.Discard)
-            .WithHand(hand, playerId)
-            .WithCard(newer, discard, position: 12)
-            .WithCard(oldest, discard, position: 4)
-            .WithCard(middle, discard, position: 8)
-            .WithCard(new(125), otherDiscard, position: 0)
-            .Build();
-        _ = state.Entities.Get<Player>(playerId).Set(new PlayerIdentifierComponent(actor));
-
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
-
-        var system = new PlayCardSystem();
-
-        // Act
-        system.OnEvent(new PlayCardEvent(gameId, actor), state, writer.Object);
-
-        // Assert
-        events.Select(@event => @event.GetType()).Should().Equal(typeof(HandRefilledEvent), typeof(CardPlayedEvent));
-
-        var refill = events.OfType<HandRefilledEvent>().Single();
-        refill.GameId.Should().Be(gameId);
-        refill.HandId.Should().Be(hand);
-        refill.CardIds.Should().Equal(oldest, middle, newer);
-
-        events.OfType<CardPlayedEvent>().Should().ContainSingle()
-            .Which.Should().Be(new CardPlayedEvent(gameId, playerId, oldest, table));
-    }
-
-    [Theory(DisplayName = "Refills empty hands from each participant's discard in position order at turn end.")]
-    [InlineData(59, 59, 45, 1, new int[] { 233, 117 })]
-    [InlineData(45, 59, 45, 0, new int[] { })]
-    [InlineData(37, 37, 29, 1, new int[] { 233, 117 })]
-    [InlineData(29, 29, 29, 0, new int[] { })]
-    [Trait("Category", "Unit")]
-    public void CanRefillHandsAtTurnEnd(
-        int firstCardZoneId,
-        int secondCardZoneId,
-        int expectedHandId,
-        int expectedEventCount,
-        int[] expectedCardIds)
-    {
-        // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var playerId = new EntityId(73);
-        var nextPlayer = new EntityId(81);
-        var expectedRefill = new HandRefilledEvent(
-            gameId,
-            new EntityId(expectedHandId),
-            expectedCardIds.Select(id => new EntityId(id)).ToArray());
-
-        var state = new TestGameStateBuilder()
-            .WithPlayer(playerId, PlayerRole.Participant)
-            .WithPlayer(nextPlayer, PlayerRole.Participant)
-            .WithSlot(new(37), nextPlayer, SlotTemplates.Discard)
-            .WithSlot(new(59), playerId, SlotTemplates.Discard)
-            .WithHand(new(45), playerId)
-            .WithHand(new(29), nextPlayer)
-            .WithCard(new(117), new(firstCardZoneId), position: 12)
-            .WithCard(new(233), new(secondCardZoneId), position: 4)
-            .Build();
-
-        state.TurnAutomat.SetCycle([nextPlayer, playerId]);
-
-        var events = new List<HandRefilledEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<HandRefilledEvent>()))
-            .Callback<IGameEvent>(@event => events.Add((HandRefilledEvent)@event));
-
-        var system = new PlayCardSystem();
-
-        // Act
-        system.OnEvent(new TurnEndedEvent(gameId, playerId), state, writer.Object);
-
-        // Assert
-        events.Should().BeEquivalentTo(
-            Enumerable.Repeat(expectedRefill, expectedEventCount),
-            options => options.WithStrictOrdering());
-    }
-
-    [Fact(DisplayName = "Cannot play from an empty hand and discard before publishing any event.")]
-    [Trait("Category", "Unit")]
-    public void CanNotPlayWithoutCards()
-    {
-        // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var actor = new PlayerId(Guid.NewGuid());
-        var player = new Player(new(81), [new PlayerIdentifierComponent(actor)]);
         var owner = new OwnerComponent(player.Id);
+        var slot = new ZoneRoleComponent(ZoneRole.Slot);
+        var discardTemplate = new TemplateComponent(SlotTemplates.Discard);
 
-        Zone[] zones = [
-            new(new(49), [new ZoneRoleComponent(ZoneRole.Hand), owner]),
-            new(new(61), [new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Table), owner]),
-            new(new(12), [new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Discard), owner])
-        ];
+        var hand = new Zone(new(10), [new ZoneRoleComponent(ZoneRole.Hand), owner]);
+        var table = new Zone(new(11), [slot, new TemplateComponent(SlotTemplates.Table), owner]);
+        var discard = new Zone(new(12), [slot, discardTemplate, owner]);
+        var otherDiscard = new Zone(new(13), [slot, discardTemplate, new OwnerComponent(new(2))]);
+
+        var discardZone = new ZoneComponent(discard.Id);
+        var newer = new Card(new(20), [discardZone, new PositionComponent(12)]);
+        var oldest = new Card(new(21), [discardZone, new PositionComponent(4)]);
+        var middle = new Card(new(22), [discardZone, new PositionComponent(8)]);
+        var otherCard = new Card(new(23), [new ZoneComponent(otherDiscard.Id), new PositionComponent(0)]);
 
         var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
-        entities.Setup(x => x.Query<Player>()).Returns([player]);
-        entities.Setup(x => x.Query<Zone>()).Returns(zones);
-        entities.Setup(x => x.Query<Card>()).Returns([]);
+        entities.Setup(x => x.Query<Player>())
+            .Returns([player]);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns([otherDiscard, table, discard, hand]);
+        entities.Setup(x => x.Query<Card>())
+            .Returns([newer, oldest, middle, otherCard]);
 
         var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
@@ -241,34 +168,139 @@ public sealed class PlayCardSystemTests
         var system = new PlayCardSystem();
 
         // Act
-        var exception = Record.Exception(() =>
-            system.OnEvent(new PlayCardEvent(gameId, actor), state, writer.Object));
+        system.OnEvent(play, state, writer.Object);
+
+        // Assert
+        events.Should().HaveCount(2);
+
+        var refill = events[0].Should().BeOfType<HandRefilledEvent>().Which;
+        refill.GameId.Should().Be(play.GameId);
+        refill.HandId.Should().Be(hand.Id);
+        refill.CardIds.Should().Equal(oldest.Id, middle.Id, newer.Id);
+
+        events[1].Should().Be(new CardPlayedEvent(play.GameId, player.Id, oldest.Id, table.Id));
+    }
+
+    [Theory(DisplayName = "Refills only empty hands at turn end.")]
+    [InlineData(12, 12, new[] { 10 })]
+    [InlineData(13, 13, new[] { 11 })]
+    [InlineData(12, 10, new int[] { })]
+    [InlineData(13, 11, new int[] { })]
+    [Trait("Category", "Unit")]
+    public void CanRefillHandsAtTurnEnd(int newerCardZone, int olderCardZone, int[] refilledHandIds)
+    {
+        // Arrange
+        var previousPlayer = new EntityId(1);
+        var nextPlayer = new EntityId(2);
+        var ended = new TurnEndedEvent(new(Guid.NewGuid()), previousPlayer);
+
+        var previousOwner = new OwnerComponent(previousPlayer);
+        var nextOwner = new OwnerComponent(nextPlayer);
+        var hand = new ZoneRoleComponent(ZoneRole.Hand);
+        var slot = new ZoneRoleComponent(ZoneRole.Slot);
+        var discard = new TemplateComponent(SlotTemplates.Discard);
+        Zone[] zones = [
+            new(new(13), [slot, discard, nextOwner]),
+            new(new(12), [slot, discard, previousOwner]),
+            new(new(10), [hand, previousOwner]),
+            new(new(11), [hand, nextOwner])
+        ];
+
+        var newer = new Card(new(20), [new ZoneComponent(new(newerCardZone)), new PositionComponent(12)]);
+        var older = new Card(new(21), [new ZoneComponent(new(olderCardZone)), new PositionComponent(4)]);
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns(zones);
+        entities.Setup(x => x.Query<Card>())
+            .Returns([newer, older]);
+
+        var turns = Mock.Of<IReadOnlyTurnAutomat>(x => x.ActivePlayer == nextPlayer, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyGameState>(
+            x => x.Entities == entities.Object && x.TurnAutomat == turns,
+            MockBehavior.Strict);
+
+        var refills = new List<HandRefilledEvent>();
+        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<HandRefilledEvent>()))
+            .Callback<IGameEvent>(e => refills.Add((HandRefilledEvent)e));
+
+        var system = new PlayCardSystem();
+
+        // Act
+        system.OnEvent(ended, state, writer.Object);
+
+        // Assert
+        var expected = refilledHandIds.Select(id => new HandRefilledEvent(ended.GameId, new(id), [older.Id, newer.Id]));
+        refills.Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
+    }
+
+    [Fact(DisplayName = "Rejects a play when hand and discard are empty.")]
+    [Trait("Category", "Unit")]
+    public void CanNotPlayWithoutCards()
+    {
+        // Arrange
+        var play = new PlayCardEvent(new(Guid.NewGuid()), new(Guid.NewGuid()));
+        var player = new Player(new(1), [new PlayerIdentifierComponent(play.PlayerId)]);
+
+        var owner = new OwnerComponent(player.Id);
+        var slot = new ZoneRoleComponent(ZoneRole.Slot);
+        var hand = new Zone(new(10), [new ZoneRoleComponent(ZoneRole.Hand), owner]);
+        var table = new Zone(new(11), [slot, new TemplateComponent(SlotTemplates.Table), owner]);
+        var discard = new Zone(new(12), [slot, new TemplateComponent(SlotTemplates.Discard), owner]);
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Player>())
+            .Returns([player]);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns([hand, table, discard]);
+        entities.Setup(x => x.Query<Card>())
+            .Returns([]);
+
+        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+
+        var writes = 0;
+        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
+            .Callback(() => writes++);
+
+        var system = new PlayCardSystem();
+
+        // Act
+        var exception = Record.Exception(() => system.OnEvent(play, state, writer.Object));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
-        events.Should().BeEmpty();
+
+        writes.Should().Be(0);
     }
 
-    [Fact(DisplayName = "Can apply a played card to the recorded table slot.")]
+    [Fact(DisplayName = "Moves a played card to the recorded table.")]
     [Trait("Category", "Unit")]
     public void CanApplyPlayedCard()
     {
         // Arrange
-        var player = new EntityId(81);
-        var table = new Zone(new(61), [new OwnerComponent(player)]);
-        var card = new Card(new(101),
-            [new ZoneComponent(new(29)), new OwnerComponent(player), new PositionComponent(4)]);
+        var player = new EntityId(1);
+        var table = TestEntityFactory.CreateZone(new(11), [new OwnerComponent(player)]);
+        var card = TestEntityFactory.CreateCard(new(20), [
+            new ZoneComponent(new(10)),
+            new OwnerComponent(new(2)),
+            new PositionComponent(4)
+        ]);
+        var played = new CardPlayedEvent(new(Guid.NewGuid()), player, card.Id, table.Id);
 
-        var state = new TestGameStateBuilder()
-            .WithZone(table)
-            .WithCard(card)
-            .Build();
+        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Get<Zone>(table.Id))
+            .Returns(table);
+        entities.Setup(x => x.Get<Card>(card.Id))
+            .Returns(card);
 
-        var @event = new CardPlayedEvent(new(Guid.NewGuid()), player, card.Id, table.Id);
+        var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+
         var system = new PlayCardSystem();
 
         // Act
-        system.OnEvent(@event, state);
+        system.OnEvent(played, state);
 
         // Assert
         card.Get<ZoneComponent>().CurrentZoneId.Should().Be(table.Id);
@@ -276,30 +308,36 @@ public sealed class PlayCardSystemTests
         card.Get<PositionComponent>().Position.Should().Be(0);
     }
 
-    [Fact(DisplayName = "Can apply the recorded refill order to the hand positions.")]
+    [Fact(DisplayName = "Moves discarded cards to hand in recorded order.")]
     [Trait("Category", "Unit")]
     public void CanApplyRefillInRecordedOrder()
     {
         // Arrange
-        var player = new EntityId(81);
-        var hand = new Zone(new(29), [new OwnerComponent(player)]);
-        var discard = new ZoneComponent(new(37));
-        var newer = new Card(new(101), [discard, new PositionComponent(12)]);
-        var oldest = new Card(new(250), [discard, new PositionComponent(5)]);
-        var middle = new Card(new(170), [discard, new PositionComponent(8)]);
+        var player = new EntityId(1);
+        var hand = TestEntityFactory.CreateZone(new(10), [new OwnerComponent(player)]);
 
-        var state = new TestGameStateBuilder()
-            .WithZone(hand)
-            .WithCard(newer)
-            .WithCard(oldest)
-            .WithCard(middle)
-            .Build();
+        var discard = new ZoneComponent(new(12));
+        var newer = TestEntityFactory.CreateCard(new(20), [discard, new PositionComponent(12)]);
+        var oldest = TestEntityFactory.CreateCard(new(21), [discard, new PositionComponent(5)]);
+        var middle = TestEntityFactory.CreateCard(new(22), [discard, new PositionComponent(8)]);
+        var refill = new HandRefilledEvent(new(Guid.NewGuid()), hand.Id, [oldest.Id, middle.Id, newer.Id]);
 
-        var @event = new HandRefilledEvent(new(Guid.NewGuid()), hand.Id, [oldest.Id, middle.Id, newer.Id]);
+        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Get<Zone>(hand.Id))
+            .Returns(hand);
+        entities.Setup(x => x.Get<Card>(newer.Id))
+            .Returns(newer);
+        entities.Setup(x => x.Get<Card>(oldest.Id))
+            .Returns(oldest);
+        entities.Setup(x => x.Get<Card>(middle.Id))
+            .Returns(middle);
+
+        var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+
         var system = new PlayCardSystem();
 
         // Act
-        system.OnEvent(@event, state);
+        system.OnEvent(refill, state);
 
         // Assert
         Card[] cardsInOrder = [oldest, middle, newer];

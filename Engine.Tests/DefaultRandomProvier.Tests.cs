@@ -1,7 +1,5 @@
 using FluentAssertions;
 
-using Moq;
-
 using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Tests;

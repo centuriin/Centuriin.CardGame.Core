@@ -83,7 +83,7 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
             ZoneRole.Deck);
 
         var playerSlots = zoneTemplates
-            .Where(template => 
+            .Where(template =>
                 template.Scope == ZoneScope.PerPlayer
                 && template.Components
                     .OfType<ZoneRoleComponent>()

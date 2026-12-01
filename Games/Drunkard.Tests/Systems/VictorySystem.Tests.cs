@@ -1,7 +1,11 @@
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
 using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.ECS.Components;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Root.State;
@@ -16,26 +20,32 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Systems;
 
 public sealed class VictorySystemTests
 {
-    [Fact(DisplayName = "Can announce the winner when the loser has no cards after the award.")]
+    [Fact(DisplayName = "Announces victory when the loser has no cards.")]
     [Trait("Category", "Unit")]
     public void CanAnnounceWinnerAfterBattle()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var winner = new EntityId(81);
-        var loser = new EntityId(73);
+        var winner = new EntityId(1);
+        var loser = new EntityId(2);
+        var winnerDiscard = new EntityId(10);
+        var battle = new BattleResolvedEvent(new(Guid.NewGuid()), new(20), new(21), winner, loser, winnerDiscard, 0);
 
-        var winnerDiscard = new EntityId(337);
-        var opening = new EntityId(135);
-        var closing = new EntityId(113);
+        var loserOwner = new OwnerComponent(loser);
+        Zone[] zones = [
+            new(new(11), [loserOwner, new ZoneRoleComponent(ZoneRole.Hand)]),
+            new(new(12), [loserOwner, new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Discard)])
+        ];
 
-        var state = new TestGameStateBuilder()
-            .WithSlot(winnerDiscard, winner, SlotTemplates.Discard)
-            .WithHand(new(45), loser)
-            .WithSlot(new(101), loser, SlotTemplates.Discard)
-            .WithCard(opening, winnerDiscard, position: 0)
-            .WithCard(closing, winnerDiscard, position: 1)
-            .Build();
+        var discard = new ZoneComponent(winnerDiscard);
+        Card[] cards = [new(battle.OpeningCardId, [discard]), new(battle.ClosingCardId, [discard])];
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns(zones);
+        entities.Setup(x => x.Query<Card>())
+            .Returns(cards);
+
+        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var events = new List<IGameEvent>();
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
@@ -43,38 +53,42 @@ public sealed class VictorySystemTests
             .Callback<IGameEvent>(events.Add);
 
         var system = new VictorySystem();
-        var battle = new BattleResolvedEvent(
-            gameId,
-            opening,
-            closing,
-            winner,
-            loser,
-            winnerDiscard,
-            FirstPosition: 0);
 
         // Act
         system.OnEvent(battle, state, writer.Object);
 
         // Assert
-        events.Should().ContainSingle().Which.Should().Be(new GameWonEvent(gameId, winner));
+        events.Should().Equal(new GameWonEvent(battle.GameId, winner));
     }
 
-    [Theory(DisplayName = "Can end the active player's turn when the loser has a card in hand or discard.")]
-    [InlineData(45)]
-    [InlineData(101)]
+    [Theory(DisplayName = "Ends the active turn when the loser still has cards.")]
+    [InlineData(11)]
+    [InlineData(12)]
     [Trait("Category", "Unit")]
     public void CanEndTurnWhenLoserHasCards(int remainingCardZone)
     {
         // Arrange
-        var winner = new EntityId(81);
-        var loser = new EntityId(73);
+        var winner = new EntityId(1);
+        var loser = new EntityId(2);
+        var battle = new BattleResolvedEvent(new(Guid.NewGuid()), new(20), new(21), winner, loser, new(10), 0);
 
-        var state = new TestGameStateBuilder()
-            .WithHand(new(45), loser)
-            .WithSlot(new(101), loser, SlotTemplates.Discard)
-            .WithCard(new(155), new(remainingCardZone), position: 0)
-            .Build();
-        state.TurnAutomat.SetCycle([winner, loser]);
+        var loserOwner = new OwnerComponent(loser);
+        Zone[] zones = [
+            new(new(11), [loserOwner, new ZoneRoleComponent(ZoneRole.Hand)]),
+            new(new(12), [loserOwner, new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Discard)])
+        ];
+        var card = new Card(new(22), [new ZoneComponent(new(remainingCardZone))]);
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Zone>())
+            .Returns(zones);
+        entities.Setup(x => x.Query<Card>())
+            .Returns([card]);
+
+        var turns = Mock.Of<IReadOnlyTurnAutomat>(x => x.ActivePlayer == loser, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyGameState>(
+            x => x.Entities == entities.Object && x.TurnAutomat == turns,
+            MockBehavior.Strict);
 
         var events = new List<IGameEvent>();
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
@@ -82,40 +96,32 @@ public sealed class VictorySystemTests
             .Callback<IGameEvent>(events.Add);
 
         var system = new VictorySystem();
-        var battle = new BattleResolvedEvent(
-            new(Guid.NewGuid()),
-            new(135),
-            new(113),
-            winner,
-            loser,
-            new(337),
-            FirstPosition: 0);
 
         // Act
         system.OnEvent(battle, state, writer.Object);
 
         // Assert
-        events.Should().ContainSingle()
-            .Which.Should().Be(new TurnEndedEvent(battle.GameId, winner));
+        events.Should().Equal(new TurnEndedEvent(battle.GameId, loser));
     }
 
-    [Fact(DisplayName = "Can apply a recorded victory to finish the game.")]
+    [Fact(DisplayName = "Finishes the game on victory.")]
     [Trait("Category", "Unit")]
     public void CanFinishGame()
     {
         // Arrange
-        var statuses = new List<GameStatus>();
+        var won = new GameWonEvent(new(Guid.NewGuid()), new(1));
+
+        var statusChanges = 0;
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.Setup(x => x.ChangeStatus(GameStatus.Finished))
-            .Callback<GameStatus>(statuses.Add);
+            .Callback(() => statusChanges++);
 
-        var @event = new GameWonEvent(new(Guid.NewGuid()), new(81));
         var system = new VictorySystem();
 
         // Act
-        system.OnEvent(@event, state.Object);
+        system.OnEvent(won, state.Object);
 
         // Assert
-        statuses.Should().Equal(GameStatus.Finished);
+        statusChanges.Should().Be(1);
     }
 }

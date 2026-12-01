@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Events;
 
 public sealed class PlayCardEventTests
 {
-    [Fact(DisplayName = "Can record the identifier of the player who plays a card.")]
+    [Fact(DisplayName = "Records the player and game.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {

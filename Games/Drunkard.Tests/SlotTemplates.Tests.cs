@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests;
 
 public sealed class SlotTemplatesTests
 {
-    [Fact(DisplayName = "Can identify the fixed table and discard templates.")]
+    [Fact(DisplayName = "Defines the table and discard template IDs.")]
     [Trait("Category", "Unit")]
     public void CanResolveFixedTemplateIds()
     {
