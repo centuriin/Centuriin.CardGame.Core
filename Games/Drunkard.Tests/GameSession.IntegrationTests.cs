@@ -3,10 +3,13 @@ using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
 
 using FluentAssertions;
+
+using Moq;
 
 using Xunit;
 
@@ -97,6 +100,7 @@ public sealed class GameSessionIntegrationTests
             .Which.Should().Be(new CardPlayedEvent(session.GameId, first, openingCard, table));
         opening.OfType<TurnStartedEvent>().Should().ContainSingle()
             .Which.Should().Be(new TurnStartedEvent(session.GameId, second));
+        opening.OfType<BattleDisputedEvent>().Should().BeEmpty();
         opening.OfType<BattleResolvedEvent>().Should().BeEmpty();
 
         match.GetCards(table).Select(card => card.Id).Should().Equal(openingCard);
@@ -138,6 +142,7 @@ public sealed class GameSessionIntegrationTests
         var battle = match.TakeBatch();
         battle.OfType<CardPlayedEvent>().Should().ContainSingle()
             .Which.Should().Be(new CardPlayedEvent(session.GameId, second, closingCard.Id, secondTable));
+        battle.OfType<BattleDisputedEvent>().Should().BeEmpty();
         battle.OfType<BattleResolvedEvent>().Should().ContainSingle()
             .Which.Should().Be(
                 new BattleResolvedEvent(session.GameId, openingCard.Id, closingCard.Id, winner, loser, winnerDiscard, 0));
@@ -170,7 +175,7 @@ public sealed class GameSessionIntegrationTests
         // Arrange
         var token = TestContext.Current.CancellationToken;
         using var match = GameSessionTestMatch.CreateWithFixedDeal(
-            [CardRank.Seven, CardRank.Seven, CardRank.Queen, CardRank.King], 
+            [CardRank.Seven, CardRank.Seven, CardRank.Queen, CardRank.King],
             deckType);
         using var session = await match.StartAsync(token);
 
@@ -190,16 +195,22 @@ public sealed class GameSessionIntegrationTests
 
         // Assert
         var tie = match.TakeBatch();
-        tie.OfType<BattleResolvedEvent>().Should().BeEmpty();
-        tie.OfType<TurnStartedEvent>().Should().ContainSingle()
-            .Which.Should().Be(new TurnStartedEvent(session.GameId, first));
+        tie.Events.Should().Equal(
+            new PlayCardEvent(session.GameId, match.PlayAs(second).Actor),
+            new CardPlayedEvent(session.GameId, second, closingCard, secondTable),
+            new BattleDisputedEvent(session.GameId, openingCard, closingCard),
+            new TurnEndedEvent(session.GameId, second),
+            new TurnStartedEvent(session.GameId, first));
+
         match.GetCards(firstTable).Select(card => card.Id).Should().Equal(openingCard);
         match.GetCards(secondTable).Select(card => card.Id).Should().Equal(closingCard);
     }
 
-    [Fact(DisplayName = "Repeated ties grow the bank until the higher card wins all six cards in play order.")]
+    [Theory(DisplayName = "Repeated ties build the same winning bank in current and legacy replays.")]
     [Trait("Category", "Integration")]
-    public async Task CanResolveAndReplayRepeatedTiesAsync()
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CanResolveAndReplayRepeatedTiesAsync(bool includeDisputeEvents)
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -234,12 +245,18 @@ public sealed class GameSessionIntegrationTests
 
             await session.ExecuteAsync(match.PlayAs(second), token);
             var closing = match.TakeBatch();
-            replica.Apply(closing);
+            replica.Apply(includeDisputeEvents ? closing : CreateLegacyBatch(closing));
 
             closing.OfType<CardPlayedEvent>().Should().ContainSingle()
                 .Which.Should().Be(new CardPlayedEvent(session.GameId, second, secondCards[pair], secondTable, pair));
             if (pair < 2)
             {
+                closing.Events.Should().Equal(
+                    new PlayCardEvent(session.GameId, match.PlayAs(second).Actor),
+                    new CardPlayedEvent(session.GameId, second, secondCards[pair], secondTable, pair),
+                    new BattleDisputedEvent(session.GameId, firstCards[pair], secondCards[pair]),
+                    new TurnEndedEvent(session.GameId, second),
+                    new TurnStartedEvent(session.GameId, first));
                 closing.OfType<BattleResolvedEvent>().Should().BeEmpty();
                 closing.OfType<TurnStartedEvent>().Should().ContainSingle()
                     .Which.Should().Be(new TurnStartedEvent(session.GameId, first));
@@ -258,11 +275,15 @@ public sealed class GameSessionIntegrationTests
         }
 
         // Assert
-        var expected = new[] {
-            (firstCards[0], 0), (secondCards[0], 1),
-            (firstCards[1], 2), (secondCards[1], 3),
-            (firstCards[2], 4), (secondCards[2], 5)
-        };
+        (EntityId, int)[] expected =
+        [
+            (firstCards[0], 0),
+            (secondCards[0], 1),
+            (firstCards[1], 2),
+            (secondCards[1], 3),
+            (firstCards[2], 4),
+            (secondCards[2], 5)
+        ];
         var awarded = match.GetCards(discard).ToArray();
         awarded.Select(card => (card.Id, card.Get<PositionComponent>().Position)).Should().Equal(expected);
         awarded.Should().OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == second);
@@ -274,6 +295,7 @@ public sealed class GameSessionIntegrationTests
             .Select(card => (card.Id, card.Get<PositionComponent>().Position)).Should().Equal(expected);
         replica.State.Entities.Query<Card>().Should().OnlyContain(card =>
             card.Get<ZoneComponent>().CurrentZoneId == discard && card.Get<OwnerComponent>().CurrentOwnerId == second);
+        replica.State.TurnAutomat.ActivePlayer.Should().Be(second);
         replica.State.Status.Should().Be(GameStatus.Finished);
     }
 
@@ -293,10 +315,13 @@ public sealed class GameSessionIntegrationTests
         var secondHand = match.GetHand(second);
         var secondDiscard = match.GetSlot(second, SlotTemplates.Discard);
 
+        var replica = await match.CreateReplayAsync(token);
+        replica.Apply(running.InitialEventsBatch);
+
         await session.ExecuteAsync(match.PlayAs(first), token);
-        _ = match.TakeBatch();
+        replica.Apply(match.TakeBatch());
         await session.ExecuteAsync(match.PlayAs(second), token);
-        _ = match.TakeBatch();
+        replica.Apply(match.TakeBatch());
 
         var discarded = match.GetCards(secondDiscard).Select(card => card.Id).ToArray();
         discarded.Should().HaveCount(2);
@@ -304,18 +329,52 @@ public sealed class GameSessionIntegrationTests
 
         // Act
         await session.ExecuteAsync(match.PlayAs(first), token);
-        _ = match.TakeBatch();
+        replica.Apply(match.TakeBatch());
         await session.ExecuteAsync(match.PlayAs(second), token);
 
-        // Assert
         var tie = match.TakeBatch();
+        replica.Apply(CreateLegacyBatch(tie));
+
+        // Assert
+        tie.Events
+            .Select(@event => @event.GetType())
+            .Should()
+            .Equal(
+                typeof(PlayCardEvent),
+                typeof(CardPlayedEvent),
+                typeof(BattleDisputedEvent),
+                typeof(TurnEndedEvent),
+                typeof(HandRefilledEvent),
+                typeof(TurnStartedEvent));
         tie.OfType<BattleResolvedEvent>().Should().BeEmpty();
-        tie.OfType<HandRefilledEvent>().Should().ContainSingle()
-            .Which.CardIds.Should().Equal(discarded);
         tie.OfType<TurnStartedEvent>().Should().ContainSingle()
             .Which.Should().Be(new TurnStartedEvent(session.GameId, first));
+
+        var refill = tie
+            .OfType<HandRefilledEvent>()
+            .Should()
+            .ContainSingle()
+            .Which;
+        refill.GameId.Should().Be(session.GameId);
+        refill.HandId.Should().Be(secondHand);
+        refill.CardIds.Should().Equal(discarded);
+
         match.GetCards(secondHand).Select(card => card.Id).Should().Equal(discarded);
         match.GetCards(secondDiscard).Should().BeEmpty();
+
+        var replayedCards = replica.State.Entities
+            .Query<Card>()
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == secondHand)
+            .OrderBy(card => card.Get<PositionComponent>().Position)
+            .Select(card => (card.Id, card.Get<PositionComponent>().Position));
+
+        replayedCards.Should().Equal((discarded[0], 0), (discarded[1], 1));
+        replica.State.Entities
+            .Query<Card>()
+            .Should()
+            .NotContain(card => card.Get<ZoneComponent>().CurrentZoneId == secondDiscard);
+        replica.State.TurnAutomat.ActivePlayer.Should().Be(first);
+        replica.State.Status.Should().Be(GameStatus.Running);
 
         await session.ExecuteAsync(match.PlayAs(first), token);
         _ = match.TakeBatch();
@@ -338,6 +397,7 @@ public sealed class GameSessionIntegrationTests
         var second = match.Players.Single(player => player != first);
         var firstCards = match.GetCards(match.GetHand(first)).Select(card => card.Id).ToArray();
         var secondCards = match.GetCards(match.GetHand(second)).Select(card => card.Id).ToArray();
+        var secondTable = match.GetSlot(second, SlotTemplates.Table);
         var discard = match.GetSlot(first, SlotTemplates.Discard);
 
         await session.ExecuteAsync(match.PlayAs(first), token);
@@ -352,6 +412,19 @@ public sealed class GameSessionIntegrationTests
 
         // Assert
         var win = match.TakeBatch();
+        win.Events.Should().Equal(
+            new PlayCardEvent(session.GameId, match.PlayAs(second).Actor),
+            new CardPlayedEvent(session.GameId, second, secondCards[1], secondTable, 1),
+            new BattleDisputedEvent(session.GameId, firstCards[1], secondCards[1]),
+            new BattleResolvedEvent(
+                session.GameId,
+                firstCards[1],
+                secondCards[1],
+                first,
+                second,
+                discard,
+                0),
+            new GameWonEvent(session.GameId, first));
         win.OfType<GameWonEvent>().Should().ContainSingle()
             .Which.Should().Be(new GameWonEvent(session.GameId, first));
         win.OfType<TurnEndedEvent>().Should().BeEmpty();
@@ -392,6 +465,7 @@ public sealed class GameSessionIntegrationTests
         draw.Events.Should().Equal(
             new PlayCardEvent(session.GameId, match.PlayAs(second).Actor),
             new CardPlayedEvent(session.GameId, second, secondCard, secondTable),
+            new BattleDisputedEvent(session.GameId, firstCard, secondCard),
             new GameDrawnEvent(session.GameId));
         match.GetCards(firstTable).Select(card => card.Id).Should().Equal(firstCard);
         match.GetCards(secondTable).Select(card => card.Id).Should().Equal(secondCard);
@@ -453,5 +527,22 @@ public sealed class GameSessionIntegrationTests
         match.GetCards(winnerDiscard).Select(card => (card.Id, card.Get<PositionComponent>().Position))
             .Should().Equal((openingCard, 0), (closingCard, 1));
         match.Entities.Query<Card>().Should().OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == winner);
+    }
+
+    private static IGameEventsBatch CreateLegacyBatch(IGameEventsBatch batch)
+    {
+        var events = batch.Events
+            .Where(@event => @event is not BattleDisputedEvent)
+            .ToArray();
+
+        var legacyBatch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
+        legacyBatch.SetupGet(x => x.GameVersion)
+            .Returns(batch.GameVersion);
+        legacyBatch.SetupGet(x => x.Events)
+            .Returns(events);
+        legacyBatch.Setup(x => x.GetEnumerator())
+            .Returns(() => ((IEnumerable<IGameEvent>)events).GetEnumerator());
+
+        return legacyBatch.Object;
     }
 }

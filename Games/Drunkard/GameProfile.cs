@@ -21,12 +21,15 @@ internal sealed class GameProfile : IGameProfile
         _ = configurableGamePipeline
             .Add<PlayCardSystem>()
                 .ForEvent<PlayCardEvent>()
-                .ForEvent<TurnEndedEvent>()
-                .ForEvent<HandRefilledEvent>()
                 .ForEvent<CardPlayedEvent>()
                 .Pipeline
 
             .UseDefaultProfile()
+
+            .AddBefore<DefaultTurnFlowSystem, HandRefillSystem>()
+                .ForEvent<TurnEndedEvent>()
+                .ForEvent<HandRefilledEvent>()
+                .Pipeline
 
             .Replace<DefaultDealerSystem, DealerSystem>()
                 .ForEvent<GameStartedEvent>()
@@ -35,6 +38,13 @@ internal sealed class GameProfile : IGameProfile
 
             .Add<BattleSystem>()
                 .ForEvent<CardPlayedEvent>()
+                .Pipeline
+
+            .Add<DisputeSystem>()
+                .ForEvent<BattleDisputedEvent>()
+                .Pipeline
+
+            .Add<BattleAwardSystem>()
                 .ForEvent<BattleResolvedEvent>()
                 .Pipeline
 
