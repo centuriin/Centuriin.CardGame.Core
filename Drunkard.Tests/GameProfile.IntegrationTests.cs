@@ -1,8 +1,12 @@
+using Centuriin.CardGame.Core.Drunkard.Commands;
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.Commands;
+using Centuriin.CardGame.Core.Engine.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
@@ -12,8 +16,10 @@ using Centuriin.CardGame.Core.Engine.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
+using Centuriin.CardGame.Core.Engine.Loading.Configuration.Commands;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 using Centuriin.CardGame.Core.Engine.Observability.Logging;
+using Centuriin.CardGame.Core.Engine.Root;
 using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
@@ -119,6 +125,8 @@ public sealed class GameProfileIntegrationTests : IDisposable
     {
         // Arrange
         var gameId = new GameId(Guid.NewGuid());
+        var firstActor = new PlayerId(Guid.NewGuid());
+        var secondActor = new PlayerId(Guid.NewGuid());
         var ace = new EntityId(203);
         var three = new EntityId(141);
         var king = new EntityId(321);
@@ -134,7 +142,10 @@ public sealed class GameProfileIntegrationTests : IDisposable
             .WithCard(king, _secondHand, position: 1, rank: CardRank.King)
             .WithCard(three, _secondHand, position: 0, rank: CardRank.Three)
             .Build();
+        _ = state.Entities.Get<Player>(_first).Set(new PlayerIdentifierComponent(firstActor));
+        _ = state.Entities.Get<Player>(_second).Set(new PlayerIdentifierComponent(secondActor));
         state.ChangeStatus(GameStatus.Running);
+        state.TurnAutomat.SetCycle([_first, _second]);
 
         using var scope = _services.CreateScope();
         var systemFactory = scope.ServiceProvider.GetRequiredService<ISystemFactory>();
@@ -146,29 +157,34 @@ public sealed class GameProfileIntegrationTests : IDisposable
             TestContext.Current.CancellationToken);
 
         // Act
-        _ = coordinator.Produce(new PlayCardEvent(gameId, _first));
-        var firstBattle = coordinator.Produce(new PlayCardEvent(gameId, _second));
+        _ = coordinator.Produce(new PlayCardEvent(gameId, firstActor));
+        var firstBattle = coordinator.Produce(new PlayCardEvent(gameId, secondActor));
         var firstDiscard = ReadFirstDiscard(state).ToList();
 
-        _ = coordinator.Produce(new PlayCardEvent(gameId, _second));
-        var secondBattle = coordinator.Produce(new PlayCardEvent(gameId, _first));
+        _ = coordinator.Produce(new PlayCardEvent(gameId, firstActor));
+        var secondBattle = coordinator.Produce(new PlayCardEvent(gameId, secondActor));
         var secondDiscard = ReadFirstDiscard(state).ToList();
         var refilledZone = state.Entities.Get<Card>(three).Get<ZoneComponent>().CurrentZoneId;
 
-        var opening = coordinator.Produce(new PlayCardEvent(gameId, _first));
+        var opening = coordinator.Produce(new PlayCardEvent(gameId, firstActor));
         var statusBeforeLastPlay = state.Status;
-        var finalBattle = coordinator.Produce(new PlayCardEvent(gameId, _second));
+        var finalBattle = coordinator.Produce(new PlayCardEvent(gameId, secondActor));
 
         // Assert
         firstBattle.OfType<GameWonEvent>().Should().BeEmpty();
-        firstDiscard.Should().Equal(ace, three);
+        firstBattle.OfType<HandRefilledEvent>().Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(
+                new HandRefilledEvent(gameId, _firstHand, [ace, three]),
+                options => options.WithStrictOrdering());
+        firstDiscard.Should().BeEmpty();
 
         secondBattle.Select(@event => @event.GetType()).Should().Equal(
             typeof(PlayCardEvent),
-            typeof(HandRefilledEvent),
             typeof(CardPlayedEvent),
-            typeof(BattleResolvedEvent));
-        secondDiscard.Should().Equal(king, ace);
+            typeof(BattleResolvedEvent),
+            typeof(TurnEndedEvent),
+            typeof(TurnStartedEvent));
+        secondDiscard.Should().Equal(ace, king);
         refilledZone.Should().Be(_firstHand);
 
         opening.OfType<GameWonEvent>().Should().BeEmpty();
@@ -181,9 +197,111 @@ public sealed class GameProfileIntegrationTests : IDisposable
         finalBattle.OfType<GameWonEvent>().Should().ContainSingle()
             .Which.Should().Be(new GameWonEvent(gameId, _first));
 
-        ReadFirstDiscard(state).Should().Equal(king, ace, three, two);
+        ReadFirstDiscard(state).Should().Equal(ace, king, three, two);
         state.Entities.Query<Card>().Should().HaveCount(4)
             .And.OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == _first);
+        state.Status.Should().Be(GameStatus.Finished);
+    }
+
+    [Fact(DisplayName = "Playing cards advances turns, refills empty hands, and ends the match after the final battle.")]
+    [Trait("Category", "Integration")]
+    public async Task CanPlayAndRefillThroughCommandsAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        var gameId = new GameId(Guid.NewGuid());
+        var firstActor = new PlayerId(Guid.NewGuid());
+        var secondActor = new PlayerId(Guid.NewGuid());
+        var ace = new EntityId(117);
+        var three = new EntityId(233);
+        var king = new EntityId(451);
+
+        var state = CreatePlayerLayout()
+            .WithSlot(_firstTable, _first, SlotTemplates.Table)
+            .WithSlot(_secondTable, _second, SlotTemplates.Table)
+            .WithSlot(_firstDiscard, _first, SlotTemplates.Discard)
+            .WithSlot(_secondDiscard, _second, SlotTemplates.Discard)
+            .WithCard(ace, _firstHand, position: 0, rank: CardRank.Ace)
+            .WithCard(three, _secondHand, position: 0, rank: CardRank.Three)
+            .WithCard(king, _secondDiscard, position: 0, rank: CardRank.King)
+            .Build();
+
+        _ = state.Entities.Get<Player>(_first).Set(new PlayerIdentifierComponent(firstActor));
+        _ = state.Entities.Get<Player>(_second).Set(new PlayerIdentifierComponent(secondActor));
+        _ = state.Entities.Get<Card>(ace).Set(new OwnerComponent(_first));
+        _ = state.Entities.Get<Card>(three).Set(new OwnerComponent(_second));
+        _ = state.Entities.Get<Card>(king).Set(new OwnerComponent(_second));
+        state.ChangeStatus(GameStatus.Running);
+        state.TurnAutomat.SetCycle([_first, _second]);
+
+        using var scope = _services.CreateScope();
+        var systemFactory = scope.ServiceProvider.GetRequiredService<ISystemFactory>();
+        var coordinator = await CreateCoordinatorAsync(gameId, state, systemFactory, token);
+
+        var profile = new GameModule().GameProfile;
+        var context = Mock.Of<IGameProfileContext>(x => x.Profile == profile, MockBehavior.Strict);
+        var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(gameId, token))
+            .ReturnsAsync(context);
+
+        var validator = new CommandValidator(DebugLogger<CommandValidator>.Instance, state);
+        var ruleFactory = scope.ServiceProvider.GetRequiredService<ICommandRuleFactory>();
+        var loader = new GameCommandValidatorLoader(accessor.Object, ruleFactory, validator);
+        await loader.LoadAsync(gameId, token);
+
+        var game = new MasterGame(gameId, state, coordinator, coordinator, validator);
+        var playFirst = new PlayCardCommand(gameId, firstActor);
+        var playSecond = new PlayCardCommand(gameId, secondActor);
+
+        // Act and Assert
+        var openingEvents = game.Execute(playFirst).Should().BeOfType<ExecutedResult>()
+            .Which.Batch.Events;
+        state.TurnAutomat.ActivePlayer.Should().Be(_second);
+        openingEvents.Select(@event => @event.GetType()).Should().Equal(
+            typeof(PlayCardEvent),
+            typeof(CardPlayedEvent),
+            typeof(TurnEndedEvent),
+            typeof(TurnStartedEvent));
+        openingEvents[2].Should().Be(new TurnEndedEvent(gameId, _first));
+        openingEvents[3].Should().Be(new TurnStartedEvent(gameId, _second));
+        game.Execute(playFirst).Should().BeOfType<RejectedResult>();
+
+        var closingEvents = game.Execute(playSecond).Should().BeOfType<ExecutedResult>()
+            .Which.Batch.Events;
+        closingEvents.Select(@event => @event.GetType()).Should().Equal(
+            typeof(PlayCardEvent),
+            typeof(CardPlayedEvent),
+            typeof(BattleResolvedEvent),
+            typeof(TurnEndedEvent),
+            typeof(HandRefilledEvent),
+            typeof(HandRefilledEvent),
+            typeof(TurnStartedEvent));
+        closingEvents[3].Should().Be(new TurnEndedEvent(gameId, _second));
+        closingEvents[4].Should().BeOfType<HandRefilledEvent>().Which.Should().BeEquivalentTo(
+            new HandRefilledEvent(gameId, _secondHand, [king]),
+            options => options.WithStrictOrdering());
+        closingEvents[5].Should().BeOfType<HandRefilledEvent>().Which.Should().BeEquivalentTo(
+            new HandRefilledEvent(gameId, _firstHand, [ace, three]),
+            options => options.WithStrictOrdering());
+        closingEvents[6].Should().Be(new TurnStartedEvent(gameId, _first));
+        state.TurnAutomat.ActivePlayer.Should().Be(_first);
+
+        var nextPlayEvents = game.Execute(playFirst).Should().BeOfType<ExecutedResult>()
+            .Which.Batch.Events;
+        nextPlayEvents[0].Should().BeOfType<PlayCardEvent>();
+        nextPlayEvents.OfType<PlayCardEvent>().Should().ContainSingle();
+        nextPlayEvents.OfType<HandRefilledEvent>().Should().BeEmpty();
+        nextPlayEvents.OfType<CardPlayedEvent>().Should().ContainSingle()
+            .Which.Should().Be(new CardPlayedEvent(gameId, _first, ace, _firstTable));
+
+        var finalEvents = game.Execute(playSecond).Should().BeOfType<ExecutedResult>()
+            .Which.Batch.Events;
+        finalEvents.Select(@event => @event.GetType()).Should().Equal(
+            typeof(PlayCardEvent),
+            typeof(CardPlayedEvent),
+            typeof(BattleResolvedEvent),
+            typeof(GameWonEvent));
+        finalEvents[3].Should().Be(new GameWonEvent(gameId, _first));
         state.Status.Should().Be(GameStatus.Finished);
     }
 

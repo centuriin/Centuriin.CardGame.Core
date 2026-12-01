@@ -27,9 +27,9 @@ public sealed class BattleSystemTests
     private readonly EntityId _firstDiscard = new(337);
     private readonly EntityId _secondDiscard = new(101);
 
-    [Fact(DisplayName = "Can wait for the opponent when a player's last card opens a battle.")]
+    [Fact(DisplayName = "Can end the turn when a player's last card opens a battle.")]
     [Trait("Category", "Unit")]
-    public void CanWaitForSecondTableCard()
+    public void CanEndTurnWhenLastCardOpensBattle()
     {
         // Arrange
         var gameId = new GameId(Guid.NewGuid());
@@ -54,7 +54,8 @@ public sealed class BattleSystemTests
         system.OnEvent(played, state, writer.Object);
 
         // Assert
-        events.Should().BeEmpty();
+        events.Should().ContainSingle()
+            .Which.Should().Be(new TurnEndedEvent(gameId, _first));
     }
 
     [Theory(DisplayName = "Can award the battle by rank and append both cards to the winning participant's discard.")]

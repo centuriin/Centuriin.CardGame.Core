@@ -1,21 +1,21 @@
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
+using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
 
 using FluentAssertions;
 
 using Xunit;
 
-namespace Centuriin.CardGame.Core.Engine.Tests.Events.Domain;
+namespace Centuriin.CardGame.Core.Drunkard.Tests.Events;
 
 public sealed class PlayCardEventTests
 {
-    [Fact(DisplayName = "Can record the entity identifier of the player who plays a card.")]
+    [Fact(DisplayName = "Can record the identifier of the player who plays a card.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
         // Arrange
         var gameId = new GameId(Guid.NewGuid());
-        var playerId = new EntityId(3);
+        var playerId = new PlayerId(Guid.NewGuid());
 
         // Act
         var @event = new PlayCardEvent(gameId, playerId);

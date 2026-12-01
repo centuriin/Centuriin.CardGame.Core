@@ -59,13 +59,14 @@ public sealed class VictorySystemTests
         events.Should().ContainSingle().Which.Should().Be(new GameWonEvent(gameId, winner));
     }
 
-    [Theory(DisplayName = "Can continue when the loser has a card in either hand or discard.")]
+    [Theory(DisplayName = "Can end the active player's turn when the loser has a card in hand or discard.")]
     [InlineData(45)]
     [InlineData(101)]
     [Trait("Category", "Unit")]
-    public void CanContinueWhenLoserHasCards(int remainingCardZone)
+    public void CanEndTurnWhenLoserHasCards(int remainingCardZone)
     {
         // Arrange
+        var winner = new EntityId(81);
         var loser = new EntityId(73);
 
         var state = new TestGameStateBuilder()
@@ -73,6 +74,7 @@ public sealed class VictorySystemTests
             .WithSlot(new(101), loser, SlotTemplates.Discard)
             .WithCard(new(155), new(remainingCardZone), position: 0)
             .Build();
+        state.TurnAutomat.SetCycle([winner, loser]);
 
         var events = new List<IGameEvent>();
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
@@ -84,7 +86,7 @@ public sealed class VictorySystemTests
             new(Guid.NewGuid()),
             new(135),
             new(113),
-            new(81),
+            winner,
             loser,
             new(337),
             FirstPosition: 0);
@@ -93,7 +95,8 @@ public sealed class VictorySystemTests
         system.OnEvent(battle, state, writer.Object);
 
         // Assert
-        events.Should().BeEmpty();
+        events.Should().ContainSingle()
+            .Which.Should().Be(new TurnEndedEvent(battle.GameId, winner));
     }
 
     [Fact(DisplayName = "Can apply a recorded victory to finish the game.")]
