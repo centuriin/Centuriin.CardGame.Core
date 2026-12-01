@@ -15,7 +15,7 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Tests.ECS.Systems;
 
-public sealed class CardMovementSystemTests
+public sealed class DefaultCardMovementSystemTests
 {
     [Fact(DisplayName = "Can move a card to a zone and assign the zone owner while preserving other components.")]
     [Trait("Category", "Unit")]

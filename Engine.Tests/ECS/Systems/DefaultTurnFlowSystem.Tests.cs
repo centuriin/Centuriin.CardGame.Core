@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Tests.ECS.Systems;
 
-public sealed class TurnFlowSystemTests
+public sealed class DefaultTurnFlowSystemTests
 {
     [Theory(DisplayName = "Can apply a cyclic or finite turn order.")]
     [InlineData(true)]

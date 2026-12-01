@@ -14,8 +14,33 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Tests.ECS.Systems;
 
-public sealed class SetupTurnFlowSystemTests
+public sealed class DefaultSetupTurnFlowSystemTests
 {
+    [Fact(DisplayName = "Can create.")]
+    [Trait("Category", "Unit")]
+    public void CanCreate()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new DefaultSetupTurnFlowSystem(
+                Mock.Of<IRandomProvider>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Can not create without random provider.")]
+    [Trait("Category", "Unit")]
+    public void CanNotCreateWithoutRandomProvider()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new DefaultSetupTurnFlowSystem(null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
     [Fact(DisplayName = "Can define a cyclic turn order containing every participant exactly once and excluding the bank.")]
     [Trait("Category", "Unit")]
     public void CanDefineParticipantTurnOrder()
@@ -44,7 +69,12 @@ public sealed class SetupTurnFlowSystemTests
         writer.Setup(x => x.Write(It.IsAny<TurnFlowDefinedEvent>()))
             .Callback<IGameEvent>(e => events.Add((TurnFlowDefinedEvent)e));
 
-        var system = new DefaultSetupTurnFlowSystem();
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        randomProvider.Setup(x => x.Shuffle(
+                It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> input) => input);
+
+        var system = new DefaultSetupTurnFlowSystem(randomProvider.Object);
 
         // Act
         system.OnEvent(new GameStartedEvent(gameId), state.Object, writer.Object);
@@ -71,7 +101,12 @@ public sealed class SetupTurnFlowSystemTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var system = new DefaultSetupTurnFlowSystem();
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        randomProvider.Setup(x => x.Shuffle(
+                It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> input) => input);
+
+        var system = new DefaultSetupTurnFlowSystem(randomProvider.Object);
 
         // Act
         var exception = Record.Exception(() =>
@@ -88,9 +123,13 @@ public sealed class SetupTurnFlowSystemTests
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutEvent()
     {
+        // Arrange
+        var system = new DefaultSetupTurnFlowSystem(
+            Mock.Of<IRandomProvider>(MockBehavior.Strict));
+
         // Act
         var exception = Record.Exception(() =>
-            new DefaultSetupTurnFlowSystem().OnEvent(
+            system.OnEvent(
                 null!,
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -103,9 +142,13 @@ public sealed class SetupTurnFlowSystemTests
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutState()
     {
+        // Arrange
+        var system = new DefaultSetupTurnFlowSystem(
+            Mock.Of<IRandomProvider>(MockBehavior.Strict));
+
         // Act
         var exception = Record.Exception(() =>
-            new DefaultSetupTurnFlowSystem().OnEvent(
+            system.OnEvent(
                 new GameStartedEvent(new(Guid.NewGuid())),
                 null!,
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -118,9 +161,13 @@ public sealed class SetupTurnFlowSystemTests
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutWriter()
     {
+        // Arrange
+        var system = new DefaultSetupTurnFlowSystem(
+            Mock.Of<IRandomProvider>(MockBehavior.Strict));
+
         // Act
         var exception = Record.Exception(() =>
-            new DefaultSetupTurnFlowSystem().OnEvent(
+            system.OnEvent(
                 new GameStartedEvent(new(Guid.NewGuid())),
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 null!));

@@ -16,8 +16,32 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Tests.ECS.Systems;
 
-public sealed class DealerSystemTests
+public sealed class DefaultDealerSystemTests
 {
+    [Fact(DisplayName = "Can create.")]
+    [Trait("Category", "Unit")]
+    public void CanCreate()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new DefaultDealerSystem(Mock.Of<IRandomProvider>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Can not create without random provider.")]
+    [Trait("Category", "Unit")]
+    public void CanNotCreateWithoutRandomProvider()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new DefaultDealerSystem(null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
     [Fact(DisplayName = "Can deal cards from each zone owner's deck and fall back to the shared deck.")]
     [Trait("Category", "Unit")]
     public void CanDealFromOwnerAndSharedDecks()
@@ -53,7 +77,12 @@ public sealed class DealerSystemTests
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
             .Callback<IGameEvent>(e => events.Add((CardDealtEvent)e));
 
-        var system = new DefaultDealerSystem();
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        randomProvider.Setup(x => x.Shuffle(
+                It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> input) => input);
+
+        var system = new DefaultDealerSystem(randomProvider.Object);
 
         // Act
         system.OnEvent(new GameStartedEvent(gameId), state.Object, writer.Object);
@@ -103,7 +132,12 @@ public sealed class DealerSystemTests
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
             .Callback<IGameEvent>(e => events.Add((CardDealtEvent)e));
 
-        var system = new DefaultDealerSystem();
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        randomProvider.Setup(x => x.Shuffle(
+                It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> input) => input);
+
+        var system = new DefaultDealerSystem(randomProvider.Object);
 
         // Act
         system.OnEvent(new GameStartedEvent(new(Guid.NewGuid())), state.Object, writer.Object);
@@ -132,7 +166,12 @@ public sealed class DealerSystemTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var system = new DefaultDealerSystem();
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        randomProvider.Setup(x => x.Shuffle(
+                It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> input) => input);
+
+        var system = new DefaultDealerSystem(randomProvider.Object);
 
         // Act
         var exception = Record.Exception(() =>
@@ -167,7 +206,12 @@ public sealed class DealerSystemTests
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()));
 
-        var system = new DefaultDealerSystem();
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        randomProvider.Setup(x => x.Shuffle(
+                It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> input) => input);
+
+        var system = new DefaultDealerSystem(randomProvider.Object);
 
         // Act
         var exception = Record.Exception(() =>
@@ -184,9 +228,13 @@ public sealed class DealerSystemTests
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutEvent()
     {
+        // Arrange
+        var system = new DefaultDealerSystem(
+            Mock.Of<IRandomProvider>(MockBehavior.Strict));
+
         // Act
         var exception = Record.Exception(() =>
-            new DefaultDealerSystem().OnEvent(
+            system.OnEvent(
                 null!,
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -199,9 +247,13 @@ public sealed class DealerSystemTests
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutState()
     {
+        // Arrange
+        var system = new DefaultDealerSystem(
+            Mock.Of<IRandomProvider>(MockBehavior.Strict));
+
         // Act
         var exception = Record.Exception(() =>
-            new DefaultDealerSystem().OnEvent(
+            system.OnEvent(
                 new GameStartedEvent(new(Guid.NewGuid())),
                 null!,
                 Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
@@ -214,9 +266,13 @@ public sealed class DealerSystemTests
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutWriter()
     {
+        // Arrange
+        var system = new DefaultDealerSystem(
+            Mock.Of<IRandomProvider>(MockBehavior.Strict));
+
         // Act
         var exception = Record.Exception(() =>
-            new DefaultDealerSystem().OnEvent(
+            system.OnEvent(
                 new GameStartedEvent(new(Guid.NewGuid())),
                 Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
                 null!));
