@@ -1,5 +1,6 @@
 using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Drunkard.Events;
+using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
@@ -158,6 +159,245 @@ public sealed class GameSessionIntegrationTests
         var nextPlay = match.TakeBatch();
         nextPlay.OfType<CardPlayedEvent>().Should().ContainSingle()
             .Which.Should().Be(new CardPlayedEvent(session.GameId, first, remainingCard, firstTable));
+    }
+
+    [Theory(DisplayName = "A tie keeps the cards on the table and returns the turn to the opening player.")]
+    [Trait("Category", "Integration")]
+    [InlineData(DeckType.Deck36)]
+    [InlineData(DeckType.Deck52)]
+    public async Task CanContinueTiedBattleAsync(DeckType deckType)
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var match = GameSessionTestMatch.CreateWithFixedDeal(
+            [CardRank.Seven, CardRank.Seven, CardRank.Queen, CardRank.King], 
+            deckType);
+        using var session = await match.StartAsync(token);
+
+        var running = match.TakeNotification<GameRunningEvent>();
+        var first = running.InitialEventsBatch.OfType<TurnStartedEvent>().Single().PlayerId;
+        var second = match.Players.Single(player => player != first);
+        var openingCard = match.GetCards(match.GetHand(first)).First().Id;
+        var closingCard = match.GetCards(match.GetHand(second)).First().Id;
+        var firstTable = match.GetSlot(first, SlotTemplates.Table);
+        var secondTable = match.GetSlot(second, SlotTemplates.Table);
+
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        _ = match.TakeBatch();
+
+        // Act
+        await session.ExecuteAsync(match.PlayAs(second), token);
+
+        // Assert
+        var tie = match.TakeBatch();
+        tie.OfType<BattleResolvedEvent>().Should().BeEmpty();
+        tie.OfType<TurnStartedEvent>().Should().ContainSingle()
+            .Which.Should().Be(new TurnStartedEvent(session.GameId, first));
+        match.GetCards(firstTable).Select(card => card.Id).Should().Equal(openingCard);
+        match.GetCards(secondTable).Select(card => card.Id).Should().Equal(closingCard);
+    }
+
+    [Fact(DisplayName = "Repeated ties grow the bank until the higher card wins all six cards in play order.")]
+    [Trait("Category", "Integration")]
+    public async Task CanResolveAndReplayRepeatedTiesAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var match = GameSessionTestMatch.CreateWithFixedDeal(
+            [CardRank.Seven, CardRank.Seven, CardRank.Nine, CardRank.Nine, CardRank.Queen, CardRank.King]);
+        using var session = await match.StartAsync(token);
+
+        var running = match.TakeNotification<GameRunningEvent>();
+        var first = running.InitialEventsBatch.OfType<TurnStartedEvent>().Single().PlayerId;
+        var second = match.Players.Single(player => player != first);
+        var firstCards = match.GetCards(match.GetHand(first)).Select(card => card.Id).ToArray();
+        var secondCards = match.GetCards(match.GetHand(second)).Select(card => card.Id).ToArray();
+        var firstTable = match.GetSlot(first, SlotTemplates.Table);
+        var secondTable = match.GetSlot(second, SlotTemplates.Table);
+        var discard = match.GetSlot(second, SlotTemplates.Discard);
+        var replica = await match.CreateReplayAsync(token);
+        replica.Apply(running.InitialEventsBatch);
+
+        // Act
+        for (var pair = 0; pair < 3; pair++)
+        {
+            await session.ExecuteAsync(match.PlayAs(first), token);
+            var opening = match.TakeBatch();
+            replica.Apply(opening);
+
+            opening.Events.Should().Equal(
+                new PlayCardEvent(session.GameId, match.PlayAs(first).Actor),
+                new CardPlayedEvent(session.GameId, first, firstCards[pair], firstTable, pair),
+                new TurnEndedEvent(session.GameId, first),
+                new TurnStartedEvent(session.GameId, second));
+            replica.State.TurnAutomat.ActivePlayer.Should().Be(second);
+
+            await session.ExecuteAsync(match.PlayAs(second), token);
+            var closing = match.TakeBatch();
+            replica.Apply(closing);
+
+            closing.OfType<CardPlayedEvent>().Should().ContainSingle()
+                .Which.Should().Be(new CardPlayedEvent(session.GameId, second, secondCards[pair], secondTable, pair));
+            if (pair < 2)
+            {
+                closing.OfType<BattleResolvedEvent>().Should().BeEmpty();
+                closing.OfType<TurnStartedEvent>().Should().ContainSingle()
+                    .Which.Should().Be(new TurnStartedEvent(session.GameId, first));
+                replica.State.TurnAutomat.ActivePlayer.Should().Be(first);
+                match.GetCards(firstTable).Select(card => card.Id).Should().Equal(firstCards.Take(pair + 1));
+                match.GetCards(secondTable).Select(card => card.Id).Should().Equal(secondCards.Take(pair + 1));
+                replica.State.Entities.Get<Card>(firstCards[pair]).Get<PositionComponent>().Position.Should().Be(pair);
+                replica.State.Entities.Get<Card>(secondCards[pair]).Get<PositionComponent>().Position.Should().Be(pair);
+            }
+            else
+            {
+                closing.OfType<GameWonEvent>().Should().ContainSingle()
+                    .Which.Should().Be(new GameWonEvent(session.GameId, second));
+                closing.OfType<TurnStartedEvent>().Should().BeEmpty();
+            }
+        }
+
+        // Assert
+        var expected = new[] {
+            (firstCards[0], 0), (secondCards[0], 1),
+            (firstCards[1], 2), (secondCards[1], 3),
+            (firstCards[2], 4), (secondCards[2], 5)
+        };
+        var awarded = match.GetCards(discard).ToArray();
+        awarded.Select(card => (card.Id, card.Get<PositionComponent>().Position)).Should().Equal(expected);
+        awarded.Should().OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == second);
+        match.GetCards(firstTable).Should().BeEmpty();
+        match.GetCards(secondTable).Should().BeEmpty();
+
+        replica.State.Entities.Query<Card>()
+            .OrderBy(card => card.Get<PositionComponent>().Position)
+            .Select(card => (card.Id, card.Get<PositionComponent>().Position)).Should().Equal(expected);
+        replica.State.Entities.Query<Card>().Should().OnlyContain(card =>
+            card.Get<ZoneComponent>().CurrentZoneId == discard && card.Get<OwnerComponent>().CurrentOwnerId == second);
+        replica.State.Status.Should().Be(GameStatus.Finished);
+    }
+
+    [Fact(DisplayName = "An empty hand refills from discard after a tied pair so the dispute continues.")]
+    [Trait("Category", "Integration")]
+    public async Task CanContinueDisputeFromDiscardAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var match = GameSessionTestMatch.CreateWithFixedDeal(
+            [CardRank.Six, CardRank.Ace, CardRank.Seven, CardRank.Seven, CardRank.Queen]);
+        using var session = await match.StartAsync(token);
+
+        var running = match.TakeNotification<GameRunningEvent>();
+        var first = running.InitialEventsBatch.OfType<TurnStartedEvent>().Single().PlayerId;
+        var second = match.Players.Single(player => player != first);
+        var secondHand = match.GetHand(second);
+        var secondDiscard = match.GetSlot(second, SlotTemplates.Discard);
+
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        _ = match.TakeBatch();
+        await session.ExecuteAsync(match.PlayAs(second), token);
+        _ = match.TakeBatch();
+
+        var discarded = match.GetCards(secondDiscard).Select(card => card.Id).ToArray();
+        discarded.Should().HaveCount(2);
+        match.GetCards(secondHand).Should().ContainSingle();
+
+        // Act
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        _ = match.TakeBatch();
+        await session.ExecuteAsync(match.PlayAs(second), token);
+
+        // Assert
+        var tie = match.TakeBatch();
+        tie.OfType<BattleResolvedEvent>().Should().BeEmpty();
+        tie.OfType<HandRefilledEvent>().Should().ContainSingle()
+            .Which.CardIds.Should().Equal(discarded);
+        tie.OfType<TurnStartedEvent>().Should().ContainSingle()
+            .Which.Should().Be(new TurnStartedEvent(session.GameId, first));
+        match.GetCards(secondHand).Select(card => card.Id).Should().Equal(discarded);
+        match.GetCards(secondDiscard).Should().BeEmpty();
+
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        _ = match.TakeBatch();
+        await session.ExecuteAsync(match.PlayAs(second), token);
+        match.TakeBatch().OfType<CardPlayedEvent>().Should().ContainSingle().Which.CardId.Should().Be(discarded[0]);
+    }
+
+    [Fact(DisplayName = "The last player with cards takes a tied bank and wins without another turn.")]
+    [Trait("Category", "Integration")]
+    public async Task CanWinDisputeWhenOpponentRunsOutAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var match = GameSessionTestMatch.CreateWithFixedDeal(
+            [CardRank.Seven, CardRank.Seven, CardRank.Nine, CardRank.Nine, CardRank.Queen]);
+        using var session = await match.StartAsync(token);
+
+        var running = match.TakeNotification<GameRunningEvent>();
+        var first = running.InitialEventsBatch.OfType<TurnStartedEvent>().Single().PlayerId;
+        var second = match.Players.Single(player => player != first);
+        var firstCards = match.GetCards(match.GetHand(first)).Select(card => card.Id).ToArray();
+        var secondCards = match.GetCards(match.GetHand(second)).Select(card => card.Id).ToArray();
+        var discard = match.GetSlot(first, SlotTemplates.Discard);
+
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        _ = match.TakeBatch();
+        await session.ExecuteAsync(match.PlayAs(second), token);
+        _ = match.TakeBatch();
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        _ = match.TakeBatch();
+
+        // Act
+        await session.ExecuteAsync(match.PlayAs(second), token);
+
+        // Assert
+        var win = match.TakeBatch();
+        win.OfType<GameWonEvent>().Should().ContainSingle()
+            .Which.Should().Be(new GameWonEvent(session.GameId, first));
+        win.OfType<TurnEndedEvent>().Should().BeEmpty();
+        win.OfType<TurnStartedEvent>().Should().BeEmpty();
+        match.GetCards(discard).Select(card => card.Id)
+            .Should().Equal(firstCards[0], secondCards[0], firstCards[1], secondCards[1]);
+        match.Entities.Query<Card>().Should().OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == first);
+    }
+
+    [Fact(DisplayName = "A tie without cards left ends in a draw and replay leaves the cards on the table.")]
+    [Trait("Category", "Integration")]
+    public async Task CanReplayDrawWhenBothPlayersRunOutAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var match = GameSessionTestMatch.CreateWithFixedDeal([CardRank.Seven, CardRank.Seven]);
+        using var session = await match.StartAsync(token);
+
+        var running = match.TakeNotification<GameRunningEvent>();
+        var first = running.InitialEventsBatch.OfType<TurnStartedEvent>().Single().PlayerId;
+        var second = match.Players.Single(player => player != first);
+        var firstTable = match.GetSlot(first, SlotTemplates.Table);
+        var secondTable = match.GetSlot(second, SlotTemplates.Table);
+        var firstCard = match.GetCards(match.GetHand(first)).Single().Id;
+        var secondCard = match.GetCards(match.GetHand(second)).Single().Id;
+        var replica = await match.CreateReplayAsync(token);
+        replica.Apply(running.InitialEventsBatch);
+
+        await session.ExecuteAsync(match.PlayAs(first), token);
+        replica.Apply(match.TakeBatch());
+
+        // Act
+        await session.ExecuteAsync(match.PlayAs(second), token);
+        var draw = match.TakeBatch();
+        replica.Apply(draw);
+
+        // Assert
+        draw.Events.Should().Equal(
+            new PlayCardEvent(session.GameId, match.PlayAs(second).Actor),
+            new CardPlayedEvent(session.GameId, second, secondCard, secondTable),
+            new GameDrawnEvent(session.GameId));
+        match.GetCards(firstTable).Select(card => card.Id).Should().Equal(firstCard);
+        match.GetCards(secondTable).Select(card => card.Id).Should().Equal(secondCard);
+        replica.State.Entities.Get<Card>(firstCard).Get<ZoneComponent>().CurrentZoneId.Should().Be(firstTable);
+        replica.State.Entities.Get<Card>(secondCard).Get<ZoneComponent>().CurrentZoneId.Should().Be(secondTable);
+        replica.State.Status.Should().Be(GameStatus.Finished);
     }
 
     [Fact(DisplayName = "The ace wins a two-card match regardless of who plays first.")]

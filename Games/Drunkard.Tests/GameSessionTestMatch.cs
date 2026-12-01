@@ -2,6 +2,7 @@ using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Drunkard.Commands;
 using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.Commands;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Components;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
@@ -12,7 +13,10 @@ using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Templates;
+using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
+using Centuriin.CardGame.Core.Engine.Loading;
+using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 using Centuriin.CardGame.Core.Engine.Root;
 using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection;
@@ -24,6 +28,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Moq;
+
 namespace Centuriin.CardGame.Core.Drunkard.Tests;
 
 internal sealed class GameSessionTestMatch : IDisposable
@@ -33,12 +39,7 @@ internal sealed class GameSessionTestMatch : IDisposable
     private readonly MatchStorage _storage;
     private readonly List<IGameApplicationEvent> _notifications = [];
 
-    private GameDescription Description { get; } =
-        new(
-            new(Guid.NewGuid()),
-            new(1),
-            new GameSettings(DeckType.Deck36),
-            [PlayerId.System, new(Guid.NewGuid()), new(Guid.NewGuid())]);
+    private GameDescription Description { get; }
 
     public IReadOnlyEntitiesCollection Entities => _storage.Entities;
 
@@ -48,10 +49,25 @@ internal sealed class GameSessionTestMatch : IDisposable
             .Select(player => player.Id);
 
     public GameSessionTestMatch(IReadOnlyCollection<CardRank> ranks)
+        : this(ranks, TestRandomProvider.Create(), DeckType.Deck36)
     {
-        var cards = ranks.Select(rank => new CardTemplate(
-            new((int)rank),
-            [new RankComponent(rank), new SuitComponent(CardSuit.Clubs)]))
+    }
+
+    private GameSessionTestMatch(
+        IReadOnlyCollection<CardRank> ranks,
+        IRandomProvider randomProvider,
+        DeckType deckType)
+    {
+        Description = new(
+            new(Guid.NewGuid()),
+            new(1),
+            new GameSettings(deckType),
+            [PlayerId.System, new(Guid.NewGuid()), new(Guid.NewGuid())]);
+
+        var suits = Enum.GetValues<CardSuit>();
+        var cards = ranks.Select((rank, index) => new CardTemplate(
+            new(index + 1),
+            [new RankComponent(rank), new SuitComponent(suits[index % suits.Length])]))
             .ToArray();
         ZoneTemplate[] zones =
         [
@@ -67,7 +83,7 @@ internal sealed class GameSessionTestMatch : IDisposable
         _services = new ServiceCollection()
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
             .AddCardGameCore([new(Description.GameTypeId, new GameModule())])
-            .AddSingleton<IRandomProvider>(TestRandomProvider.Create())
+            .AddSingleton(randomProvider)
             .AddSingleton<IDecksRepository>(_storage)
             .AddSingleton<ITemplatesRepository<ZoneTemplate>>(_storage)
             .AddSingleton<IGameDescriptionRepository>(_storage)
@@ -79,9 +95,41 @@ internal sealed class GameSessionTestMatch : IDisposable
         _startupScope = _services.CreateScope();
     }
 
+    public static GameSessionTestMatch CreateWithFixedDeal(
+        IReadOnlyCollection<CardRank> ranks,
+        DeckType deckType = DeckType.Deck36)
+    {
+        var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
+        _ = randomProvider.Setup(provider => provider.Shuffle(It.IsAny<IEnumerable<EntityId>>()))
+            .Returns((IEnumerable<EntityId> ids) => ids.Order());
+
+        return new GameSessionTestMatch(ranks, randomProvider.Object, deckType);
+    }
+
     public Task<IGameSession> StartAsync(CancellationToken token) =>
         _startupScope.ServiceProvider.GetRequiredService<IGameStartupService>()
             .StartupGameAsync(Description, token);
+
+    public async Task<ReplicaGame> CreateReplayAsync(CancellationToken token)
+    {
+        var services = _startupScope.ServiceProvider;
+        var pipeline = services.GetServices<IGameLoader>().OfType<GamePipelineLoader>().Single();
+        await pipeline.LoadAsync(Description.GameId, token);
+
+        var state = services.GetRequiredService<IGameState>();
+        state.Entities.Add(Entities.Query<Zone>());
+        state.Entities.Add(Entities.Query<Card>().Select(card =>
+            new Card(card.Id, [card.Get<RankComponent>(), card.Get<SuitComponent>()])));
+
+        var replica = new ReplicaGame(
+            Description.GameId,
+            state,
+            services.GetRequiredService<IGameEventApplier>(),
+            services.GetRequiredService<ICommandValidator>());
+        _ = replica.Start();
+
+        return replica;
+    }
 
     public TNotification TakeNotification<TNotification>() where TNotification : IGameApplicationEvent
     {

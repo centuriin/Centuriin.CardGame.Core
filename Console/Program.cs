@@ -162,6 +162,11 @@ internal sealed class ConsoleMatch :
                         _players[won.WinnerId].Value,
                         won.WinnerId.Value);
                     break;
+
+                case Drunkard.Events.GameDrawnEvent:
+                    IsFinished = true;
+                    _logger.LogInformation("Match ended in a draw");
+                    break;
             }
         }
 

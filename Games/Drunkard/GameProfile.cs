@@ -40,7 +40,8 @@ internal sealed class GameProfile : IGameProfile
 
             .Add<VictorySystem>()
                 .ForEvent<BattleResolvedEvent>()
-                .ForEvent<GameWonEvent>();
+                .ForEvent<GameWonEvent>()
+                .ForEvent<GameDrawnEvent>();
     }
 
     /// <inheritdoc/>

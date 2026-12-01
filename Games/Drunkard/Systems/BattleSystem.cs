@@ -17,20 +17,13 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Awards both table cards to the winner in the order they were played.
+/// Resolves each pair on the table and awards the accumulated cards in play order.
 /// </summary>
 internal sealed class BattleSystem :
     ISystem,
     IProducingSubscriber<CardPlayedEvent>,
     IConsumingSubscriber<BattleResolvedEvent>
 {
-    private readonly Random _random;
-
-    public BattleSystem(Random? random = null)
-    {
-        _random = random ?? Random.Shared;
-    }
-
     /// <inheritdoc/>
     public void OnEvent(
         CardPlayedEvent @event,
@@ -47,8 +40,8 @@ internal sealed class BattleSystem :
             .WithComponent((PlayerRoleComponent x) => x.Role.HasFlag(PlayerRole.Participant))
             .Single(player => player.Id != @event.PlayerId);
 
-        var slots = entities
-            .Query<Zone>()
+        var zones = entities.Query<Zone>();
+        var slots = zones
             .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot);
 
         var opponentTable = slots
@@ -58,11 +51,17 @@ internal sealed class BattleSystem :
 
         var cards = entities.Query<Card>();
 
-        var openingCard = cards
+        var openingCards = cards
             .WithComponent((ZoneComponent x) => x.CurrentZoneId == opponentTable.Id)
-            .SingleOrDefault();
+            .OrderBy(card => card.Get<PositionComponent>().Position)
+            .ToArray();
 
-        if (openingCard is null)
+        var closingCards = cards
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == @event.ZoneId)
+            .OrderBy(card => card.Get<PositionComponent>().Position)
+            .ToArray();
+
+        if (openingCards.Length < closingCards.Length)
         {
             eventBusWriter.Write(
                 new TurnEndedEvent(@event.GameId, @event.PlayerId));
@@ -70,13 +69,34 @@ internal sealed class BattleSystem :
             return;
         }
 
-        var closingCard = entities.Get<Card>(@event.CardId);
+        var openingCard = openingCards[^1];
         var openingRank = openingCard.Get<RankComponent>().Rank;
+
+        var closingCard = closingCards[^1];
         var closingRank = closingCard.Get<RankComponent>().Rank;
 
-        var openingWins = openingRank == closingRank
-            ? _random.Next(2) == 0
-            : openingRank > closingRank;
+        var openingWins = openingRank > closingRank;
+        if (openingRank == closingRank)
+        {
+            var openingCanPlay = HasCardsToPlay(entities, opponent.Id);
+            var closingCanPlay = HasCardsToPlay(entities, @event.PlayerId);
+
+            if (openingCanPlay && closingCanPlay)
+            {
+                eventBusWriter.Write(new TurnEndedEvent(@event.GameId, @event.PlayerId));
+
+                return;
+            }
+
+            if (!openingCanPlay && !closingCanPlay)
+            {
+                eventBusWriter.Write(new GameDrawnEvent(@event.GameId));
+
+                return;
+            }
+
+            openingWins = openingCanPlay;
+        }
 
         var (winnerId, loserId) = openingWins
             ? (opponent.Id, @event.PlayerId)
@@ -110,16 +130,31 @@ internal sealed class BattleSystem :
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);
 
-        var discard = gameState.Entities.Get<Zone>(@event.DiscardId);
+        var entities = gameState.Entities;
+        var discard = entities.Get<Zone>(@event.DiscardId);
         var ownerId = discard.Get<OwnerComponent>().CurrentOwnerId;
 
-        EntityId[] awardedCards = [@event.OpeningCardId, @event.ClosingCardId];
+        var openingTableId = entities
+            .Get<Card>(@event.OpeningCardId)
+            .Get<ZoneComponent>()
+            .CurrentZoneId;
+
+        var closingTableId = entities
+            .Get<Card>(@event.ClosingCardId)
+            .Get<ZoneComponent>()
+            .CurrentZoneId;
+
+        var awardedCards = entities
+            .Query<Card>()
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == openingTableId || x.CurrentZoneId == closingTableId)
+            .OrderBy(card => card.Get<PositionComponent>().Position)
+            .ThenBy(card => card.Get<ZoneComponent>().CurrentZoneId != openingTableId)
+            .ToArray();
+
         var position = @event.FirstPosition;
 
-        foreach (var cardId in awardedCards)
+        foreach (var card in awardedCards)
         {
-            var card = gameState.Entities.Get<Card>(cardId);
-
             card.Set(
                 new OwnerComponent(ownerId),
                 new ZoneComponent(discard.Id),
@@ -127,5 +162,23 @@ internal sealed class BattleSystem :
 
             position++;
         }
+    }
+
+    private static bool HasCardsToPlay(IReadOnlyEntitiesCollection entities, EntityId playerId)
+    {
+        var ownedZones = entities.Query<Zone>()
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == playerId);
+
+        var hand = ownedZones
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Hand)
+            .Single();
+        var discard = ownedZones
+            .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Slot)
+            .WithComponent((TemplateComponent x) => x.TemplateId == SlotTemplates.Discard)
+            .Single();
+
+        return entities.Query<Card>()
+            .WithComponent((ZoneComponent x) => x.CurrentZoneId == hand.Id || x.CurrentZoneId == discard.Id)
+            .Any();
     }
 }

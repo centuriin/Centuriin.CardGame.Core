@@ -81,12 +81,15 @@ internal sealed class PlayCardSystem :
                 new HandRefilledEvent(@event.GameId, hand.Id, refilledCards));
         }
 
+        var position = cards.WithComponent((ZoneComponent x) => x.CurrentZoneId == table.Id).Count();
+
         eventBusWriter.Write(
             new CardPlayedEvent(
                 @event.GameId,
                 playerId,
                 cardId.Value,
-                table.Id));
+                table.Id,
+                position));
     }
 
     /// <inheritdoc/>
@@ -176,7 +179,7 @@ internal sealed class PlayCardSystem :
         var ownerId = table.Get<OwnerComponent>().CurrentOwnerId;
         var card = gameState.Entities.Get<Card>(@event.CardId);
 
-        PlaceCard(card, table.Id, ownerId, position: 0);
+        PlaceCard(card, table.Id, ownerId, @event.Position);
     }
 
     private static void PlaceCard(

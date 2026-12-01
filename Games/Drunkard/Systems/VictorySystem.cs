@@ -13,12 +13,13 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Finishes the game when the participant who lost a battle has no cards left to play.
+/// Determines victory after a battle and applies final match outcomes.
 /// </summary>
 internal sealed class VictorySystem :
     ISystem,
     IProducingSubscriber<BattleResolvedEvent>,
-    IConsumingSubscriber<GameWonEvent>
+    IConsumingSubscriber<GameWonEvent>,
+    IConsumingSubscriber<GameDrawnEvent>
 {
     /// <inheritdoc/>
     public void OnEvent(
@@ -63,6 +64,15 @@ internal sealed class VictorySystem :
 
     /// <inheritdoc/>
     public void OnEvent(GameWonEvent @event, IGameState gameState)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+        ArgumentNullException.ThrowIfNull(gameState);
+
+        gameState.ChangeStatus(GameStatus.Finished);
+    }
+
+    /// <inheritdoc/>
+    public void OnEvent(GameDrawnEvent @event, IGameState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);

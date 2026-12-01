@@ -24,10 +24,10 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Systems;
 public sealed class PlayCardSystemTests
 {
     [Theory(DisplayName = "Plays the actor's top card to their table.")]
-    [InlineData(1, 21, 12)]
-    [InlineData(2, 23, 13)]
+    [InlineData(1, 21, 12, 1)]
+    [InlineData(2, 23, 13, 0)]
     [Trait("Category", "Unit")]
-    public void CanPlayTopCard(int playerId, int topCardId, int tableId)
+    public void CanPlayTopCard(int playerId, int topCardId, int tableId, int position)
     {
         // Arrange
         var first = new EntityId(1);
@@ -35,10 +35,15 @@ public sealed class PlayCardSystemTests
 
         var firstActor = new PlayerIdentifierComponent(new(Guid.NewGuid()));
         var secondActor = new PlayerIdentifierComponent(new(Guid.NewGuid()));
-        var actor = playerId == first.Value ? firstActor.PlayerId : secondActor.PlayerId;
+        
+        var actor = playerId == first.Value 
+            ? firstActor.PlayerId 
+            : secondActor.PlayerId;
+        
         var play = new PlayCardEvent(new(Guid.NewGuid()), actor);
 
-        Player[] players = [
+        Player[] players = 
+        [
             new(first, [firstActor]),
             new(second, [secondActor])
         ];
@@ -56,11 +61,13 @@ public sealed class PlayCardSystemTests
 
         var firstHandZone = new ZoneComponent(firstHand.Id);
         var secondHandZone = new ZoneComponent(secondHand.Id);
-        Card[] cards = [
+        Card[] cards = 
+        [
             new(new(20), [firstHandZone, new PositionComponent(7)]),
             new(new(21), [firstHandZone, new PositionComponent(3)]),
             new(new(22), [secondHandZone, new PositionComponent(6)]),
-            new(new(23), [secondHandZone, new PositionComponent(0)])
+            new(new(23), [secondHandZone, new PositionComponent(0)]),
+            new(new(24), [new ZoneComponent(firstTable.Id), new PositionComponent(0)])
         ];
 
         var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
@@ -84,7 +91,7 @@ public sealed class PlayCardSystemTests
         system.OnEvent(play, state, writer.Object);
 
         // Assert
-        events.Should().Equal(new CardPlayedEvent(play.GameId, new(playerId), new(topCardId), new(tableId)));
+        events.Should().Equal(new CardPlayedEvent(play.GameId, new(playerId), new(topCardId), new(tableId), position));
     }
 
     [Fact(DisplayName = "Plays the last card in hand.")]
@@ -96,10 +103,15 @@ public sealed class PlayCardSystemTests
         var player = new Player(new(1), [new PlayerIdentifierComponent(play.PlayerId)]);
 
         var owner = new OwnerComponent(player.Id);
-        var hand = new Zone(new(10), [new ZoneRoleComponent(ZoneRole.Hand), owner]);
-        var table = new Zone(new(11), [
-            new ZoneRoleComponent(ZoneRole.Slot), new TemplateComponent(SlotTemplates.Table), owner
-        ]);
+        var hand = new Zone(
+            new(10), 
+            [new ZoneRoleComponent(ZoneRole.Hand), owner]);
+        var table = new Zone(
+            new(11), 
+            [
+                new ZoneRoleComponent(ZoneRole.Slot), 
+                new TemplateComponent(SlotTemplates.Table), owner
+            ]);
 
         var card = new Card(new(20), [new ZoneComponent(hand.Id), new PositionComponent(2)]);
 
@@ -275,19 +287,23 @@ public sealed class PlayCardSystemTests
         writes.Should().Be(0);
     }
 
-    [Fact(DisplayName = "Moves a played card to the recorded table.")]
+    [Theory(DisplayName = "Moves a played card to the recorded table and position.")]
+    [InlineData(0)]
+    [InlineData(2)]
     [Trait("Category", "Unit")]
-    public void CanApplyPlayedCard()
+    public void CanApplyPlayedCard(int position)
     {
         // Arrange
         var player = new EntityId(1);
         var table = TestEntityFactory.CreateZone(new(11), [new OwnerComponent(player)]);
-        var card = TestEntityFactory.CreateCard(new(20), [
-            new ZoneComponent(new(10)),
-            new OwnerComponent(new(2)),
-            new PositionComponent(4)
-        ]);
-        var played = new CardPlayedEvent(new(Guid.NewGuid()), player, card.Id, table.Id);
+        var card = TestEntityFactory.CreateCard(
+            new(20), 
+            [
+                new ZoneComponent(new(10)),
+                new OwnerComponent(new(2)),
+                new PositionComponent(4)
+            ]);
+        var played = new CardPlayedEvent(new(Guid.NewGuid()), player, card.Id, table.Id, position);
 
         var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
         entities.Setup(x => x.Get<Zone>(table.Id))
@@ -305,7 +321,7 @@ public sealed class PlayCardSystemTests
         // Assert
         card.Get<ZoneComponent>().CurrentZoneId.Should().Be(table.Id);
         card.Get<OwnerComponent>().CurrentOwnerId.Should().Be(player);
-        card.Get<PositionComponent>().Position.Should().Be(0);
+        card.Get<PositionComponent>().Position.Should().Be(position);
     }
 
     [Fact(DisplayName = "Moves discarded cards to hand in recorded order.")]

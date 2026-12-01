@@ -124,4 +124,25 @@ public sealed class VictorySystemTests
         // Assert
         statusChanges.Should().Be(1);
     }
+
+    [Fact(DisplayName = "Finishes the game on a draw.")]
+    [Trait("Category", "Unit")]
+    public void CanFinishDraw()
+    {
+        // Arrange
+        var draw = new GameDrawnEvent(new(Guid.NewGuid()));
+
+        var statusChanges = 0;
+        var state = new Mock<IGameState>(MockBehavior.Strict);
+        state.Setup(x => x.ChangeStatus(GameStatus.Finished))
+            .Callback(() => statusChanges++);
+
+        var system = new VictorySystem();
+
+        // Act
+        system.OnEvent(draw, state.Object);
+
+        // Assert
+        statusChanges.Should().Be(1);
+    }
 }

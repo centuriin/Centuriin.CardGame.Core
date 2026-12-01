@@ -36,7 +36,13 @@ public sealed class BattleSystemTests
         var firstTable = new Zone(new(10), [slot, table, new OwnerComponent(first.Id)]);
         var secondTable = new Zone(new(11), [slot, table, new OwnerComponent(second.Id)]);
 
-        var card = new Card(new(20), [new ZoneComponent(firstTable.Id), new RankComponent(CardRank.Ace)]);
+        var card = new Card(
+            new(20), 
+            [
+                new ZoneComponent(firstTable.Id), 
+                new RankComponent(CardRank.Ace), 
+                new PositionComponent(0)
+            ]);
         var played = new CardPlayedEvent(new(Guid.NewGuid()), first.Id, card.Id, firstTable.Id);
 
         var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
@@ -54,7 +60,7 @@ public sealed class BattleSystemTests
         writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
             .Callback<IGameEvent>(events.Add);
 
-        var system = new BattleSystem(Mock.Of<Random>(MockBehavior.Strict));
+        var system = new BattleSystem();
 
         // Act
         system.OnEvent(played, state, writer.Object);
@@ -86,16 +92,30 @@ public sealed class BattleSystemTests
         var secondDiscard = new Zone(new(13), [slot, discard, secondOwner]);
         var otherSlot = new Zone(new(14), [slot, new TemplateComponent(new(60)), firstOwner]);
 
-        var opening = new Card(new(20), [
-            new ZoneComponent(firstTable.Id), new RankComponent(openingRank), new SuitComponent(CardSuit.Clubs)
-        ]);
-        var closing = new Card(new(21), [
-            new ZoneComponent(secondTable.Id), new RankComponent(closingRank), new SuitComponent(CardSuit.Spades)
-        ]);
-        var otherCard = new Card(new(22), [new ZoneComponent(otherSlot.Id), new RankComponent(CardRank.Ace)]);
+        var opening = new Card(
+            new(20), 
+            [
+                new ZoneComponent(firstTable.Id), 
+                new RankComponent(openingRank), 
+                new PositionComponent(0)
+            ]);
+        var closing = new Card(
+            new(21), 
+            [
+                new ZoneComponent(secondTable.Id), 
+                new RankComponent(closingRank), 
+                new PositionComponent(0)
+            ]);
+        var otherCard = new Card(
+            new(22), 
+            [new ZoneComponent(otherSlot.Id), new RankComponent(CardRank.Ace)]);
 
-        var firstDiscardedCard = new Card(new(23), [new ZoneComponent(firstDiscard.Id), new PositionComponent(9)]);
-        var secondDiscardedCard = new Card(new(24), [new ZoneComponent(secondDiscard.Id), new PositionComponent(9)]);
+        var firstDiscardedCard = new Card(
+            new(23), 
+            [new ZoneComponent(firstDiscard.Id), new PositionComponent(9)]);
+        var secondDiscardedCard = new Card(
+            new(24), 
+            [new ZoneComponent(secondDiscard.Id), new PositionComponent(9)]);
 
         var played = new CardPlayedEvent(new(Guid.NewGuid()), second.Id, closing.Id, secondTable.Id);
 
@@ -106,9 +126,6 @@ public sealed class BattleSystemTests
             .Returns([secondTable, firstDiscard, firstTable, secondDiscard, otherSlot]);
         entities.Setup(x => x.Query<Card>())
             .Returns([closing, otherCard, opening, firstDiscardedCard, secondDiscardedCard]);
-        entities.Setup(x => x.Get<Card>(closing.Id))
-            .Returns(closing);
-
         var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var events = new List<IGameEvent>();
@@ -116,7 +133,7 @@ public sealed class BattleSystemTests
         writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
             .Callback<IGameEvent>(events.Add);
 
-        var system = new BattleSystem(Mock.Of<Random>(MockBehavior.Strict));
+        var system = new BattleSystem();
 
         // Act
         system.OnEvent(played, state, writer.Object);
@@ -129,11 +146,12 @@ public sealed class BattleSystemTests
             new BattleResolvedEvent(played.GameId, opening.Id, closing.Id, winner, loser, discardId, FirstPosition: 10));
     }
 
-    [Theory(DisplayName = "Breaks a rank tie with one random draw.")]
-    [InlineData(0, true)]
-    [InlineData(1, false)]
+    [Theory(DisplayName = "Awards a tied bank to the only participant who has cards left.")]
+    [InlineData(12, true, 12, 5)]
+    [InlineData(15, false, 13, 0)]
     [Trait("Category", "Unit")]
-    public void CanAwardTieWithOneDraw(int draw, bool openingWins)
+    public void CanAwardTieToOnlyParticipantWithCards(
+        int remainingCardZone, bool openingWins, int winnerDiscardId, int firstPosition)
     {
         // Arrange
         var participant = new PlayerRoleComponent(PlayerRole.Participant);
@@ -150,53 +168,55 @@ public sealed class BattleSystemTests
         var secondTable = new Zone(new(11), [slot, table, secondOwner]);
         var firstDiscard = new Zone(new(12), [slot, discard, firstOwner]);
         var secondDiscard = new Zone(new(13), [slot, discard, secondOwner]);
+        var hand = new ZoneRoleComponent(ZoneRole.Hand);
+        var firstHand = new Zone(new(14), [hand, firstOwner]);
+        var secondHand = new Zone(new(15), [hand, secondOwner]);
 
         var rank = new RankComponent(CardRank.Queen);
-        var opening = new Card(new(20), [new ZoneComponent(firstTable.Id), rank, new SuitComponent(CardSuit.Spades)]);
-        var closing = new Card(new(21), [new ZoneComponent(secondTable.Id), rank, new SuitComponent(CardSuit.Hearts)]);
+        var opening = new Card(
+            new(20), 
+            [new ZoneComponent(firstTable.Id), rank, new PositionComponent(0)]);
+        var closing = new Card(
+            new(21), 
+            [new ZoneComponent(secondTable.Id), rank, new PositionComponent(0)]);
+        var remaining = new Card(
+            new(22), 
+            [
+                new ZoneComponent(new(remainingCardZone)), 
+                new PositionComponent(4)
+            ]);
         var played = new CardPlayedEvent(new(Guid.NewGuid()), second.Id, closing.Id, secondTable.Id);
 
         var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
         entities.Setup(x => x.Query<Player>())
             .Returns([second, first]);
         entities.Setup(x => x.Query<Zone>())
-            .Returns([secondTable, firstDiscard, firstTable, secondDiscard]);
+            .Returns([secondTable, firstDiscard, firstTable, secondDiscard, firstHand, secondHand]);
         entities.Setup(x => x.Query<Card>())
-            .Returns([opening, closing]);
-        entities.Setup(x => x.Get<Card>(closing.Id))
-            .Returns(closing);
+            .Returns([opening, closing, remaining]);
 
         var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
-
-        var draws = 0;
-        var random = new Mock<Random>(MockBehavior.Strict);
-        random.Setup(x => x.Next(2))
-            .Callback(() => draws++)
-            .Returns(draw);
 
         var events = new List<IGameEvent>();
         var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
             .Callback<IGameEvent>(events.Add);
 
-        var system = new BattleSystem(random.Object);
+        var system = new BattleSystem();
 
         // Act
         system.OnEvent(played, state, writer.Object);
 
         // Assert
-        var (winner, loser, discardId) = openingWins
-            ? (first.Id, second.Id, firstDiscard.Id)
-            : (second.Id, first.Id, secondDiscard.Id);
+        var (winner, loser) = openingWins ? (first.Id, second.Id) : (second.Id, first.Id);
         events.Should().Equal(
-            new BattleResolvedEvent(played.GameId, opening.Id, closing.Id, winner, loser, discardId, FirstPosition: 0));
-
-        draws.Should().Be(1);
+            new BattleResolvedEvent(
+                played.GameId, opening.Id, closing.Id, winner, loser, new(winnerDiscardId), firstPosition));
     }
 
-    [Fact(DisplayName = "Moves awarded cards to the discard in play order.")]
+    [Fact(DisplayName = "Moves the entire battle bank to the occupied discard in play order.")]
     [Trait("Category", "Unit")]
-    public void CanApplyBattleResult()
+    public void CanApplyBattleResultToEntireBank()
     {
         // Arrange
         var first = new EntityId(1);
@@ -211,15 +231,36 @@ public sealed class BattleSystemTests
         var older = TestEntityFactory.CreateCard(new(20), [discardZone, new PositionComponent(3)]);
         var newer = TestEntityFactory.CreateCard(new(21), [discardZone, new PositionComponent(9)]);
 
-        var opening = TestEntityFactory.CreateCard(new(22), [new ZoneComponent(firstTable), firstOwner]);
-        var closing = TestEntityFactory.CreateCard(new(23), [new ZoneComponent(secondTable), secondOwner]);
+        var firstTableZone = new ZoneComponent(firstTable);
+        var secondTableZone = new ZoneComponent(secondTable);
+        var firstOpening = TestEntityFactory.CreateCard(
+            new(22),
+            [firstTableZone, firstOwner, new PositionComponent(0)]);
+        var firstClosing = TestEntityFactory.CreateCard(
+            new(23),
+            [secondTableZone, secondOwner, new PositionComponent(0)]);
+        var opening = TestEntityFactory.CreateCard(
+            new(24),
+            [firstTableZone, firstOwner, new PositionComponent(1)]);
+        var closing = TestEntityFactory.CreateCard(
+            new(25),
+            [secondTableZone, secondOwner, new PositionComponent(1)]);
+
         var battle = new BattleResolvedEvent(
-            new(Guid.NewGuid()), opening.Id, closing.Id, second, first, discard.Id, FirstPosition: 10);
+            new(Guid.NewGuid()),
+            opening.Id,
+            closing.Id,
+            second,
+            first,
+            discard.Id,
+            FirstPosition: 10);
 
         var otherSlot = new EntityId(14);
-        var otherCard = TestEntityFactory.CreateCard(new(24), [new ZoneComponent(otherSlot), firstOwner]);
+        var otherCard = TestEntityFactory.CreateCard(
+            new(26),
+            [new ZoneComponent(otherSlot), firstOwner, new PositionComponent(0)]);
 
-        EditableEntity<Card>[] cards = [newer, closing, otherCard, opening, older];
+        EditableEntity<Card>[] cards = [newer, closing, otherCard, firstClosing, opening, older, firstOpening];
 
         var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
         entities.Setup(x => x.Get<Zone>(discard.Id))
@@ -231,7 +272,7 @@ public sealed class BattleSystemTests
 
         var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var system = new BattleSystem(Mock.Of<Random>(MockBehavior.Strict));
+        var system = new BattleSystem();
 
         // Act
         system.OnEvent(battle, state);
@@ -242,7 +283,16 @@ public sealed class BattleSystemTests
             .OrderBy(card => card.Get<PositionComponent>().Position)
             .Select(card => (card.Id, card.Get<PositionComponent>().Position));
 
-        wonCards.Should().Equal((older.Id, 3), (newer.Id, 9), (opening.Id, 10), (closing.Id, 11));
+        wonCards.Should().Equal(
+            (older.Id, 3),
+            (newer.Id, 9),
+            (firstOpening.Id, 10),
+            (firstClosing.Id, 11),
+            (opening.Id, 12),
+            (closing.Id, 13));
+
+        firstOpening.Get<OwnerComponent>().CurrentOwnerId.Should().Be(second);
+        firstClosing.Get<OwnerComponent>().CurrentOwnerId.Should().Be(second);
         opening.Get<OwnerComponent>().CurrentOwnerId.Should().Be(second);
         closing.Get<OwnerComponent>().CurrentOwnerId.Should().Be(second);
 
@@ -251,5 +301,6 @@ public sealed class BattleSystemTests
 
         otherCard.Get<ZoneComponent>().CurrentZoneId.Should().Be(otherSlot);
         otherCard.Get<OwnerComponent>().CurrentOwnerId.Should().Be(first);
+        otherCard.Get<PositionComponent>().Position.Should().Be(0);
     }
 }

@@ -8,4 +8,5 @@ internal sealed record class CardPlayedEvent(
     GameId GameId,
     EntityId PlayerId,
     EntityId CardId,
-    EntityId ZoneId) : IGameEvent;
+    EntityId ZoneId,
+    int Position = 0) : IGameEvent;
