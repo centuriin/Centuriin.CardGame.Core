@@ -90,7 +90,7 @@ public sealed class GameProfileIntegrationTests : IDisposable
         startup.OfType<GameStartedEvent>().Should().ContainSingle();
         startup.OfType<TurnStartedEvent>().Should().ContainSingle().Which.PlayerId.Should().Be(firstPlayer);
 
-        var deals = startup.OfType<OrderedCardDealtEvent>().ToList();
+        var deals = startup.OfType<CardDealtEvent>().ToList();
         deals.Should().HaveCount(36);
 
         var dealtCards = state.Entities.Query<Card>().ToList();

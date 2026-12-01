@@ -30,7 +30,7 @@ internal sealed class GameProfile : IGameProfile
 
             .Replace<DefaultDealerSystem, DealerSystem>()
                 .ForEvent<GameStartedEvent>()
-                .ForEvent<OrderedCardDealtEvent>()
+                .ForEvent<CardDealtEvent>()
                 .Pipeline
 
             .Add<BattleSystem>()

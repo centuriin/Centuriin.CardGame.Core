@@ -17,6 +17,26 @@ public sealed class CardDealtEventTests
         var gameId = new GameId(Guid.NewGuid());
         var cardId = new EntityId(1);
         var zoneId = new EntityId(2);
+        var position = 2;
+
+        // Act
+        var @event = new CardDealtEvent(gameId, cardId, zoneId, position);
+
+        // Assert
+        @event.GameId.Should().Be(gameId);
+        @event.CardId.Should().Be(cardId);
+        @event.NewZoneId.Should().Be(zoneId);
+        @event.Position.Should().Be(position);
+    }
+
+    [Fact(DisplayName = "Can be created without position.")]
+    [Trait("Category", "Unit")]
+    public void CanBeCreatedWithoutPosition()
+    {
+        // Arrange
+        var gameId = new GameId(Guid.NewGuid());
+        var cardId = new EntityId(1);
+        var zoneId = new EntityId(2);
 
         // Act
         var @event = new CardDealtEvent(gameId, cardId, zoneId);
@@ -25,6 +45,7 @@ public sealed class CardDealtEventTests
         @event.GameId.Should().Be(gameId);
         @event.CardId.Should().Be(cardId);
         @event.NewZoneId.Should().Be(zoneId);
+        @event.Position.Should().Be(0);
     }
 }
 

@@ -75,10 +75,10 @@ public sealed class DealerSystemTests
         system.OnEvent(new GameStartedEvent(gameId), state, writer.Object);
 
         // Assert
-        events.Should().HaveCount(deckSize).And.AllBeOfType<OrderedCardDealtEvent>();
+        events.Should().HaveCount(deckSize).And.AllBeOfType<CardDealtEvent>();
         events.Should().OnlyContain(@event => @event.GameId == gameId);
 
-        var deals = events.Cast<OrderedCardDealtEvent>().ToList();
+        var deals = events.Cast<CardDealtEvent>().ToList();
         var dealtCardIds = deals.Select(deal => deal.CardId);
         dealtCardIds.Should().OnlyHaveUniqueItems();
         dealtCardIds.Should().BeEquivalentTo(cards.Select(card => card.Id));
@@ -108,7 +108,7 @@ public sealed class DealerSystemTests
             .WithCard(card)
             .Build();
 
-        var @event = new OrderedCardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id, Position: 6);
+        var @event = new CardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id, Position: 6);
         var system = new DealerSystem();
 
         // Act

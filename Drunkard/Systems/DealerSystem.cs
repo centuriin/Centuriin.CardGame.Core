@@ -21,7 +21,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Systems;
 internal sealed class DealerSystem :
     ISystem,
     IProducingSubscriber<GameStartedEvent>,
-    IConsumingSubscriber<OrderedCardDealtEvent>
+    IConsumingSubscriber<CardDealtEvent>
 {
     /// <inheritdoc/>
     public void OnEvent(
@@ -61,7 +61,7 @@ internal sealed class DealerSystem :
         {
             var (zoneId, position) = nextDeals.Dequeue();
 
-            var dealt = new OrderedCardDealtEvent(
+            var dealt = new CardDealtEvent(
                 @event.GameId,
                 cardId,
                 zoneId,
@@ -73,7 +73,7 @@ internal sealed class DealerSystem :
     }
 
     /// <inheritdoc/>
-    public void OnEvent(OrderedCardDealtEvent @event, IGameState gameState)
+    public void OnEvent(CardDealtEvent @event, IGameState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);

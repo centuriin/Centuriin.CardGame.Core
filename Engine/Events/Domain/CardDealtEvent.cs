@@ -14,7 +14,11 @@ namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 /// <param name="NewZoneId">
 /// The destination zone identifier.
 /// </param>
+/// <param name="Position">
+/// The position assigned to the card in the destination zone.
+/// </param>
 public sealed record class CardDealtEvent(
     GameId GameId,
     EntityId CardId,
-    EntityId NewZoneId) : IGameEvent;
+    EntityId NewZoneId,
+    int Position = 0) : IGameEvent;
