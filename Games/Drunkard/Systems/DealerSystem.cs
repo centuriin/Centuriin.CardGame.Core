@@ -23,6 +23,23 @@ internal sealed class DealerSystem :
     IProducingSubscriber<GameStartedEvent>,
     IConsumingSubscriber<CardDealtEvent>
 {
+    private readonly IRandomProvider _randomProvider;
+
+    /// <summary>
+    /// Creates new instance of <see cref="DealerSystem"/>.
+    /// </summary>
+    /// <param name="randomProvider">
+    /// Random provider.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// When <paramref name="randomProvider"/> was <see langword="null"/>.
+    /// </exception>
+    public DealerSystem(IRandomProvider randomProvider)
+    {
+        ArgumentNullException.ThrowIfNull(randomProvider);
+        _randomProvider = randomProvider;
+    }
+
     /// <inheritdoc/>
     public void OnEvent(
         GameStartedEvent @event,
@@ -51,11 +68,11 @@ internal sealed class DealerSystem :
             .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Deck)
             .Single();
 
-        var shuffledCards = entities
-            .Query<Card>()
-            .WithComponent((ZoneComponent x) => x.CurrentZoneId == deck.Id)
-            .Select(card => card.Id)
-            .Shuffle();
+        var shuffledCards = _randomProvider
+            .Shuffle(entities
+                .Query<Card>()
+                .WithComponent((ZoneComponent x) => x.CurrentZoneId == deck.Id)
+                .Select(card => card.Id));
 
         foreach (var cardId in shuffledCards)
         {

@@ -59,6 +59,7 @@ public static class Registrations
 
         services
             .AddSingleton(typeof(ICoreLogger<>), typeof(CoreLoggerAdapter<>))
+            .AddSingleton<IRandomProvider, DefaultRandomProvider>()
             .AddApplicationDispatcher<IGameApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies())
 

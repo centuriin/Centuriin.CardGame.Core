@@ -13,7 +13,7 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates zones from templates and assigns hand and deck owners.
+/// Creates zones from templates and assigns owners to hands, decks, and per-player slots.
 /// </summary>
 public sealed class DefaultZonesInitializer : IEntityInitializer
 {
@@ -82,12 +82,28 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
             PlayerRole.Bank,
             ZoneRole.Deck);
 
+        var playerSlots = zoneTemplates
+            .Where(template => 
+                template.Scope == ZoneScope.PerPlayer
+                && template.Components
+                    .OfType<ZoneRoleComponent>()
+                    .Any(x => x.Role == ZoneRole.Slot));
+
+        foreach (var template in playerSlots)
+        {
+            AddLinksBetweenPlayersAndZones(
+                context,
+                zones.WithComponent((TemplateComponent x) => x.TemplateId == template.Id),
+                PlayerRole.Participant,
+                ZoneRole.Slot);
+        }
+
         return [.. zones.Select(x => x.Entity)];
     }
 
     private static void AddLinksBetweenPlayersAndZones(
         IReadOnlyInitialStateContext context,
-        IReadOnlyCollection<EditableEntity<Zone>> zones,
+        IEnumerable<EditableEntity<Zone>> zones,
         PlayerRole playerRole,
         ZoneRole zoneRole)
     {

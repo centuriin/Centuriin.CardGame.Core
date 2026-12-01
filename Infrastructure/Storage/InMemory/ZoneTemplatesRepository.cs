@@ -45,6 +45,15 @@ internal sealed class ZoneTemplatesRepository : ITemplatesRepository<ZoneTemplat
                         ],
                         ZoneScope.PerPlayer)
                 },
+                {
+                    new(5),
+                    new ZoneTemplate(
+                        new(5),
+                        [
+                            new ZoneRoleComponent(ZoneRole.Slot),
+                        ],
+                        ZoneScope.PerPlayer)
+                },
         }
         .ToFrozenDictionary();
 
