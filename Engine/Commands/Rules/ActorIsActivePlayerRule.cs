@@ -20,11 +20,6 @@ public sealed class ActorIsActivePlayerRule : ICommandRule<ICommand>
             .Select(x => x.Id)
             .Single();
 
-        if (gameState.TurnAutomat.ActivePlayer == actorEntityId)
-        {
-            return true;
-        }
-
-        return false;
+        return gameState.TurnAutomat.ActivePlayer == actorEntityId;
     }
 }
