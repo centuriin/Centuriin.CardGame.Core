@@ -1,26 +1,24 @@
-﻿using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.ECS.Entities;
 
 namespace Centuriin.CardGame.Core.Drunkard.Tests;
 
 internal sealed class TestRandomProvider : IRandomProvider
 {
-    private readonly Random _random;
+    private readonly Dictionary<EntityId, int> _positions;
 
-    private TestRandomProvider(Random random)
+    public TestRandomProvider(IEnumerable<EntityId> shuffleOrder)
     {
-        _random = random;
+        _positions = shuffleOrder
+            .Select((id, position) => (id, position))
+            .ToDictionary(item => item.id, item => item.position);
     }
 
-    public static TestRandomProvider Create() => new(new(0));
+    public T Pick<T>(IReadOnlyList<T> list) => list[0];
 
-    public T Pick<T>(IReadOnlyList<T> list) => list[_random.Next(0, list.Count)];
-
-    public IEnumerable<T> Shuffle<T>(IEnumerable<T> enumerable)
-    {
-        var materialized = enumerable.ToArray();
-
-        _random.Shuffle(materialized);
-
-        return materialized;
-    }
+    public IEnumerable<T> Shuffle<T>(IEnumerable<T> enumerable) => enumerable
+        .OrderBy(
+            item => item is EntityId id
+                ? _positions[id]
+                : throw new InvalidOperationException("The fixed shuffle order is defined for entity identifiers."));
 }

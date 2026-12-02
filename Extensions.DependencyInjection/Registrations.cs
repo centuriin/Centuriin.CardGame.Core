@@ -57,12 +57,47 @@ public static class Registrations
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(modules);
 
-        services
+        return services
+            .AddCardGameEngine()
+            .AddCardGameApplication(modules);
+    }
+
+    /// <summary>
+    /// Registers the engine loop, loaders, and game-scoped factories.
+    /// </summary>
+    /// <remarks>
+    /// The host provides logging and context accessors for the game profile and initial entities.
+    /// </remarks>
+    public static IServiceCollection AddCardGameEngine(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services
             .AddSingleton(typeof(ICoreLogger<>), typeof(CoreLoggerAdapter<>))
             .AddSingleton<IRandomProvider, DefaultRandomProvider>()
+            .AddLoading()
+            .AddGameLoop()
+            .AddFactories();
+    }
+
+    /// <summary>
+    /// Adds the standard game sessions, dispatcher, modules, initializers, and application contexts.
+    /// </summary>
+    /// <remarks>
+    /// Register the engine services first so modules can override the common registrations.
+    /// </remarks>
+    public static IServiceCollection AddCardGameApplication(
+        this IServiceCollection services,
+        IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(modules);
+
+        services
             .AddApplicationDispatcher<IGameApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies())
 
+            .AddSingleton<IGameSessionFactory, GameSessionFactory>()
             .AddSingleton<IGameSessionsCache, InMemoryGameSessionsCache>()
             .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>()
             .AddSingleton(modules)
@@ -71,12 +106,7 @@ public static class Registrations
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
 
             .AddContexts()
-            .AddInitialization()
-            .AddLoading()
-
-            .AddGameLoop()
-
-            .AddFactories();
+            .AddScoped<IGameInitializer, GameInitializer>();
 
         foreach (var (_, module) in modules)
         {
@@ -104,10 +134,6 @@ public static class Registrations
             .AddKeyedScoped<
                 IGameContextAccessor<IGameProfileContext>,
                 GameProfileContextAccessor>("scoped");
-
-    private static IServiceCollection AddInitialization(this IServiceCollection services) =>
-        services
-            .AddScoped<IGameInitializer, GameInitializer>();
 
     private static IServiceCollection AddLoading(this IServiceCollection services) =>
         services
@@ -151,8 +177,6 @@ public static class Registrations
             .AddScoped<IEntityFactory<Zone, ZoneTemplate>, ZoneFactory>()
             .AddScoped<IEntityFactory<Card, CardTemplate>, CardFactory>()
             .AddScoped<IEntityFactory<Player, PlayerTemplate>, PlayerFactory>()
-
-            .AddSingleton<IGameSessionFactory, GameSessionFactory>()
 
             .AddScoped<ISystemFactory, SystemFactory>()
             .AddScoped<ICommandRuleFactory, RuleFactory>()
