@@ -65,9 +65,15 @@ await host.StartAsync();
 try
 {
     using var scope = host.Services.CreateScope();
+
+    var gameModulesSetup = 
+        scope.ServiceProvider.GetRequiredService<IGameModuleSetupService>();
+
     var startup = scope.ServiceProvider.GetRequiredService<IGameStartupService>();
     var sessions = scope.ServiceProvider.GetRequiredService<IGameSessionsCache>();
     var match = scope.ServiceProvider.GetRequiredService<ConsoleMatch>();
+
+    await gameModulesSetup.SetupAsync(CancellationToken.None);
 
     var session = await startup.StartupGameAsync(description, CancellationToken.None);
 

@@ -1,4 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Application.Initialization;
+using Centuriin.CardGame.Core.Engine.ECS.Templates;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 
 namespace Centuriin.CardGame.Core.Application.Modulation;
@@ -17,6 +18,11 @@ public interface IGameModule
     /// Gets the engine profile of the module.
     /// </summary>
     public IGameProfile GameProfile { get; }
+
+    /// <summary>
+    /// Enumerate game templates.
+    /// </summary>
+    public IEnumerable<TemplateBase> Templates { get; }
 
     /// <summary>
     /// Declares the module's ordinary scoped dependencies.

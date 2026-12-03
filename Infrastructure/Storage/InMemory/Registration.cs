@@ -24,7 +24,5 @@ public static class Registration
     /// </remarks>
     public static IServiceCollection UseInMemoryStorage(this IServiceCollection services) =>
         services
-            .AddSingleton<
-                ITemplatesRepository<ZoneTemplate>,
-                ZoneTemplatesRepository>();
+            .AddSingleton<ITemplatesRepository, TemplatesRepository>();
 }

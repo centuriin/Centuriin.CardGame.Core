@@ -3,15 +3,13 @@ using Centuriin.CardGame.Core.Engine.ECS.Templates;
 
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-/// <summary>
-/// Retrieves entity templates for a game type.
-/// </summary>
-/// <typeparam name="TTemplate">
-/// The entity template type.
-/// </typeparam>
-public interface ITemplatesRepository<TTemplate>
-    where TTemplate : TemplateBase
+public interface ITemplatesRepository
 {
+    public Task InitTemplatesAsync(
+        GameTypeId gameTypeId,
+        IEnumerable<TemplateBase> templates,
+        CancellationToken token);
+
     /// <summary>
     /// Retrieves the templates associated with a game type.
     /// </summary>
@@ -24,7 +22,8 @@ public interface ITemplatesRepository<TTemplate>
     /// <returns>
     /// The requested entity templates.
     /// </returns>
-    public Task<IReadOnlyCollection<TTemplate>> GetTemplatesAsync(
+    public Task<IReadOnlyCollection<TTemplate>> GetTemplatesAsync<TTemplate>(
         GameTypeId gameTypeId,
-        CancellationToken token);
+        CancellationToken token)
+        where TTemplate : TemplateBase;
 }

@@ -17,24 +17,24 @@ namespace Centuriin.CardGame.Core.Application.Initialization;
 /// </summary>
 public sealed class DefaultZonesInitializer : IEntityInitializer
 {
-    private readonly ITemplatesRepository<ZoneTemplate> _zoneTemplatesRepository;
+    private readonly ITemplatesRepository _templatesRepository;
     private readonly IEntityFactory<Zone, ZoneTemplate> _factory;
 
     /// <summary>
     /// Initializes a new <see cref="DefaultZonesInitializer"/> instance.
     /// </summary>
-    /// <param name="zoneTemplatesRepository">
+    /// <param name="templatesRepository">
     /// The repository used to retrieve zone templates.
     /// </param>
     /// <param name="factory">
     /// The factory used to create the required entities or rules.
     /// </param>
     public DefaultZonesInitializer(
-        ITemplatesRepository<ZoneTemplate> zoneTemplatesRepository,
+        ITemplatesRepository templatesRepository,
         IEntityFactory<Zone, ZoneTemplate> factory)
     {
-        ArgumentNullException.ThrowIfNull(zoneTemplatesRepository);
-        _zoneTemplatesRepository = zoneTemplatesRepository;
+        ArgumentNullException.ThrowIfNull(templatesRepository);
+        _templatesRepository = templatesRepository;
 
         ArgumentNullException.ThrowIfNull(factory);
         _factory = factory;
@@ -51,7 +51,7 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
 
         token.ThrowIfCancellationRequested();
 
-        var zoneTemplates = await _zoneTemplatesRepository.GetTemplatesAsync(
+        var zoneTemplates = await _templatesRepository.GetTemplatesAsync<ZoneTemplate>(
             description.GameTypeId,
             token);
 

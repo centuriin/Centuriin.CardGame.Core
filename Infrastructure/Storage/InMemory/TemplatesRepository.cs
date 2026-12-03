@@ -1,0 +1,59 @@
+﻿using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.ECS.Templates;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+
+namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
+
+internal sealed class TemplatesRepository : ITemplatesRepository
+{
+    private readonly Lock _lock = new();
+
+    private readonly Dictionary<GameTypeId, Dictionary<Type, List<TemplateBase>>> _storage = new();
+
+    public Task InitTemplatesAsync(
+        GameTypeId gameTypeId,
+        IEnumerable<TemplateBase> templates,
+        CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(templates);
+
+        token.ThrowIfCancellationRequested();
+
+        lock (_lock)
+        {
+            if (_storage.ContainsKey(gameTypeId))
+            {
+                throw new InvalidOperationException(
+                    $"Templates for game type {gameTypeId.Value} already initialized.");
+            }
+
+            _storage[gameTypeId] = templates
+                .GroupBy(k => k.GetType())
+                .ToDictionary(k => k.Key, v => v.ToList());
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyCollection<TTemplate>> GetTemplatesAsync<TTemplate>(
+        GameTypeId gameTypeId,
+        CancellationToken token)
+        where TTemplate : TemplateBase
+    {
+        if (!_storage.TryGetValue(gameTypeId, out var gameTypeTemplates))
+        {
+            throw new InvalidOperationException(
+                $"Can't find templates for game type {gameTypeId.Value}.");
+        }
+
+        var templateType = typeof(TTemplate);
+        if (!gameTypeTemplates.TryGetValue(templateType, out var templates))
+        {
+            throw new InvalidOperationException(
+                $"Can't find templates for type {templateType.Name}.");
+        }
+
+        return Task.FromResult<IReadOnlyCollection<TTemplate>>(
+            [.. templates.Cast<TTemplate>()]);
+    }
+}

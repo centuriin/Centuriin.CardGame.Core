@@ -101,6 +101,7 @@ public static class Registrations
             .AddSingleton<IGameSessionsCache, InMemoryGameSessionsCache>()
             .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>()
             .AddSingleton(modules)
+            .AddScoped<IGameModuleSetupService, GameModuleStartupService>()
             .AddScoped<IGameStartupService, GameStartupService>()
 
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))

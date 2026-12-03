@@ -23,4 +23,7 @@ public interface IGameModulesCache
     public ValueTask<IGameModule> GetModuleAsync(
         GameTypeId gameTypeId,
         CancellationToken token);
+
+    public ValueTask<IEnumerable<KeyValuePair<GameTypeId, IGameModule>>> GetAllAsync(
+        CancellationToken token);
 }

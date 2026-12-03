@@ -38,4 +38,14 @@ public sealed class InMemoryGameModulesCache : IGameModulesCache
 
         return ValueTask.FromResult(module);
     }
+
+    /// <inheritdoc/>
+    public ValueTask<IEnumerable<KeyValuePair<GameTypeId, IGameModule>>> GetAllAsync(
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+
+        return ValueTask.FromResult<IEnumerable<KeyValuePair<GameTypeId, IGameModule>>>(
+            _gameModules);
+    }
 }
