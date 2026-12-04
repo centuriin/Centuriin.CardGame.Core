@@ -5,7 +5,7 @@ namespace Centuriin.CardGame.Core.Application;
 /// <summary>
 /// Creates and starts a session for a game description.
 /// </summary>
-public interface IGameStartupService
+public interface IGameRunner
 {
     /// <summary>
     /// Creates, caches, and starts a session for the supplied game description.
@@ -19,7 +19,7 @@ public interface IGameStartupService
     /// <returns>
     /// The created game session.
     /// </returns>
-    public Task<IGameSession> StartupGameAsync(
+    public Task<IGameSession> RunGameAsync(
         GameDescription description,
         CancellationToken token);
 }

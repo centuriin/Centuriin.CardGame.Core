@@ -5,13 +5,13 @@ namespace Centuriin.CardGame.Core.Application;
 /// <summary>
 /// Creates, caches, and starts game sessions.
 /// </summary>
-public sealed class GameStartupService : IGameStartupService
+public sealed class GameRunner : IGameRunner
 {
     private readonly IGameSessionsCache _sessionsCache;
     private readonly IGameSessionFactory _sessionFactory;
 
     /// <summary>
-    /// Initializes a new <see cref="GameStartupService"/> instance.
+    /// Initializes a new <see cref="GameRunner"/> instance.
     /// </summary>
     /// <param name="sessionsCache">
     /// The cache containing active game sessions.
@@ -19,7 +19,7 @@ public sealed class GameStartupService : IGameStartupService
     /// <param name="sessionFactory">
     /// The factory used to create game sessions.
     /// </param>
-    public GameStartupService(
+    public GameRunner(
         IGameSessionsCache sessionsCache,
         IGameSessionFactory sessionFactory)
     {
@@ -31,7 +31,7 @@ public sealed class GameStartupService : IGameStartupService
     }
 
     /// <inheritdoc/>
-    public async Task<IGameSession> StartupGameAsync(
+    public async Task<IGameSession> RunGameAsync(
         GameDescription description,
         CancellationToken token)
     {

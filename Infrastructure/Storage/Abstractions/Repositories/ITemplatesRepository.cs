@@ -5,6 +5,10 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositori
 
 public interface ITemplatesRepository
 {
+    public Task<bool> HasTemplatesAsync(
+        GameTypeId gameTypeId, 
+        CancellationToken token);
+
     public Task InitTemplatesAsync(
         GameTypeId gameTypeId,
         IEnumerable<TemplateBase> templates,

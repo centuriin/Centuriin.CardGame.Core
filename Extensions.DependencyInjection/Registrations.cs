@@ -5,6 +5,7 @@ using Centuriin.CardGame.Core.Application.Context;
 using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Application.Initialization;
 using Centuriin.CardGame.Core.Application.Modulation;
+using Centuriin.CardGame.Core.Application.Modulation.Startup;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Commands;
 using Centuriin.CardGame.Core.Engine.Commands.Rules;
@@ -94,6 +95,10 @@ public static class Registrations
         ArgumentNullException.ThrowIfNull(modules);
 
         services
+
+            .AddScoped<IApplicationStarter, ApplicationStarter>()
+            .AddScoped<IStartupService, TemplatesInitializerService>()
+
             .AddApplicationDispatcher<IGameApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies())
 
@@ -101,8 +106,7 @@ public static class Registrations
             .AddSingleton<IGameSessionsCache, InMemoryGameSessionsCache>()
             .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>()
             .AddSingleton(modules)
-            .AddScoped<IGameModuleSetupService, GameModuleStartupService>()
-            .AddScoped<IGameStartupService, GameStartupService>()
+            .AddScoped<IGameRunner, GameRunner>()
 
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
 

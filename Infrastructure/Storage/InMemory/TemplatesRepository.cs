@@ -6,9 +6,16 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 internal sealed class TemplatesRepository : ITemplatesRepository
 {
-    private readonly Lock _lock = new();
-
     private readonly Dictionary<GameTypeId, Dictionary<Type, List<TemplateBase>>> _storage = new();
+
+    public Task<bool> HasTemplatesAsync(
+        GameTypeId gameTypeId,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+
+        return Task.FromResult(_storage.ContainsKey(gameTypeId));
+    }
 
     public Task InitTemplatesAsync(
         GameTypeId gameTypeId,
@@ -19,18 +26,15 @@ internal sealed class TemplatesRepository : ITemplatesRepository
 
         token.ThrowIfCancellationRequested();
 
-        lock (_lock)
+        if (_storage.ContainsKey(gameTypeId))
         {
-            if (_storage.ContainsKey(gameTypeId))
-            {
-                throw new InvalidOperationException(
-                    $"Templates for game type {gameTypeId.Value} already initialized.");
-            }
-
-            _storage[gameTypeId] = templates
-                .GroupBy(k => k.GetType())
-                .ToDictionary(k => k.Key, v => v.ToList());
+            throw new InvalidOperationException(
+                $"Templates for game type {gameTypeId.Value} already initialized.");
         }
+
+        _storage[gameTypeId] = templates
+            .GroupBy(k => k.GetType())
+            .ToDictionary(k => k.Key, v => v.ToList());
 
         return Task.CompletedTask;
     }

@@ -4,12 +4,12 @@ using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Templates;
 
-namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
+namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
 /// Provides standard 52-card and 36-card deck templates held in memory.
 /// </summary>
-public sealed class DefaultCardTemplatesRepository
+public static class DefaultCardTemplatesRegistry
 {
     /// <summary>
     /// Gets the 52 standard card templates indexed by template identifier.

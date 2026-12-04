@@ -1,13 +1,13 @@
 ﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application;
+namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 
-public sealed class GameModuleStartupService : IGameModuleSetupService
+public sealed class TemplatesInitializerService : IStartupService
 {
     private readonly IGameModulesCache _gameModulesCache;
     private readonly ITemplatesRepository _templatesRepository;
 
-    public GameModuleStartupService(
+    public TemplatesInitializerService(
         IGameModulesCache gameModulesCache,
         ITemplatesRepository templatesRepository)
     {
@@ -19,16 +19,19 @@ public sealed class GameModuleStartupService : IGameModuleSetupService
     }
 
     /// <inheritdoc/>
-    public async Task SetupAsync(CancellationToken token)
+    public async Task StartupAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
         foreach (var (gameType, module) in await _gameModulesCache.GetAllAsync(token))
         {
-            await _templatesRepository.InitTemplatesAsync(
-                gameType,
-                module.Templates,
-                token);
+            if (!await _templatesRepository.HasTemplatesAsync(gameType, token))
+            {
+                await _templatesRepository.InitTemplatesAsync(
+                    gameType,
+                    module.Templates,
+                    token);
+            }
         }
     }
 }

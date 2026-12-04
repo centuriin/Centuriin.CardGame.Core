@@ -1,5 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Application.Events;
+using Centuriin.CardGame.Core.Console;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
@@ -49,6 +50,8 @@ builder.Services
     .AddCardGameCore([new(description.GameTypeId, new Drunkard.GameModule())])
     .UseInMemoryStorage()
 
+    .AddHostedService<StartupHostedService>()
+
     .AddSingleton(description)
     .AddSingleton<IDecksRepository, DecksRepo>()
     .AddSingleton<IGameSnapshotsRepository, GameSnapshotRepo>()
@@ -66,16 +69,11 @@ try
 {
     using var scope = host.Services.CreateScope();
 
-    var gameModulesSetup = 
-        scope.ServiceProvider.GetRequiredService<IGameModuleSetupService>();
-
-    var startup = scope.ServiceProvider.GetRequiredService<IGameStartupService>();
+    var gameRunner = scope.ServiceProvider.GetRequiredService<IGameRunner>();
     var sessions = scope.ServiceProvider.GetRequiredService<IGameSessionsCache>();
     var match = scope.ServiceProvider.GetRequiredService<ConsoleMatch>();
 
-    await gameModulesSetup.SetupAsync(CancellationToken.None);
-
-    var session = await startup.StartupGameAsync(description, CancellationToken.None);
+    var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
 
     try
     {
@@ -189,7 +187,7 @@ internal sealed class DecksRepo : IDecksRepository
     {
         token.ThrowIfCancellationRequested();
 
-        var cards = DefaultCardTemplatesRepository.Templates36.Values
+        var cards = DefaultCardTemplatesRegistry.Templates36.Values
             .Where(template => template.Components.OfType<SuitComponent>().Single().Suit switch
             {
                 CardSuit.Clubs => true,
