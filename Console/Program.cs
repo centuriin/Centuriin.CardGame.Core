@@ -3,28 +3,22 @@ using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Console;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-using Centuriin.CardGame.Core.Engine.Root;
-using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 using OpenTelemetry.Trace;
 
 using Serilog;
 
 using Drunkard = Centuriin.CardGame.Core.Drunkard;
+
+var commandLimit = 10;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
@@ -56,9 +50,14 @@ builder.Services
     .AddSingleton<IGameSnapshotsRepository, GameSnapshotRepo>()
     .AddSingleton<IGameDescriptionRepository, GameDescriptionRepo>()
 
-    .AddSingleton<ConsoleMatch>()
-    .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp => sp.GetRequiredService<ConsoleMatch>())
-    .AddSingleton<IApplicationHandler<NewGameEventsBatchCreatedEvent>>(sp => sp.GetRequiredService<ConsoleMatch>());
+    .AddSingleton<ConsoleMatchJournal>()
+    .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp => 
+        sp.GetRequiredService<ConsoleMatchJournal>())
+    .AddSingleton<IApplicationHandler<NewGameEventsBatchCreatedEvent>>(sp => 
+        sp.GetRequiredService<ConsoleMatchJournal>())
+
+    .AddSingleton<ConsoleRestorationContextAccessor>()
+    .AddSingleton<IGameContextAccessor<IRestorationContext>>(sp => sp.GetRequiredService<ConsoleRestorationContextAccessor>());
 
 using var host = builder.Build();
 
@@ -70,24 +69,80 @@ try
 
     var gameRunner = scope.ServiceProvider.GetRequiredService<IGameRunner>();
     var sessions = scope.ServiceProvider.GetRequiredService<IGameSessionsCache>();
-    var match = scope.ServiceProvider.GetRequiredService<ConsoleMatch>();
+    var sessionFactory = scope.ServiceProvider.GetRequiredService<IGameSessionFactory>();
+    var journal = scope.ServiceProvider.GetRequiredService<ConsoleMatchJournal>();
+    var restoration = scope.ServiceProvider.GetRequiredService<ConsoleRestorationContextAccessor>();
 
     var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
+    
+    MatchState originalState;
+    var acceptedCommands = 0;
 
     try
     {
-        Console.WriteLine("Press any key to play a card, or Esc to exit.");
-
-        while (!match.IsFinished && Console.ReadKey(intercept: true).Key != ConsoleKey.Escape)
+        while (acceptedCommands < commandLimit && session.State.Status is GameStatus.Running)
         {
-            await session.ExecuteAsync(
-                new Drunkard.Commands.PlayCardCommand(session.GameId, match.ActivePlayer),
-                CancellationToken.None);
+            await PlayCardAsync(session);
+            acceptedCommands++;
         }
+
+        originalState = new MatchState(session);
     }
     finally
     {
         await sessions.RemoveByGameIdAsync(session.GameId, CancellationToken.None);
+    }
+
+    Console.WriteLine($"Accepted commands before restoration: {acceptedCommands}.");
+
+    using var restored = await sessionFactory.CreateAsync(description, CancellationToken.None);
+
+    foreach (var batch in journal.Batches)
+    {
+        restoration.SetBatch(restored.GameId, batch);
+
+        await restored.RestoreAsync(CancellationToken.None);
+        Console.WriteLine($"Restored event batch version {restored.Version.Value}.");
+    }
+
+    if (!originalState.HasSameValues(new MatchState(restored)))
+    {
+        throw new InvalidOperationException("Restored match state differs from the original state.");
+    }
+
+    Console.WriteLine($"Restored match state matches the original at version {restored.Version.Value} ({restored.State.Status}).");
+
+    if (!Console.IsInputRedirected && restored.State.Status is GameStatus.Running)
+    {
+        Console.WriteLine("Press any key to play a card, or Esc to exit.");
+
+        while (restored.State.Status is GameStatus.Running && Console.ReadKey(intercept: true).Key != ConsoleKey.Escape)
+        {
+            await PlayCardAsync(restored);
+        }
+    }
+
+    if (restored.State.Status is GameStatus.Finished)
+    {
+        var outcome = journal.Batches[^1].Events.LastOrDefault(
+            gameEvent => gameEvent is Drunkard.Events.GameWonEvent or Drunkard.Events.GameDrawnEvent);
+
+        switch (outcome)
+        {
+            case Drunkard.Events.GameWonEvent won:
+                var winner = restored.State.Entities.Get<Player>(won.WinnerId);
+                var winnerId = winner.Get<PlayerIdentifierComponent>().PlayerId;
+
+                Console.WriteLine($"Match winner {winnerId.Value} (entity {won.WinnerId.Value}).");
+                break;
+
+            case Drunkard.Events.GameDrawnEvent:
+                Console.WriteLine("Match ended in a draw.");
+                break;
+
+            default:
+                throw new InvalidOperationException("The finished match has no recorded outcome.");
+        }
     }
 }
 finally
@@ -95,85 +150,22 @@ finally
     await host.StopAsync();
 }
 
-internal sealed class ConsoleMatch :
-    IApplicationHandler<GameRunningEvent>,
-    IApplicationHandler<NewGameEventsBatchCreatedEvent>
+return 0;
+
+static async Task PlayCardAsync(IGameSession session)
 {
-    private readonly GameId _gameId;
-    private readonly IGameSnapshotsRepository _snapshots;
-    private readonly ILogger<ConsoleMatch> _logger;
+    var previousVersion = session.Version;
+    var state = session.State;
+    var player = state.Entities.Get<Player>(state.TurnAutomat.ActivePlayer);
+    var playerId = player.Get<PlayerIdentifierComponent>().PlayerId;
 
-    private Dictionary<EntityId, PlayerId> _players = [];
+    await session.ExecuteAsync(
+        new Drunkard.Commands.PlayCardCommand(session.GameId, playerId),
+        CancellationToken.None);
 
-    public PlayerId ActivePlayer { get; private set; }
-
-    public bool IsFinished { get; private set; }
-
-    public ConsoleMatch(
-        GameDescription description,
-        IGameSnapshotsRepository snapshots,
-        ILogger<ConsoleMatch> logger)
+    if (session.Version == previousVersion)
     {
-        _gameId = description.GameId;
-        _snapshots = snapshots;
-        _logger = logger;
-    }
-
-    public async Task HandleAsync(GameRunningEvent @event, CancellationToken token)
-    {
-        if (@event.GameId != _gameId)
-        {
-            return;
-        }
-
-        var snapshot = await _snapshots.FindAsync(@event.GameId, token)
-            ?? throw new InvalidOperationException($"Missing initial entities for game {@event.GameId.Value}.");
-        _players = snapshot.Entities.Query<Player>()
-            .WithComponent((PlayerIdentifierComponent x) => x.PlayerId != PlayerId.System)
-            .ToDictionary(player => player.Id, player => player.Get<PlayerIdentifierComponent>().PlayerId);
-
-        var turn = @event.InitialEventsBatch.OfType<TurnStartedEvent>().Single();
-        ActivePlayer = _players[turn.PlayerId];
-        _logger.LogInformation("First player {PlayerId} (entity {EntityId})", ActivePlayer.Value, turn.PlayerId.Value);
-    }
-
-    public Task HandleAsync(NewGameEventsBatchCreatedEvent @event, CancellationToken token)
-    {
-        if (@event.GameId != _gameId)
-        {
-            return Task.CompletedTask;
-        }
-
-        foreach (var gameEvent in @event.Batch.Events)
-        {
-            _logger.LogInformation("{GameEvent}", gameEvent);
-
-            switch (gameEvent)
-            {
-                case TurnStartedEvent turn:
-                    ActivePlayer = _players[turn.PlayerId];
-                    _logger.LogInformation(
-                        "Next player {PlayerId} (entity {EntityId})",
-                        ActivePlayer.Value,
-                        turn.PlayerId.Value);
-                    break;
-
-                case Drunkard.Events.GameWonEvent won:
-                    IsFinished = true;
-                    _logger.LogInformation(
-                        "Match winner {PlayerId} (entity {EntityId})",
-                        _players[won.WinnerId].Value,
-                        won.WinnerId.Value);
-                    break;
-
-                case Drunkard.Events.GameDrawnEvent:
-                    IsFinished = true;
-                    _logger.LogInformation("Match ended in a draw");
-                    break;
-            }
-        }
-
-        return Task.CompletedTask;
+        throw new InvalidOperationException($"PlayCard was declined for active player {playerId.Value}.");
     }
 }
 
@@ -190,47 +182,4 @@ internal sealed class GameDescriptionRepo : IGameDescriptionRepository
 
     public Task<GameDescription?> FindAsync(GameId gameId, CancellationToken token)
         => Task.FromResult<GameDescription?>(gameId == _description.GameId ? _description : null);
-}
-
-internal sealed class GameSnapshotRepo : IGameSnapshotsRepository
-{
-    private Snapshot? _snapshot = null;
-
-    public Task AddAsync(
-        GameId gameId,
-        GameTypeId gameTypeId,
-        IReadOnlyInitialStateContext stateContext,
-        CancellationToken token)
-    {
-        _snapshot = new Snapshot()
-        {
-            GameId = gameId,
-            TypeId = gameTypeId,
-            Entities = stateContext.Entities,
-        };
-
-        return Task.CompletedTask;
-    }
-
-    public Task AddOrUpdateSnapshotAsync(IGame game, CancellationToken token) => throw new NotImplementedException();
-
-    public Task<IGameSnapshot?> FindAsync(
-        GameId gameId,
-        CancellationToken token) => Task.FromResult<IGameSnapshot?>(_snapshot?.GameId == gameId ? _snapshot : null);
-
-    private sealed class Snapshot : IGameSnapshot
-    {
-        public GameId GameId { get; set; }
-
-        public GameTypeId TypeId { get; set; }
-
-        public GameStatus GameStatus => GameStatus.Created;
-
-        public GameVersion Version => GameVersion.Default;
-
-        public required IReadOnlyEntitiesCollection Entities { get; init; }
-
-        public EntityId LastEntityId => Entities.MaxBy(x => x.Id)?.Id
-            ?? EntityId.Default;
-    }
 }

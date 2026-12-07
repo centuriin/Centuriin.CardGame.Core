@@ -5,6 +5,7 @@ using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Commands;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.Root;
+using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Application;
 
@@ -27,6 +28,12 @@ public sealed class GameSession : IGameSession
 
     /// <inheritdoc/>
     public GameTypeId GameTypeId { get; }
+
+    /// <inheritdoc/>
+    public IReadOnlyGameState State => _game.State;
+
+    /// <inheritdoc/>
+    public GameVersion Version => _game.Version;
 
     /// <summary>
     /// Initializes a new <see cref="GameSession"/> instance.

@@ -1,6 +1,7 @@
 using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Commands;
+using Centuriin.CardGame.Core.Engine.Root.State;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,12 @@ internal sealed class ScopedGameSession : IGameSession
 
     /// <inheritdoc/>
     public GameTypeId GameTypeId => _session.GameTypeId;
+
+    /// <inheritdoc/>
+    public IReadOnlyGameState State => _session.State;
+
+    /// <inheritdoc/>
+    public GameVersion Version => _session.Version;
 
     /// <summary>
     /// Initializes a new <see cref="ScopedGameSession"/> instance.

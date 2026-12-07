@@ -1,5 +1,6 @@
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Commands;
+using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Application;
 
@@ -7,7 +8,8 @@ namespace Centuriin.CardGame.Core.Application;
 /// Coordinates the lifecycle and command execution of a game session.
 /// </summary>
 /// <remarks>
-/// Callers must serialize operations on a session. Dispose the session when it is no longer needed.
+/// Callers must serialize session operations and reads of its live state and version.
+/// Dispose the session when it is no longer needed.
 /// Removing a session through <see cref="IGameSessionsCache.RemoveByGameIdAsync"/> also disposes it.
 /// </remarks>
 public interface IGameSession : IDisposable
@@ -21,6 +23,16 @@ public interface IGameSession : IDisposable
     /// Gets the identifier of the game type.
     /// </summary>
     public GameTypeId GameTypeId { get; }
+
+    /// <summary>
+    /// Gets the live read-only view of the game state.
+    /// </summary>
+    public IReadOnlyGameState State { get; }
+
+    /// <summary>
+    /// Gets the current event-batch version of the game.
+    /// </summary>
+    public GameVersion Version { get; }
 
     /// <summary>
     /// Starts the game and publishes the corresponding application notification.
