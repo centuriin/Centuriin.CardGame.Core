@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 internal sealed class DecksRepository : IDecksRepository
 {
-    private readonly ConcurrentDictionary<GameTypeId, List<CardTemplate>> _decks = [];
+    private readonly ConcurrentDictionary<(GameTypeId, PlayerId), List<CardTemplate>> _decks = [];
 
     /// <inheritdoc/>
     public Task AddDeckAsync(
@@ -21,7 +21,7 @@ internal sealed class DecksRepository : IDecksRepository
 
         token.ThrowIfCancellationRequested();
 
-        _decks[gameTypeId] = [.. templates];
+        _decks[(gameTypeId, playerId)] = [.. templates];
 
         return Task.CompletedTask;
     }
@@ -34,7 +34,7 @@ internal sealed class DecksRepository : IDecksRepository
     {
         token.ThrowIfCancellationRequested();
 
-        if (!_decks.TryGetValue(gameTypeId, out var deck))
+        if (!_decks.TryGetValue((gameTypeId, playerId), out var deck))
         {
             throw new InvalidOperationException(
                 $"Deck for game type {gameTypeId.Value}" +
@@ -52,6 +52,6 @@ internal sealed class DecksRepository : IDecksRepository
     {
         token.ThrowIfCancellationRequested();
 
-        return Task.FromResult(_decks.ContainsKey(gameTypeId));
+        return Task.FromResult(_decks.ContainsKey((gameTypeId, playerId)));
     }
 }
