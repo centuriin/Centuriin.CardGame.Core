@@ -18,8 +18,6 @@ internal sealed class GameEventsRepository : IGameEventsRepository
         token.ThrowIfCancellationRequested();
 
         var batch = new StoredBatch(eventsBatch.GameVersion, [.. eventsBatch.Events]);
-
-        token.ThrowIfCancellationRequested();
         _batches.Enqueue(batch);
 
         return Task.CompletedTask;

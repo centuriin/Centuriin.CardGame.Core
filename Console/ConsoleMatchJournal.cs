@@ -25,16 +25,26 @@ internal sealed class ConsoleMatchJournal :
         _eventsRepository = eventsRepository;
     }
 
-    public Task HandleAsync(GameRunningEvent @event, CancellationToken token) =>
-        AppendAsync(@event.GameId, @event.InitialEventsBatch, token);
+    public Task HandleAsync(GameRunningEvent @event, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
 
-    public Task HandleAsync(NewGameEventsBatchCreatedEvent @event, CancellationToken token) =>
-        AppendAsync(@event.GameId, @event.Batch, token);
+        token.ThrowIfCancellationRequested();
+
+        return AppendAsync(@event.GameId, @event.InitialEventsBatch, token);
+    }
+
+    public Task HandleAsync(NewGameEventsBatchCreatedEvent @event, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(@event);
+
+        token.ThrowIfCancellationRequested();
+
+        return AppendAsync(@event.GameId, @event.Batch, token);
+    }
 
     private async Task AppendAsync(GameId gameId, IGameEventsBatch batch, CancellationToken token)
     {
-        token.ThrowIfCancellationRequested();
-
         if (gameId != _gameId)
         {
             return;
