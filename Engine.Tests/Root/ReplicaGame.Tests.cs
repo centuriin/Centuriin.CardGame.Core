@@ -120,24 +120,14 @@ public sealed class ReplicaGameTests
         var gameId = new GameId(Guid.NewGuid());
 
         IGameEvent[] firstEvents = [new GameStartedEvent(gameId), new TurnStartedEvent(gameId, new(1))];
+        var firstBatch = new GameEventsBatch(new GameVersion(1), firstEvents);
 
         IGameEvent[] secondEvents = [new TurnEndedEvent(gameId, new(1))];
+        var secondBatch = new GameEventsBatch(new GameVersion(2), secondEvents);
 
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(GameStatus.Running);
-
-        var firstBatch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        firstBatch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(1));
-        firstBatch.Setup(x => x.GetEnumerator())
-            .Returns(() => ((IEnumerable<IGameEvent>)firstEvents).GetEnumerator());
-
-        var secondBatch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        secondBatch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(2));
-        secondBatch.Setup(x => x.GetEnumerator())
-            .Returns(() => ((IEnumerable<IGameEvent>)secondEvents).GetEnumerator());
 
         var applied = new List<IGameEvent>();
         var applier = new Mock<IGameEventApplier>(MockBehavior.Strict);
@@ -151,8 +141,8 @@ public sealed class ReplicaGameTests
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        game.Apply(firstBatch.Object);
-        game.Apply(secondBatch.Object);
+        game.Apply(firstBatch);
+        game.Apply(secondBatch);
 
         // Assert
         applied.Should().Equal(firstEvents.Concat(secondEvents));
@@ -166,9 +156,7 @@ public sealed class ReplicaGameTests
     public void CanNotApplyUnexpectedVersion(int version)
     {
         // Arrange
-        var batch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        batch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(version));
+        var batch = new GameEventsBatch(new GameVersion(version), []);
 
         var game = new ReplicaGame(
             new(Guid.NewGuid()),
@@ -178,7 +166,7 @@ public sealed class ReplicaGameTests
 
         // Act
         var exception = Record.Exception(() =>
-            game.Apply(batch.Object));
+            game.Apply(batch));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -190,38 +178,63 @@ public sealed class ReplicaGameTests
     public void CanNotApplyDuplicateBatch()
     {
         // Arrange
-        IGameEvent[] events = [new GameStartedEvent(new(Guid.NewGuid()))];
+        var gameId = new GameId(Guid.NewGuid());
+
+        var started = new GameStartedEvent(gameId);
+        var batch = new GameEventsBatch(new GameVersion(1), [started]);
 
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(GameStatus.Running);
 
-        var batch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        batch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(1));
-        batch.Setup(x => x.GetEnumerator())
-            .Returns(() => ((IEnumerable<IGameEvent>)events).GetEnumerator());
-
         var appliedCalls = 0;
         var applier = new Mock<IGameEventApplier>(MockBehavior.Strict);
-        applier.Setup(x => x.Apply(events[0]))
+        applier.Setup(x => x.Apply(started))
             .Callback(() => appliedCalls++);
 
         var game = new ReplicaGame(
-            new(Guid.NewGuid()),
+            gameId,
             state.Object,
             applier.Object,
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
-        game.Apply(batch.Object);
+        game.Apply(batch);
 
         // Act
         var exception = Record.Exception(() =>
-            game.Apply(batch.Object));
+            game.Apply(batch));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
         appliedCalls.Should().Be(1);
         game.Version.Should().Be(new GameVersion(1));
+    }
+
+    [Fact(DisplayName = "Cannot apply a start batch containing an event for another game.")]
+    [Trait("Category", "Unit")]
+    public void CanNotApplyBatchWithForeignEvent()
+    {
+        // Arrange
+        var gameId = new GameId(Guid.NewGuid());
+        var foreignId = new GameId(Guid.NewGuid());
+
+        var batch = new GameEventsBatch(
+            new GameVersion(1),
+            [new GameStartedEvent(gameId), new TurnStartedEvent(foreignId, new(1))]);
+
+        var game = new ReplicaGame(
+            gameId,
+            new GameState(new TurnAutomat()),
+            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() =>
+            game.Apply(batch));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        game.State.Status.Should().Be(GameStatus.Created);
+        game.Version.Should().Be(GameVersion.Default);
     }
 
     [Fact(DisplayName = "Cannot apply a null event batch.")]
@@ -243,28 +256,30 @@ public sealed class ReplicaGameTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Cannot apply events before a replica has started.")]
+    [Fact(DisplayName = "Cannot apply a regular event batch before a replica has started.")]
     [Trait("Category", "Unit")]
     public void CanNotApplyBeforeStart()
     {
         // Arrange
+        var gameId = new GameId(Guid.NewGuid());
+
+        var batch = new GameEventsBatch(
+            new GameVersion(1),
+            [new TurnStartedEvent(gameId, new(1))]);
+
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(GameStatus.Created);
 
-        var batch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        batch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(1));
-
         var game = new ReplicaGame(
-            new(Guid.NewGuid()),
+            gameId,
             state.Object,
             Mock.Of<IGameEventApplier>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            game.Apply(batch.Object));
+            game.Apply(batch));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -362,16 +377,11 @@ public sealed class ReplicaGameTests
         var second = new TurnStartedEvent(gameId, new(1));
 
         IGameEvent[] events = [first, second, new TurnEndedEvent(gameId, new(1))];
+        var batch = new GameEventsBatch(new GameVersion(1), events);
 
         var state = new Mock<IGameState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(GameStatus.Running);
-
-        var batch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        batch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(1));
-        batch.Setup(x => x.GetEnumerator())
-            .Returns(() => ((IEnumerable<IGameEvent>)events).GetEnumerator());
 
         var applied = new List<IGameEvent>();
         var applier = new Mock<IGameEventApplier>(MockBehavior.Strict);
@@ -389,7 +399,7 @@ public sealed class ReplicaGameTests
 
         // Act
         var exception = Record.Exception(() =>
-            game.Apply(batch.Object));
+            game.Apply(batch));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

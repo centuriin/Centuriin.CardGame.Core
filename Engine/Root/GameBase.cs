@@ -78,11 +78,25 @@ public abstract class GameBase : IGame
     {
         ArgumentNullException.ThrowIfNull(batch);
 
+        if (batch.Events.FirstOrDefault(x => x.GameId != Id) is { } incorrect)
+        {
+            throw new InvalidOperationException(
+                $"Batch contains incorrect related game id event {incorrect.GameId}" +
+                $" and is not applicable to current game id {Id.Value}");
+        }
+
         if (batch.GameVersion.Value - Version.Value != VERSION_INCREMENT)
         {
             throw new InvalidOperationException(
                 $"Batch version {batch.GameVersion.Value} should be greater than" +
                 $" current version {Version.Value}");
+        }
+
+        if (State.Status is GameStatus.Created
+            && Version == GameVersion.Default
+            && batch.Events.FirstOrDefault() is GameStartedEvent started)
+        {
+            _state.ChangeStatus(GameStatus.Running);
         }
 
         ThrowIfNotRunning();

@@ -96,6 +96,37 @@ public sealed class MasterGameTests
         produceCalls.Should().Be(1);
     }
 
+    [Fact(DisplayName = "Can restore a created authoritative game from its recorded start batch.")]
+    [Trait("Category", "Unit")]
+    public void CanApplyRecordedStart()
+    {
+        // Arrange
+        var gameId = new GameId(Guid.NewGuid());
+
+        IGameEvent[] events = [new GameStartedEvent(gameId), new TurnStartedEvent(gameId, new(1))];
+        var batch = new GameEventsBatch(new GameVersion(1), events);
+
+        var applied = new List<IGameEvent>();
+        var applier = new Mock<IGameEventApplier>(MockBehavior.Strict);
+        applier.Setup(x => x.Apply(It.IsAny<IGameEvent>()))
+            .Callback<IGameEvent>(applied.Add);
+
+        var game = new MasterGame(
+            gameId,
+            new GameState(new TurnAutomat()),
+            applier.Object,
+            Mock.Of<IGameEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Act
+        game.Apply(batch);
+
+        // Assert
+        game.State.Status.Should().Be(GameStatus.Running);
+        applied.Should().Equal(events);
+        game.Version.Should().Be(batch.GameVersion);
+    }
+
     [Fact(DisplayName = "Can validate an accepted command before producing its events and advancing one version.")]
     [Trait("Category", "Unit")]
     public void CanExecuteCommand()
@@ -128,11 +159,7 @@ public sealed class MasterGameTests
             .Callback(() => calls.Add("produce"))
             .Returns([commandEvent]);
 
-        var initialBatch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        initialBatch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(1));
-        initialBatch.Setup(x => x.GetEnumerator())
-            .Returns(() => Enumerable.Empty<IGameEvent>().GetEnumerator());
+        var initialBatch = new GameEventsBatch(new GameVersion(1), []);
 
         var game = new MasterGame(
             gameId,
@@ -140,7 +167,7 @@ public sealed class MasterGameTests
             Mock.Of<IGameEventApplier>(MockBehavior.Strict),
             producer.Object,
             validator.Object);
-        game.Apply(initialBatch.Object);
+        game.Apply(initialBatch);
 
         // Act
         var result = game.Execute(command.Object);
@@ -174,11 +201,7 @@ public sealed class MasterGameTests
             .Callback(() => validationCalls++)
             .Returns(false);
 
-        var initialBatch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        initialBatch.SetupGet(x => x.GameVersion)
-            .Returns(new GameVersion(1));
-        initialBatch.Setup(x => x.GetEnumerator())
-            .Returns(() => Enumerable.Empty<IGameEvent>().GetEnumerator());
+        var initialBatch = new GameEventsBatch(new GameVersion(1), []);
 
         var game = new MasterGame(
             gameId,
@@ -186,7 +209,7 @@ public sealed class MasterGameTests
             Mock.Of<IGameEventApplier>(MockBehavior.Strict),
             Mock.Of<IGameEventProducer>(MockBehavior.Strict),
             validator.Object);
-        game.Apply(initialBatch.Object);
+        game.Apply(initialBatch);
 
         // Act
         var result = game.Execute(command.Object);

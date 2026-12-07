@@ -34,13 +34,14 @@ public interface IGame
     /// The ordered batch of domain events.
     /// </param>
     /// <remarks>
-    /// The game must be running and the batch version must equal the current version plus one.
+    /// The batch version must equal the current version plus one. A created game can apply its
+    /// first batch when it begins with a <see cref="GameStartedEvent"/> for that game.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// The batch is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The game is not running or the batch version is not the next version.
+    /// The batch version is not the next version or the game is outside a state that accepts the batch.
     /// </exception>
     public void Apply(IGameEventsBatch batch);
 
