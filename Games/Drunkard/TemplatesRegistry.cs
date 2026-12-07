@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
+﻿using Centuriin.CardGame.Core.Engine;
+using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Templates;
 
@@ -7,19 +8,20 @@ namespace Centuriin.CardGame.Core.Drunkard;
 internal sealed class TemplatesRegistry
 {
     public static IEnumerable<TemplateBase> GetTemplates() =>
-        GetZoneTemplates().Concat([]);
+        GetCardTemplates()
+            .Concat<TemplateBase>(GetZoneTemplates());
 
-    private static IEnumerable<ZoneTemplate> GetZoneTemplates()
+    public static IEnumerable<ZoneTemplate> GetZoneTemplates()
     {
         yield return new ZoneTemplate(
-            new(1),
+            new(53),
             [
                 new ZoneRoleComponent(ZoneRole.Deck),
             ],
             ZoneScope.Singleton);
 
         yield return new ZoneTemplate(
-            new(2),
+            new(54),
             [
                 new ZoneRoleComponent(ZoneRole.Hand),
                 new HasPrimaryCards(3)
@@ -27,17 +29,20 @@ internal sealed class TemplatesRegistry
             ZoneScope.PerPlayer);
 
         yield return new ZoneTemplate(
-            new(4),
+            SlotTemplates.Table,
             [
                 new ZoneRoleComponent(ZoneRole.Slot),
             ],
             ZoneScope.PerPlayer);
 
         yield return new ZoneTemplate(
-            new(5),
+            SlotTemplates.Discard,
             [
                 new ZoneRoleComponent(ZoneRole.Slot),
             ],
             ZoneScope.PerPlayer);
     }
+
+    public static IEnumerable<CardTemplate> GetCardTemplates() =>
+        DefaultCardTemplatesRegistry.Templates52.Values;
 }

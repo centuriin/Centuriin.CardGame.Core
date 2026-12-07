@@ -1,7 +1,7 @@
 ﻿using Centuriin.CardGame.Core.Application.Initialization;
 using Centuriin.CardGame.Core.Application.Modulation;
+using Centuriin.CardGame.Core.Application.Modulation.Startup;
 using Centuriin.CardGame.Core.Drunkard.Initialization;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 
 namespace Centuriin.CardGame.Core.Drunkard;
@@ -18,7 +18,7 @@ public sealed class GameModule : IGameModule
     public IGameProfile GameProfile { get; } = new GameProfile();
 
     /// <inheritdoc/>
-    public IEnumerable<TemplateBase> Templates => TemplatesRegistry.GetTemplates();
+    public IStartupProfile StartupProfile { get; } = new StartupProfile();
 
     /// <inheritdoc/>
     public void Configure(IConfigurableModuleDependencies dependencies) =>

@@ -62,7 +62,7 @@ public sealed class DefaultDecksInitializer : IEntityInitializer
         {
             var ownerId = zone.Get<OwnerComponent>().CurrentOwnerId;
 
-            var deckTemplates = await _decksRepository.GetDeckTemplatesAsync(
+            var deckTemplates = await _decksRepository.GetDeckAsync(
                 description.GameTypeId,
                 context.Entities
                     .Get<Player>(ownerId)

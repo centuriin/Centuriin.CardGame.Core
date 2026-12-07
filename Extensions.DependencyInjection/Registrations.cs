@@ -97,7 +97,8 @@ public static class Registrations
         services
 
             .AddScoped<IApplicationStarter, ApplicationStarter>()
-            .AddScoped<IStartupService, TemplatesInitializerService>()
+            .AddScoped<IStartupService, TemplatesStartupService>()
+            .AddScoped<IStartupService, DecksStartupService>()
 
             .AddApplicationDispatcher<IGameApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies())

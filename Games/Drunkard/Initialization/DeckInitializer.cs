@@ -80,7 +80,7 @@ internal sealed class DeckInitializer : IEntityInitializer
             .Get<PlayerIdentifierComponent>()
             .PlayerId;
 
-        var deckTemplates = await _decksRepository.GetDeckTemplatesAsync(
+        var deckTemplates = await _decksRepository.GetDeckAsync(
             description.GameTypeId,
             playerId,
             token);

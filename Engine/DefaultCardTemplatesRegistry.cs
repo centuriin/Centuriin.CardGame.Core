@@ -20,7 +20,7 @@ public static class DefaultCardTemplatesRegistry
                 Enumerable.Range(2, 13)
                     .Select(rank =>
                         new CardTemplate(
-                            new TemplateId(14 * suit + rank),
+                            new TemplateId(13 * (suit - 1) + rank - 1),
                             [
                                 new SuitComponent((CardSuit)suit),
                                 new RankComponent((CardRank)rank),

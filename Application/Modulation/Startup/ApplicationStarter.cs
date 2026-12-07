@@ -2,10 +2,17 @@
 
 public sealed class ApplicationStarter : IApplicationStarter
 {
+    private readonly IGameModulesCache _gameModulesCache;
+
     private readonly IEnumerable<IStartupService> _startupServices;
 
-    public ApplicationStarter(IEnumerable<IStartupService> startupServices)
+    public ApplicationStarter(
+        IGameModulesCache gameModulesCache,
+        IEnumerable<IStartupService> startupServices)
     {
+        ArgumentNullException.ThrowIfNull(gameModulesCache);
+        _gameModulesCache = gameModulesCache;
+
         ArgumentNullException.ThrowIfNull(startupServices);
         _startupServices = startupServices;
     }
@@ -13,9 +20,12 @@ public sealed class ApplicationStarter : IApplicationStarter
     /// <inheritdoc/>
     public async Task StartAsync(CancellationToken token)
     {
-        foreach (var startupService in _startupServices)
+        foreach (var (gameType, module) in await _gameModulesCache.GetAllAsync(token))
         {
-            await startupService.StartupAsync(token);
+            foreach (var startupService in _startupServices)
+            {
+                await startupService.StartupAsync(gameType, module.StartupProfile, token);
+            }
         }
     }
 }

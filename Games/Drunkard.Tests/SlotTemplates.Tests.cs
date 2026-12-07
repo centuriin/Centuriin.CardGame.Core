@@ -17,7 +17,7 @@ public sealed class SlotTemplatesTests
         var discard = SlotTemplates.Discard;
 
         // Assert
-        table.Should().Be(new TemplateId(4));
-        discard.Should().Be(new TemplateId(5));
+        table.Should().Be(new TemplateId(55));
+        discard.Should().Be(new TemplateId(56));
     }
 }

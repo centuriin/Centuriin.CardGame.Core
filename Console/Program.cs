@@ -53,7 +53,6 @@ builder.Services
     .AddHostedService<StartupHostedService>()
 
     .AddSingleton(description)
-    .AddSingleton<IDecksRepository, DecksRepo>()
     .AddSingleton<IGameSnapshotsRepository, GameSnapshotRepo>()
     .AddSingleton<IGameDescriptionRepository, GameDescriptionRepo>()
 
@@ -175,28 +174,6 @@ internal sealed class ConsoleMatch :
         }
 
         return Task.CompletedTask;
-    }
-}
-
-internal sealed class DecksRepo : IDecksRepository
-{
-    public Task<IReadOnlyCollection<CardTemplate>> GetDeckTemplatesAsync(
-        GameTypeId gameTypeId,
-        PlayerId playerId,
-        CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-
-        var cards = DefaultCardTemplatesRegistry.Templates36.Values
-            .Where(template => template.Components.OfType<SuitComponent>().Single().Suit switch
-            {
-                CardSuit.Clubs => true,
-                CardSuit.Diamonds => template.Components.OfType<RankComponent>().Single().Rank <= CardRank.Eight,
-                _ => false
-            })
-            .ToArray();
-
-        return Task.FromResult<IReadOnlyCollection<CardTemplate>>(cards);
     }
 }
 
