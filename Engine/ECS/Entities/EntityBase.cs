@@ -7,7 +7,7 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Entities;
 /// </summary>
 public abstract class EntityBase
 {
-    private readonly ComponentsCollection _components = new();
+    private ComponentsCollection _components = new();
 
     /// <summary>
     /// Gets the identifier of this entity within its game.
@@ -41,6 +41,22 @@ public abstract class EntityBase
     {
         ArgumentNullException.ThrowIfNull(components);
         _components = new ComponentsCollection(components);
+    }
+
+    /// <summary>
+    /// Creates a copy of the concrete entity with a new collection of copied components.
+    /// </summary>
+    /// <remarks>
+    /// Derived entities with additional mutable references should override this method
+    /// and copy those references on the instance returned by the base implementation.
+    /// </remarks>
+    public virtual EntityBase Copy()
+    {
+        var copy = (EntityBase)MemberwiseClone();
+        copy._components = new ComponentsCollection(
+            _components.Select(component => component.Copy()));
+
+        return copy;
     }
 
     /// <inheritdoc cref="ComponentsCollection.Get{T}"/>

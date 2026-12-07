@@ -5,12 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 /// <summary>
-/// Registers the in-memory template storage services.
+/// Registers the in-memory storage services.
 /// </summary>
 public static class Registration
 {
     /// <summary>
-    /// Registers the demonstration in-memory zone template repository.
+    /// Registers the in-memory repositories.
     /// </summary>
     /// <param name="services">
     /// The service collection to configure.
@@ -18,11 +18,12 @@ public static class Registration
     /// <returns>
     /// The service collection for further configuration.
     /// </returns>
-    /// <remarks>
-    /// Deck, game description, event, and snapshot repositories must be supplied separately.
-    /// </remarks>
     public static IServiceCollection UseInMemoryStorage(this IServiceCollection services) =>
         services
             .AddSingleton<ITemplatesRepository, TemplatesRepository>()
-            .AddSingleton<IDecksRepository, DecksRepository>();
+            .AddSingleton<IDecksRepository, DecksRepository>()
+            .AddSingleton<IGameDescriptionRepository, GameDescriptionRepository>()
+            .AddSingleton<IGameSnapshotsRepository, GameSnapshotsRepository>()
+            .AddSingleton<IGameEventsRepository, GameEventsRepository>()
+            .AddSingleton<IGameRepository, GameRepository>();
 }

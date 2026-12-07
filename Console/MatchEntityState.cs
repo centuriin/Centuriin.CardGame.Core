@@ -3,9 +3,6 @@ using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 
 namespace Centuriin.CardGame.Core.Console;
 
@@ -24,7 +21,7 @@ internal sealed class MatchEntityState
 
     public static MatchEntityState Capture(EntityBase entity)
     {
-        // These component records hold immutable values and can be shared across entity copies.
+        // These component records hold immutable values and can be retained for comparison.
         ComponentBase?[] components =
         [
             GetComponent<TemplateComponent>(entity),
@@ -40,26 +37,6 @@ internal sealed class MatchEntityState
         ];
 
         return new(entity.GetType(), entity.Id, components.OfType<ComponentBase>().ToArray());
-    }
-
-    public EntityBase CreateEntity()
-    {
-        if (_type == typeof(Card))
-        {
-            return new Card(_id, _components);
-        }
-
-        if (_type == typeof(Player))
-        {
-            return new Player(_id, _components);
-        }
-
-        if (_type == typeof(Zone))
-        {
-            return new Zone(_id, _components);
-        }
-
-        throw new InvalidOperationException($"Unsupported match entity type {_type.Name}.");
     }
 
     public bool HasSameValues(MatchEntityState other) =>

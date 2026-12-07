@@ -47,8 +47,6 @@ builder.Services
     .AddHostedService<StartupHostedService>()
 
     .AddSingleton(description)
-    .AddSingleton<IGameSnapshotsRepository, GameSnapshotRepo>()
-    .AddSingleton<IGameDescriptionRepository, GameDescriptionRepo>()
 
     .AddSingleton<ConsoleMatchJournal>()
     .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp => 
@@ -72,7 +70,9 @@ try
     var sessionFactory = scope.ServiceProvider.GetRequiredService<IGameSessionFactory>();
     var journal = scope.ServiceProvider.GetRequiredService<ConsoleMatchJournal>();
     var restoration = scope.ServiceProvider.GetRequiredService<ConsoleRestorationContextAccessor>();
+    var descriptions = scope.ServiceProvider.GetRequiredService<IGameDescriptionRepository>();
 
+    await descriptions.AddAsync(description, CancellationToken.None);
     var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
     
     MatchState originalState;
@@ -167,19 +167,4 @@ static async Task PlayCardAsync(IGameSession session)
     {
         throw new InvalidOperationException($"PlayCard was declined for active player {playerId.Value}.");
     }
-}
-
-internal sealed class GameDescriptionRepo : IGameDescriptionRepository
-{
-    private readonly GameDescription _description;
-
-    public GameDescriptionRepo(GameDescription description)
-    {
-        _description = description;
-    }
-
-    public Task AddAsync(GameDescription gameDescription, CancellationToken token) => throw new NotImplementedException();
-
-    public Task<GameDescription?> FindAsync(GameId gameId, CancellationToken token)
-        => Task.FromResult<GameDescription?>(gameId == _description.GameId ? _description : null);
 }
