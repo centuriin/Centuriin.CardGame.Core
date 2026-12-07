@@ -37,7 +37,8 @@ internal sealed class GameSnapshotsRepository : IGameSnapshotsRepository
             GameStatus.Created,
             GameVersion.Default,
             stateContext.LastEntityId,
-            new EntitiesCollection(stateContext.Entities.Select(static entity => entity.Copy())));
+            new EntitiesCollection(
+                stateContext.Entities.Select(entity => entity.Copy())));
 
         _snapshots[gameId] = snapshot;
 
@@ -97,7 +98,8 @@ internal sealed class GameSnapshotsRepository : IGameSnapshotsRepository
 
         var result = snapshot with
         {
-            Entities = new EntitiesCollection(snapshot.Entities.Select(static entity => entity.Copy()))
+            Entities = new EntitiesCollection(
+                snapshot.Entities.Select(entity => entity.Copy()))
         };
 
         return Task.FromResult<IGameSnapshot?>(result);
