@@ -1,5 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine.ECS.Templates;
-using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,5 +23,6 @@ public static class Registration
     /// </remarks>
     public static IServiceCollection UseInMemoryStorage(this IServiceCollection services) =>
         services
-            .AddSingleton<ITemplatesRepository, TemplatesRepository>();
+            .AddSingleton<ITemplatesRepository, TemplatesRepository>()
+            .AddSingleton<IDecksRepository, DecksRepository>();
 }

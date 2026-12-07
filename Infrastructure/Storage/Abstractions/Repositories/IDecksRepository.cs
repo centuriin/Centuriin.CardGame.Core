@@ -8,6 +8,12 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositori
 /// </summary>
 public interface IDecksRepository
 {
+    public Task AddDeckAsync(
+        GameTypeId gameTypeId,
+        PlayerId playerId,
+        IEnumerable<CardTemplate> templates,
+        CancellationToken token);
+
     /// <summary>
     /// Retrieves the card templates for the specified player's deck and game type.
     /// </summary>
@@ -23,7 +29,12 @@ public interface IDecksRepository
     /// <returns>
     /// The requested entity templates.
     /// </returns>
-    public Task<IReadOnlyCollection<CardTemplate>> GetDeckTemplatesAsync(
+    public Task<IReadOnlyCollection<CardTemplate>> GetDeckAsync(
+        GameTypeId gameTypeId,
+        PlayerId playerId,
+        CancellationToken token);
+
+    public Task<bool> HasDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,
         CancellationToken token);
