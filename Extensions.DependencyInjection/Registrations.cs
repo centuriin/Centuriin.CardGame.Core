@@ -108,6 +108,7 @@ public static class Registrations
             .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>()
             .AddSingleton(modules)
             .AddScoped<IGameRunner, GameRunner>()
+            .AddScoped<IGameDescriptionsCreator, GameDescriptionsCreator>()
 
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
 

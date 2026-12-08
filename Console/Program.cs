@@ -26,11 +26,7 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
     ContentRootPath = AppContext.BaseDirectory
 });
 
-var description = new GameDescription(
-    new(Guid.CreateVersion7()),
-    new(1),
-    new Drunkard.GameSettings(Drunkard.DeckType.Deck36),
-    [PlayerId.System, new(Guid.NewGuid()), new(Guid.NewGuid())]);
+var drunkardGameTypeId = new GameTypeId(1);
 
 builder.Services
     .AddOpenTelemetry()
@@ -41,12 +37,10 @@ builder.Services
     .Services
     .AddSerilog(x => x.ReadFrom.Configuration(builder.Configuration))
 
-    .AddCardGameCore([new(description.GameTypeId, new Drunkard.GameModule())])
+    .AddCardGameCore([new(drunkardGameTypeId, new Drunkard.GameModule())])
     .UseInMemoryStorage()
 
     .AddHostedService<StartupHostedService>()
-
-    .AddSingleton(description)
 
     .AddSingleton<ConsoleMatchJournal>()
     .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp => 
@@ -65,6 +59,7 @@ try
 {
     using var scope = host.Services.CreateScope();
 
+    var descriptionsCreator = scope.ServiceProvider.GetRequiredService<IGameDescriptionsCreator>();
     var gameRunner = scope.ServiceProvider.GetRequiredService<IGameRunner>();
     var sessions = scope.ServiceProvider.GetRequiredService<IGameSessionsCache>();
     var sessionFactory = scope.ServiceProvider.GetRequiredService<IGameSessionFactory>();
@@ -72,7 +67,12 @@ try
     var restoration = scope.ServiceProvider.GetRequiredService<ConsoleRestorationContextAccessor>();
     var descriptions = scope.ServiceProvider.GetRequiredService<IGameDescriptionRepository>();
 
-    await descriptions.AddAsync(description, CancellationToken.None);
+    var description = await descriptionsCreator.CreateAsync(
+        new(1),
+        new Drunkard.GameSettings(Drunkard.DeckType.Deck36),
+        [PlayerId.System, new(Guid.NewGuid()), new(Guid.NewGuid())],
+        CancellationToken.None);
+
     var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
     
     MatchState originalState;
