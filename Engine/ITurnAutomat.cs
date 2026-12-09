@@ -8,6 +8,11 @@ namespace Centuriin.CardGame.Core.Engine;
 public interface ITurnAutomat : IReadOnlyTurnAutomat
 {
     /// <summary>
+    /// Restores the repeating cycle and the remaining queue.
+    /// </summary>
+    public void Restore(TurnOrder order);
+
+    /// <summary>
     /// Disables replenishment of the turn queue while preserving the queued turns.
     /// </summary>
     public void DropCycle();

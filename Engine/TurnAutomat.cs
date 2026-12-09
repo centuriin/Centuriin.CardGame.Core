@@ -18,6 +18,18 @@ public sealed class TurnAutomat : ITurnAutomat
         ?? throw new InvalidOperationException();
 
     /// <inheritdoc/>
+    public TurnOrder Capture() => new([.. _players], [.. _playersQueue]);
+
+    /// <inheritdoc/>
+    public void Restore(TurnOrder order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        _players = [.. order.Cycle];
+        _playersQueue = new LinkedList<EntityId>(order.Queue);
+    }
+
+    /// <inheritdoc/>
     public void SetCycle(IReadOnlyCollection<EntityId> playerIds)
     {
         ArgumentNullException.ThrowIfNull(playerIds);

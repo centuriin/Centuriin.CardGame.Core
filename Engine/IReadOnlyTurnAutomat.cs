@@ -18,6 +18,11 @@ public interface IReadOnlyTurnAutomat
     public bool IsCycled { get; }
 
     /// <summary>
+    /// Captures the repeating cycle and the remaining queue.
+    /// </summary>
+    public TurnOrder Capture();
+
+    /// <summary>
     /// Enumerates the currently queued player turns, starting with the active player.
     /// </summary>
     /// <returns>
