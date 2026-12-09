@@ -33,7 +33,16 @@ public interface IGameSnapshot
     public EntityId LastEntityId { get; }
 
     /// <summary>
-    /// Gets the entities available in this state or context.
+    /// Gets the turn cycle and remaining queue at the stored version.
+    /// </summary>
+    /// <remarks>
+    /// The cycle and queue must both be initialized. A running game may have an empty queue
+    /// if its rules allow it.
+    /// </remarks>
+    public TurnOrder Turns { get; }
+
+    /// <summary>
+    /// Gets the entities available at the stored version, independent of the source game.
     /// </summary>
     public IReadOnlyEntitiesCollection Entities { get; }
 }

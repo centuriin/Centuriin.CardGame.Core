@@ -2,6 +2,7 @@
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Application.Initialization;
@@ -12,6 +13,7 @@ namespace Centuriin.CardGame.Core.Application.Initialization;
 public sealed class GameInitializer : IGameInitializer
 {
     private readonly IModulable<IEntityInitializer> _modulable;
+    private readonly IEntityIdProvider _entityIds;
 
     /// <summary>
     /// Initializes a new <see cref="GameInitializer"/> instance.
@@ -19,10 +21,18 @@ public sealed class GameInitializer : IGameInitializer
     /// <param name="modulable">
     /// The accessor used to resolve the module's entity initializers in execution order.
     /// </param>
-    public GameInitializer(IModulable<IEntityInitializer> modulable)
+    /// <param name="entityIds">
+    /// The allocator shared with the module's entity factories in the initialization scope.
+    /// </param>
+    public GameInitializer(
+        IModulable<IEntityInitializer> modulable, 
+        IEntityIdProvider entityIds)
     {
         ArgumentNullException.ThrowIfNull(modulable);
         _modulable = modulable;
+
+        ArgumentNullException.ThrowIfNull(entityIds);
+        _entityIds = entityIds;
     }
 
     /// <inheritdoc/>
@@ -37,6 +47,7 @@ public sealed class GameInitializer : IGameInitializer
         var context = new InitialStateContext()
         {
             GameId = description.GameId,
+            LastEntityId = _entityIds.LastEntityId,
         };
 
         var entityInitializers = await _modulable.ResolveCollectionAsync(
@@ -47,6 +58,8 @@ public sealed class GameInitializer : IGameInitializer
         {
             context.Entities.Add(
                 await initializer.InitializeAsync(description, context, token));
+
+            context.LastEntityId = _entityIds.LastEntityId;
         }
 
         return context;
@@ -64,7 +77,9 @@ public sealed class GameInitializer : IGameInitializer
         return new InitialStateContext()
         {
             GameId = snapshot.GameId,
-            Entities = new EntitiesCollection(snapshot.Entities)
+            LastEntityId = snapshot.LastEntityId,
+            Entities = new EntitiesCollection(
+                snapshot.Entities.Select(entity => entity.Copy()))
         };
     }
 
@@ -72,8 +87,7 @@ public sealed class GameInitializer : IGameInitializer
     {
         public required GameId GameId { get; init; }
 
-        public EntityId LastEntityId => Entities.MaxBy(x => x.Id)?.Id
-            ?? EntityId.Default;
+        public EntityId LastEntityId { get; set; }
 
         public IEntitiesCollection Entities { get; init; } = new EntitiesCollection();
     }

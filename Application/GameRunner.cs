@@ -1,5 +1,4 @@
 ﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application;
 
@@ -51,7 +50,15 @@ public sealed class GameRunner : IGameRunner
         try
         {
             await _sessionsCache.AddAsync(session, token);
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
 
+        try
+        {
             await session.StartAsync(token);
 
             return session;
