@@ -1,4 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Engine.Commands;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Root.State;
@@ -20,10 +21,18 @@ public abstract class GameBase : IGame
     public GameId Id { get; }
 
     /// <inheritdoc/>
+    public GameTypeId GameTypeId { get; }
+
+    /// <inheritdoc/>
     public GameVersion Version { get; protected set; } = GameVersion.Default;
 
     /// <inheritdoc/>
     public IReadOnlyGameState State => _state;
+
+    /// <summary>
+    /// Gets the allocator for entities in this game.
+    /// </summary>
+    protected IEntityIdProvider EntityIds { get; }
 
     /// <summary>
     /// Initializes a new <see cref="GameBase"/> instance.
@@ -31,8 +40,14 @@ public abstract class GameBase : IGame
     /// <param name="id">
     /// The game identifier.
     /// </param>
+    /// <param name="gameTypeId">
+    /// The identifier of the registered game type.
+    /// </param>
     /// <param name="state">
     /// The mutable game state.
+    /// </param>
+    /// <param name="entityIds">
+    /// The allocator for entities in this game.
     /// </param>
     /// <param name="eventApplier">
     /// The service used to apply recorded events.
@@ -42,14 +57,20 @@ public abstract class GameBase : IGame
     /// </param>
     protected GameBase(
         GameId id,
+        GameTypeId gameTypeId,
         IGameState state,
+        IEntityIdProvider entityIds,
         IGameEventApplier eventApplier,
         ICommandValidator commandValidator)
     {
         Id = id;
+        GameTypeId = gameTypeId;
 
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
+
+        ArgumentNullException.ThrowIfNull(entityIds);
+        EntityIds = entityIds;
 
         ArgumentNullException.ThrowIfNull(commandValidator);
         _commandValidator = commandValidator;
@@ -57,6 +78,17 @@ public abstract class GameBase : IGame
         ArgumentNullException.ThrowIfNull(eventApplier);
         _eventApplier = eventApplier;
     }
+
+    /// <inheritdoc/>
+    public IGameSnapshot GetSnapshot() => 
+        new GameSnapshot(
+            Id,
+            GameTypeId,
+            State.Status,
+            Version,
+            EntityIds.LastEntityId,
+            State.TurnAutomat.Capture(),
+            State.Entities);
 
     /// <inheritdoc/>
     public IEngineResult Start()
@@ -149,6 +181,37 @@ public abstract class GameBase : IGame
     /// The execution, preparation, or rejection result and its game version.
     /// </returns>
     protected abstract IEngineResult ExecuteCore(ICommand command);
+
+    /// <summary>
+    /// Initializes game state and the entity allocator from a snapshot.
+    /// </summary>
+    protected void LoadSnapshot(IGameSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        if (snapshot.GameId != Id
+            || snapshot.TypeId != GameTypeId
+            || _state.Status != GameStatus.Created 
+            || !_state.Entities.IsEmpty)
+        {
+            throw new InvalidOperationException(
+                $"Snapshot cannot initialize game {Id.Value} of type {GameTypeId.Value}.");
+        }
+
+        var turns = snapshot.Turns;
+        if (turns is null || turns.Cycle.IsDefault || turns.Queue.IsDefault)
+        {
+            throw new InvalidOperationException(
+                $"Snapshot for game {Id.Value} has no turn order.");
+        }
+
+        _state.ChangeStatus(snapshot.GameStatus);
+        _state.TurnAutomat.Restore(turns);
+        _state.Entities.Add(snapshot.Entities.Select(entity => entity.Copy()));
+        EntityIds.SetInitialId(snapshot.LastEntityId);
+
+        Version = snapshot.Version;
+    }
 
     private void ThrowIfNotRunning()
     {

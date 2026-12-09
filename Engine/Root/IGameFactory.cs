@@ -13,10 +13,13 @@ public interface IGameFactory
     /// <param name="gameId">
     /// The identifier of the game.
     /// </param>
+    /// <param name="gameTypeId">
+    /// The identifier of the registered game type.
+    /// </param>
     /// <returns>
     /// The created game instance.
     /// </returns>
-    public IGame CreateMaster(GameId gameId);
+    public IGame CreateMaster(GameId gameId, GameTypeId gameTypeId);
 
     /// <summary>
     /// Creates a replica for a stored game snapshot.

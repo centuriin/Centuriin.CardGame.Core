@@ -59,6 +59,18 @@ public abstract class EntityBase
         return copy;
     }
 
+    /// <summary>
+    /// Compares the concrete entity type, identifier and components.
+    /// </summary>
+    public bool HasSameComponents(EntityBase other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        return Id == other.Id
+            && GetType() == other.GetType()
+            && _components.ToHashSet().SetEquals(other._components);
+    }
+
     /// <inheritdoc cref="ComponentsCollection.Get{T}"/>
     public T Get<T>() where T : ComponentBase => _components.Get<T>();
 

@@ -6,6 +6,11 @@
 public interface IEntityIdProvider
 {
     /// <summary>
+    /// Gets the last allocated entity identifier.
+    /// </summary>
+    public EntityId LastEntityId { get; }
+
+    /// <summary>
     /// Allocates and returns the next entity identifier.
     /// </summary>
     /// <returns>

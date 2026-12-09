@@ -8,6 +8,9 @@ public sealed class EntityIdProvider : IEntityIdProvider
     private EntityId _currentId = EntityId.Default;
 
     /// <inheritdoc/>
+    public EntityId LastEntityId => _currentId;
+
+    /// <inheritdoc/>
     public EntityId GetNextId() => ++_currentId;
 
     /// <inheritdoc/>

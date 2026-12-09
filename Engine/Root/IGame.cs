@@ -18,6 +18,11 @@ public interface IGame
     public GameId Id { get; }
 
     /// <summary>
+    /// Gets the identifier of the registered game type.
+    /// </summary>
+    public GameTypeId GameTypeId { get; }
+
+    /// <summary>
     /// Gets the version of the latest event batch processed by this game.
     /// </summary>
     public GameVersion Version { get; }
@@ -26,6 +31,11 @@ public interface IGame
     /// Gets the current game state without exposing editing operations.
     /// </summary>
     public IReadOnlyGameState State { get; }
+
+    /// <summary>
+    /// Captures the current version, turn order, allocator position, and independent copies of the game entities.
+    /// </summary>
+    public IGameSnapshot GetSnapshot();
 
     /// <summary>
     /// Applies the next recorded event batch without producing successor events.
