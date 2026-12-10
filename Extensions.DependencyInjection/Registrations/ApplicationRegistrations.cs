@@ -2,6 +2,8 @@
 
 using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Application.Events;
+using Centuriin.CardGame.Core.Application.Modulation;
+using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
@@ -23,6 +25,7 @@ public static partial class ApplicationRegistrations
         var options = builder.Build();
 
         services
+            .AddModules(options.Modules)
             .AddSingleton(
                 typeof(IGameContextAccessor<>),
                 typeof(ScopedGameContextAccessor<>))
@@ -37,7 +40,7 @@ public static partial class ApplicationRegistrations
 
         return options.IsMaster switch 
         { 
-            true => services.ConfigureAsMaster(options.Modules),
+            true => services.ConfigureAsMaster(),
             false => services.ConfigureAsReplica()
         };
     }
@@ -74,5 +77,21 @@ public static partial class ApplicationRegistrations
             ApplicationDispatcher<TEvent>>();
 
         return services;
+    }
+
+    private static IServiceCollection AddModules(
+        this IServiceCollection services,
+        IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)
+    {
+        foreach (var (_, module) in modules)
+        {
+            module.Configure(new ConfigurableModuleDependencies(services));
+            module.Configure(new ConfigurableEntityInitializers(services, module.Key));
+        }
+
+        return services
+            .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
+            .AddSingleton<IGameModulesCache>(sp => 
+                new InMemoryGameModulesCache(modules));
     }
 }
