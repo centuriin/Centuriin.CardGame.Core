@@ -40,6 +40,9 @@ public sealed class InMemoryGameSessionsCache : IGameSessionsCache
 
         _ = _sessions.Remove(gameId, out var session);
 
-        session?.Dispose();
+        if (session is not null)
+        {
+            await session.DisposeAsync();
+        }
     }
 }

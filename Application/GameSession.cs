@@ -4,6 +4,7 @@ using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Commands;
 using Centuriin.CardGame.Core.Engine.Context;
+using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Root;
 using Centuriin.CardGame.Core.Engine.Root.State;
 
@@ -42,7 +43,7 @@ public sealed class GameSession : IGameSession
     /// The game instance associated with the operation.
     /// </param>
     /// <param name="restorationContextAccessor">
-    /// The accessor used to load recorded restoration events.
+    /// The accessor used to load the restoration context for the game.
     /// </param>
     /// <param name="dispatcher">
     /// The dispatcher used to publish application notifications.
@@ -141,9 +142,26 @@ public sealed class GameSession : IGameSession
 
         token.ThrowIfCancellationRequested();
 
-        var context = await _restorationContextAccessor.GetContextAsync(_game.Id, token);
+        var context = await _restorationContextAccessor.GetContextAsync(GameId, token);
 
-        _game.Apply(context.RestorationBatch);
+        var version = Version;
+
+        var history = await context.ReadAfterAsync(version, token);
+
+        if (history.Count == 0)
+        {
+            return;
+        }
+
+        if (version == GameVersion.Default && history[0].Events.FirstOrDefault() is not GameStartedEvent)
+        {
+            throw new InvalidOperationException($"Game {GameId.Value} history must begin with a start event.");
+        }
+
+        foreach (var batch in history)
+        {
+            _game.Apply(batch);
+        }
 
         await _dispatcher.PublishAsync(
             new GameRestoredEvent(_game.Id, _game.Version),
@@ -161,5 +179,20 @@ public sealed class GameSession : IGameSession
         _sessionActivity?.Dispose();
 
         _isDisposed = true;
+    }
+
+    /// <inheritdoc/>
+    public ValueTask DisposeAsync()
+    {
+        if (_isDisposed)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        _sessionActivity?.Dispose();
+
+        _isDisposed = true;
+
+        return ValueTask.CompletedTask;
     }
 }

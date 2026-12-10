@@ -12,7 +12,7 @@ namespace Centuriin.CardGame.Core.Application;
 /// Dispose the session when it is no longer needed.
 /// Removing a session through <see cref="IGameSessionsCache.RemoveByGameIdAsync"/> also disposes it.
 /// </remarks>
-public interface IGameSession : IDisposable
+public interface IGameSession : IDisposable, IAsyncDisposable
 {
     /// <summary>
     /// Gets the identifier of the associated game.
@@ -60,7 +60,7 @@ public interface IGameSession : IDisposable
     public Task ExecuteAsync(ICommand command, CancellationToken token);
 
     /// <summary>
-    /// Loads and applies a restoration batch and publishes the restored game version.
+    /// Loads and applies recorded event batches after the current version and publishes the restored game version.
     /// </summary>
     /// <param name="token">
     /// The cancellation token for the operation.
@@ -68,8 +68,13 @@ public interface IGameSession : IDisposable
     /// <returns>
     /// A task that completes when the operation finishes.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The recorded history is invalid, such as when it belongs to another game, skips or repeats a version,
+    /// or does not begin with a start event when restoring from session version 0.
+    /// </exception>
     /// <remarks>
-    /// The host must register a restoration context accessor and supply the next event batch.
+    /// If no recorded batches follow the current version, this operation does nothing.
+    /// After all batches are applied successfully, one restored event is published with the resulting game version.
     /// </remarks>
     public Task RestoreAsync(CancellationToken token);
 }

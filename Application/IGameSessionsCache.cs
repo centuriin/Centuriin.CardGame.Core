@@ -36,7 +36,7 @@ public interface IGameSessionsCache
     public ValueTask AddAsync(IGameSession session, CancellationToken token);
 
     /// <summary>
-    /// Removes and disposes the cached session, when present.
+    /// Removes the cached session and waits for its disposal when present.
     /// </summary>
     /// <param name="gameId">
     /// The identifier of the game.

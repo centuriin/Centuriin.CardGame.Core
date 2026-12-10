@@ -3,7 +3,8 @@
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Creates, caches, and starts game sessions.
+/// Creates, restores, and caches game sessions, then starts them only when their status is
+/// <see cref="GameStatus.Created"/>.
 /// </summary>
 public sealed class GameRunner : IGameRunner
 {
@@ -49,23 +50,28 @@ public sealed class GameRunner : IGameRunner
 
         try
         {
+            await session.RestoreAsync(token);
             await _sessionsCache.AddAsync(session, token);
         }
         catch
         {
-            session.Dispose();
+            await session.DisposeAsync();
+
             throw;
         }
 
         try
         {
-            await session.StartAsync(token);
+            if (session.State.Status is GameStatus.Created)
+            {
+                await session.StartAsync(token);
+            }
 
             return session;
         }
         catch
         {
-            await _sessionsCache.RemoveByGameIdAsync(session.GameId, token);
+            await _sessionsCache.RemoveByGameIdAsync(session.GameId, CancellationToken.None);
 
             throw;
         }

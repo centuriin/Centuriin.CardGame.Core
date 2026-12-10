@@ -3,12 +3,14 @@
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Creates and starts a session for a game description.
+/// Creates, restores, and caches a session for a game description,
+/// then starts it only when its status is Created.
 /// </summary>
 public interface IGameRunner
 {
     /// <summary>
-    /// Creates, caches, and starts a session for the supplied game description.
+    /// Creates, restores, and caches a session for the supplied game
+    /// description, then starts it only when its status is Created.
     /// </summary>
     /// <param name="description">
     /// The game description used to create the session.
