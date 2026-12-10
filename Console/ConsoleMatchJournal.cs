@@ -11,9 +11,6 @@ internal sealed class ConsoleMatchJournal :
     IApplicationHandler<NewGameEventsBatchCreatedEvent>
 {
     private readonly IGameEventsRepository _eventsRepository;
-    private readonly List<IGameEventsBatch> _batches = [];
-
-    public IReadOnlyList<IGameEventsBatch> Batches => _batches;
 
     public ConsoleMatchJournal(IGameEventsRepository eventsRepository)
     {
@@ -27,7 +24,7 @@ internal sealed class ConsoleMatchJournal :
 
         token.ThrowIfCancellationRequested();
 
-        return AppendAsync(@event.InitialEventsBatch, token);
+        return AppendAsync(@event.GameId, @event.InitialEventsBatch, token);
     }
 
     public Task HandleAsync(NewGameEventsBatchCreatedEvent @event, CancellationToken token)
@@ -36,20 +33,12 @@ internal sealed class ConsoleMatchJournal :
 
         token.ThrowIfCancellationRequested();
 
-        return AppendAsync(@event.Batch, token);
+        return AppendAsync(@event.GameId, @event.Batch, token);
     }
 
-    private async Task AppendAsync(IGameEventsBatch batch, CancellationToken token)
+    private async Task AppendAsync(GameId gameId, IGameEventsBatch batch, CancellationToken token)
     {
-        var expectedVersion = _batches.Count + 1;
-        if (batch.GameVersion.Value != expectedVersion)
-        {
-            throw new InvalidOperationException(
-                $"Expected recorded batch version {expectedVersion}, but received {batch.GameVersion.Value}.");
-        }
-
-        await _eventsRepository.AddAsync(batch, token);
-        _batches.Add(batch);
+        await _eventsRepository.AddAsync(gameId, batch, token);
         System.Console.WriteLine($"Saved event batch version {batch.GameVersion.Value}.");
     }
 }

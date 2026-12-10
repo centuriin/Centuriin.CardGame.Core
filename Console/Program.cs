@@ -2,9 +2,9 @@
 using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Console;
 using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
+using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
@@ -43,13 +43,10 @@ builder.Services
     .AddHostedService<StartupHostedService>()
 
     .AddSingleton<ConsoleMatchJournal>()
-    .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp => 
+    .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp =>
         sp.GetRequiredService<ConsoleMatchJournal>())
-    .AddSingleton<IApplicationHandler<NewGameEventsBatchCreatedEvent>>(sp => 
-        sp.GetRequiredService<ConsoleMatchJournal>())
-
-    .AddSingleton<ConsoleRestorationContextAccessor>()
-    .AddSingleton<IGameContextAccessor<IRestorationContext>>(sp => sp.GetRequiredService<ConsoleRestorationContextAccessor>());
+    .AddSingleton<IApplicationHandler<NewGameEventsBatchCreatedEvent>>(sp =>
+        sp.GetRequiredService<ConsoleMatchJournal>());
 
 using var host = builder.Build();
 
@@ -62,10 +59,7 @@ try
     var descriptionsCreator = scope.ServiceProvider.GetRequiredService<IGameDescriptionsCreator>();
     var gameRunner = scope.ServiceProvider.GetRequiredService<IGameRunner>();
     var sessions = scope.ServiceProvider.GetRequiredService<IGameSessionsCache>();
-    var sessionFactory = scope.ServiceProvider.GetRequiredService<IGameSessionFactory>();
-    var journal = scope.ServiceProvider.GetRequiredService<ConsoleMatchJournal>();
-    var restoration = scope.ServiceProvider.GetRequiredService<ConsoleRestorationContextAccessor>();
-    var descriptions = scope.ServiceProvider.GetRequiredService<IGameDescriptionRepository>();
+    var eventsRepository = scope.ServiceProvider.GetRequiredService<IGameEventsRepository>();
 
     var description = await descriptionsCreator.CreateAsync(
         new(1),
@@ -74,7 +68,7 @@ try
         CancellationToken.None);
 
     var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
-    
+
     MatchState originalState;
     var acceptedCommands = 0;
 
@@ -95,54 +89,45 @@ try
 
     Console.WriteLine($"Accepted commands before restoration: {acceptedCommands}.");
 
-    using var restored = await sessionFactory.CreateAsync(description, CancellationToken.None);
+    var restored = await gameRunner.RunGameAsync(description, CancellationToken.None);
 
-    foreach (var batch in journal.Batches)
+    try
     {
-        restoration.SetBatch(restored.GameId, batch);
-
-        await restored.RestoreAsync(CancellationToken.None);
-        Console.WriteLine($"Restored event batch version {restored.Version.Value}.");
-    }
-
-    if (!originalState.HasSameValues(new MatchState(restored)))
-    {
-        throw new InvalidOperationException("Restored match state differs from the original state.");
-    }
-
-    Console.WriteLine($"Restored match state matches the original at version {restored.Version.Value} ({restored.State.Status}).");
-
-    if (!Console.IsInputRedirected && restored.State.Status is GameStatus.Running)
-    {
-        Console.WriteLine("Press any key to play a card, or Esc to exit.");
-
-        while (restored.State.Status is GameStatus.Running && Console.ReadKey(intercept: true).Key != ConsoleKey.Escape)
+        if (!originalState.HasSameValues(new MatchState(restored)))
         {
-            await PlayCardAsync(restored);
+            throw new InvalidOperationException("Restored match state differs from the original state.");
+        }
+
+        var history = await eventsRepository.ReadAfterAsync(
+            restored.GameId,
+            GameVersion.Default,
+            CancellationToken.None);
+
+        if (history.Count != acceptedCommands + 1)
+        {
+            throw new InvalidOperationException("Unexpected number of recorded batches after restoration.");
+        }
+
+        Console.WriteLine($"Restored match state matches the original at version {restored.Version.Value} ({restored.State.Status}).");
+
+        if (!Console.IsInputRedirected && restored.State.Status is GameStatus.Running)
+        {
+            Console.WriteLine("Press any key to play a card, or Esc to exit.");
+
+            while (restored.State.Status is GameStatus.Running && Console.ReadKey(intercept: true).Key != ConsoleKey.Escape)
+            {
+                await PlayCardAsync(restored);
+            }
+        }
+
+        if (restored.State.Status is GameStatus.Finished)
+        {
+            await PrintOutcomeAsync(restored, eventsRepository);
         }
     }
-
-    if (restored.State.Status is GameStatus.Finished)
+    finally
     {
-        var outcome = journal.Batches[^1].Events.LastOrDefault(
-            gameEvent => gameEvent is Drunkard.Events.GameWonEvent or Drunkard.Events.GameDrawnEvent);
-
-        switch (outcome)
-        {
-            case Drunkard.Events.GameWonEvent won:
-                var winner = restored.State.Entities.Get<Player>(won.WinnerId);
-                var winnerId = winner.Get<PlayerIdentifierComponent>().PlayerId;
-
-                Console.WriteLine($"Match winner {winnerId.Value} (entity {won.WinnerId.Value}).");
-                break;
-
-            case Drunkard.Events.GameDrawnEvent:
-                Console.WriteLine("Match ended in a draw.");
-                break;
-
-            default:
-                throw new InvalidOperationException("The finished match has no recorded outcome.");
-        }
+        await sessions.RemoveByGameIdAsync(restored.GameId, CancellationToken.None);
     }
 }
 finally
@@ -166,5 +151,34 @@ static async Task PlayCardAsync(IGameSession session)
     if (session.Version == previousVersion)
     {
         throw new InvalidOperationException($"PlayCard was declined for active player {playerId.Value}.");
+    }
+}
+
+static async Task PrintOutcomeAsync(IGameSession session, IGameEventsRepository eventsRepository)
+{
+    var history = await eventsRepository.ReadAfterAsync(
+        session.GameId,
+        new(session.Version.Value - 1),
+        CancellationToken.None);
+
+    var finalBatch = history.Single();
+    var outcome = finalBatch.Batch.Events.LastOrDefault(
+        gameEvent => gameEvent is Drunkard.Events.GameWonEvent or Drunkard.Events.GameDrawnEvent);
+
+    switch (outcome)
+    {
+        case Drunkard.Events.GameWonEvent won:
+            var winner = session.State.Entities.Get<Player>(won.WinnerId);
+            var winnerId = winner.Get<PlayerIdentifierComponent>().PlayerId;
+
+            Console.WriteLine($"Match winner {winnerId.Value} (entity {won.WinnerId.Value}).");
+            break;
+
+        case Drunkard.Events.GameDrawnEvent:
+            Console.WriteLine("Match ended in a draw.");
+            break;
+
+        default:
+            throw new InvalidOperationException("The finished match has no recorded outcome.");
     }
 }
