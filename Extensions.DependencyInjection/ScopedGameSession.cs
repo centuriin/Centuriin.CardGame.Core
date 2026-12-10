@@ -15,7 +15,7 @@ internal sealed class ScopedGameSession : IGameSession
 {
     private bool _isDisposed;
 
-    private readonly IServiceScope _scope;
+    private readonly AsyncServiceScope _scope;
     private readonly IGameSession _session;
 
     /// <inheritdoc/>
@@ -39,9 +39,8 @@ internal sealed class ScopedGameSession : IGameSession
     /// <param name="session">
     /// The game session associated with the operation.
     /// </param>
-    public ScopedGameSession(IServiceScope scope, IGameSession session)
+    public ScopedGameSession(AsyncServiceScope scope, IGameSession session)
     {
-        ArgumentNullException.ThrowIfNull(scope);
         _scope = scope;
 
         ArgumentNullException.ThrowIfNull(session);
@@ -90,6 +89,20 @@ internal sealed class ScopedGameSession : IGameSession
 
         _session.Dispose();
         _scope.Dispose();
+
+        _isDisposed = true;
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        await _session.DisposeAsync();
+        await _scope.DisposeAsync();
 
         _isDisposed = true;
     }

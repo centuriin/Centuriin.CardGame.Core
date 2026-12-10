@@ -44,5 +44,9 @@ public static partial class ApplicationRegistrations
 
             .AddKeyedScoped<
                 IGameContextAccessor<IGameProfileContext>,
-                MasterGameProfileContextAccessor>("scoped");
+                MasterGameProfileContextAccessor>("scoped")
+
+            .AddKeyedScoped<
+                IGameContextAccessor<IRestorationContext>,
+                MasterRestorationContextAccessor>("scoped");
 }

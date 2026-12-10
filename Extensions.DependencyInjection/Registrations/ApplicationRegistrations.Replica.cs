@@ -1,5 +1,7 @@
-﻿using Centuriin.CardGame.Core.Application.Context.Replica;
+﻿using Centuriin.CardGame.Core.Application;
+using Centuriin.CardGame.Core.Application.Context.Replica;
 using Centuriin.CardGame.Core.Engine.Context;
+using Centuriin.CardGame.Core.Engine.Root;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +16,10 @@ public static partial class ApplicationRegistrations
         ArgumentNullException.ThrowIfNull(services);
 
         return services
+            .AddKeyedScoped<
+                IGameSessionFactory,
+                GameSessionFactory<ReplicaGame>>("scoped")
+
             .AddKeyedScoped(
                 typeof(IGameContextAccessor<>),
                 "scoped",

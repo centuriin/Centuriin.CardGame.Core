@@ -7,8 +7,5 @@ namespace Centuriin.CardGame.Core.Engine.Context;
 /// </summary>
 public interface IRestorationContext : IGameContext
 {
-    /// <summary>
-    /// Gets the recorded event batch to apply during restoration.
-    /// </summary>
-    public IGameEventsBatch RestorationBatch { get; }
+    public IReadOnlyList<IGameEventsBatch> Batches { get; }
 }

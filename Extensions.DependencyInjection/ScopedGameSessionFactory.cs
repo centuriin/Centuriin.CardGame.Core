@@ -32,7 +32,7 @@ internal sealed class ScopedGameSessionFactory : IGameSessionFactory
     {
         ArgumentNullException.ThrowIfNull(description);
 
-        var scope = _serviceScopeFactory.CreateScope();
+        var scope = _serviceScopeFactory.CreateAsyncScope();
 
         try
         {
@@ -49,7 +49,7 @@ internal sealed class ScopedGameSessionFactory : IGameSessionFactory
         }
         catch
         {
-            scope.Dispose();
+            await scope.DisposeAsync();
             throw;
         }
     }
