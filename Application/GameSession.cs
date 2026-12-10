@@ -145,18 +145,21 @@ public sealed class GameSession : IGameSession
         var context = await _restorationContextAccessor.GetContextAsync(GameId, token);
 
         var version = Version;
+        var batches = context.Batches
+            .SkipWhile(batch => batch.GameVersion <= version)
+            .ToList();
 
-        if (context.Batches.Count == 0)
+        if (batches.Count == 0)
         {
             return;
         }
 
-        if (version == GameVersion.Default && context.Batches[0].FirstOrDefault() is not GameStartedEvent)
+        if (version == GameVersion.Default && batches[0].FirstOrDefault() is not GameStartedEvent)
         {
             throw new InvalidOperationException($"Game {GameId.Value} history must begin with a start event.");
         }
 
-        foreach (var batch in context.Batches)
+        foreach (var batch in batches)
         {
             _game.Apply(batch);
         }

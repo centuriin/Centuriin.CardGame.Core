@@ -1,6 +1,7 @@
 using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
+using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application.Context.Master;
@@ -29,19 +30,10 @@ public sealed class MasterRestorationContextAccessor :
     {
         token.ThrowIfCancellationRequested();
 
-        if (await _sessionsCache.FindAsync(gameId, token) is not { } session)
-        {
-            return new Context
-            {
-                GameId = gameId,
-                Batches = []
-            };
-        }
+        var session = await _sessionsCache.FindAsync(gameId, token);
+        var version = session?.Version ?? GameVersion.Default;
 
-        var batches = await _eventsRepository.ReadAfterAsync(
-            gameId,
-            session.Version,
-            token);
+        var batches = await _eventsRepository.ReadAfterAsync(gameId, version, token);
 
         return new Context
         {

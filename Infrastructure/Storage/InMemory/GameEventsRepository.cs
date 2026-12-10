@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 internal sealed class GameEventsRepository : IGameEventsRepository
 {
-    private readonly ConcurrentDictionary<GameId, Queue<IGameEventsBatch>> _batches = [];
+    private readonly ConcurrentDictionary<GameId, ConcurrentQueue<IGameEventsBatch>> _batches = [];
 
     /// <inheritdoc/>
     public Task AddAsync(
@@ -21,15 +21,7 @@ internal sealed class GameEventsRepository : IGameEventsRepository
 
         token.ThrowIfCancellationRequested();
 
-        if (_batches.TryGetValue(gameId, out var queue))
-        {
-            queue.Enqueue(eventsBatch);
-        }
-        else
-        {
-            queue = new Queue<IGameEventsBatch>();
-        }
-
+        var queue = _batches.GetOrAdd(gameId, static _ => new ConcurrentQueue<IGameEventsBatch>());
         queue.Enqueue(eventsBatch);
 
         return Task.CompletedTask;
