@@ -30,9 +30,9 @@ public abstract class GameBase : IGame
     public IReadOnlyGameState State => _state;
 
     /// <summary>
-    /// Gets the allocator for entities in this game.
+    /// Entity id provider.
     /// </summary>
-    protected IEntityIdProvider EntityIds { get; }
+    protected IEntityIdProvider EntityIdProvider { get; }
 
     /// <summary>
     /// Initializes a new <see cref="GameBase"/> instance.
@@ -70,7 +70,7 @@ public abstract class GameBase : IGame
         _state = state;
 
         ArgumentNullException.ThrowIfNull(entityIds);
-        EntityIds = entityIds;
+        EntityIdProvider = entityIds;
 
         ArgumentNullException.ThrowIfNull(commandValidator);
         _commandValidator = commandValidator;
@@ -86,7 +86,7 @@ public abstract class GameBase : IGame
             GameTypeId,
             State.Status,
             Version,
-            EntityIds.LastEntityId,
+            EntityIdProvider.LastEntityId,
             State.TurnAutomat.Capture(),
             State.Entities);
 
@@ -141,6 +141,37 @@ public abstract class GameBase : IGame
         Version = batch.GameVersion;
     }
 
+    /// <summary>
+    /// Initializes game state and the entity allocator from a snapshot.
+    /// </summary>
+    public void LoadSnapshot(IGameSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        if (snapshot.GameId != Id
+            || snapshot.TypeId != GameTypeId
+            || _state.Status != GameStatus.Created
+            || !_state.Entities.IsEmpty)
+        {
+            throw new InvalidOperationException(
+                $"Snapshot cannot initialize game {Id.Value} of type {GameTypeId.Value}.");
+        }
+
+        var turns = snapshot.Turns;
+        if (turns is null || turns.Cycle.IsDefault || turns.Queue.IsDefault)
+        {
+            throw new InvalidOperationException(
+                $"Snapshot for game {Id.Value} has no turn order.");
+        }
+
+        _state.ChangeStatus(snapshot.GameStatus);
+        _state.TurnAutomat.Restore(turns);
+        _state.Entities.Add(snapshot.Entities.Select(entity => entity.Copy()));
+        EntityIdProvider.SetInitialId(snapshot.LastEntityId);
+
+        Version = snapshot.Version;
+    }
+
     /// <inheritdoc/>
     public IEngineResult Execute(ICommand command)
     {
@@ -181,37 +212,6 @@ public abstract class GameBase : IGame
     /// The execution, preparation, or rejection result and its game version.
     /// </returns>
     protected abstract IEngineResult ExecuteCore(ICommand command);
-
-    /// <summary>
-    /// Initializes game state and the entity allocator from a snapshot.
-    /// </summary>
-    protected void LoadSnapshot(IGameSnapshot snapshot)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-
-        if (snapshot.GameId != Id
-            || snapshot.TypeId != GameTypeId
-            || _state.Status != GameStatus.Created 
-            || !_state.Entities.IsEmpty)
-        {
-            throw new InvalidOperationException(
-                $"Snapshot cannot initialize game {Id.Value} of type {GameTypeId.Value}.");
-        }
-
-        var turns = snapshot.Turns;
-        if (turns is null || turns.Cycle.IsDefault || turns.Queue.IsDefault)
-        {
-            throw new InvalidOperationException(
-                $"Snapshot for game {Id.Value} has no turn order.");
-        }
-
-        _state.ChangeStatus(snapshot.GameStatus);
-        _state.TurnAutomat.Restore(turns);
-        _state.Entities.Add(snapshot.Entities.Select(entity => entity.Copy()));
-        EntityIds.SetInitialId(snapshot.LastEntityId);
-
-        Version = snapshot.Version;
-    }
 
     private void ThrowIfNotRunning()
     {

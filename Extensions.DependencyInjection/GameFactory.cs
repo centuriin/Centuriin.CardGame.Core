@@ -26,10 +26,11 @@ internal sealed class GameFactory : IGameFactory
     }
 
     /// <inheritdoc/>
-    public IGame CreateMaster(GameId gameId) =>
+    public IGame CreateMaster(GameId gameId, GameTypeId typeId) =>
         ActivatorUtilities.CreateInstance<MasterGame>(
             _serviceProvider,
-            gameId);
+            gameId,
+            typeId);
 
     /// <inheritdoc/>
     public IGame CreateReplica(IGameSnapshot snapshot) =>

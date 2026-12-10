@@ -1,4 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Engine.Commands;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Root.State;
 
@@ -15,8 +16,14 @@ public sealed class ReplicaGame : GameBase
     /// <param name="id">
     /// The game identifier.
     /// </param>
+    /// <param name="typeId">
+    /// The game type id.
+    /// </param>
     /// <param name="state">
     /// The mutable game state.
+    /// </param>
+    /// <param name="entityIdProvider">
+    /// The entity id provider.
     /// </param>
     /// <param name="eventApplier">
     /// The service used to apply recorded events.
@@ -26,10 +33,12 @@ public sealed class ReplicaGame : GameBase
     /// </param>
     public ReplicaGame(
         GameId id,
+        GameTypeId typeId,
         IGameState state,
+        IEntityIdProvider entityIdProvider,
         IGameEventApplier eventApplier,
         ICommandValidator commandValidator)
-        : base(id, state, eventApplier, commandValidator)
+        : base(id, typeId, state, entityIdProvider, eventApplier, commandValidator)
     {
     }
 

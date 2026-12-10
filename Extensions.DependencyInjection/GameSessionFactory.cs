@@ -52,7 +52,7 @@ internal sealed class GameSessionFactory : IGameSessionFactory
             }
 
             var game = services.GetRequiredService<IGameFactory>()
-                .CreateMaster(gameId);
+                .CreateMaster(gameId, description.GameTypeId);
 
             var session = new ScopedGameSession(
                 scope,
