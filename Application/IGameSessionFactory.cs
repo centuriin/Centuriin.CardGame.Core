@@ -19,7 +19,7 @@ public interface IGameSessionFactory
     /// <returns>
     /// The created game session.
     /// </returns>
-    public ValueTask<IGameSession> CreateAsync(
+    public Task<IGameSession> CreateAsync(
         GameDescription description,
         CancellationToken token);
 }

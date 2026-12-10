@@ -8,14 +8,14 @@ namespace Centuriin.CardGame.Core.Application.Context;
 /// <summary>
 /// Loads the profile associated with a game.
 /// </summary>
-public sealed class GameProfileContextAccessor :
+public sealed class MasterGameProfileContextAccessor :
     IGameContextAccessor<IGameProfileContext>
 {
     private readonly IGameDescriptionRepository _descriptionRepository;
     private readonly IGameModulesCache _profilesRepository;
 
     /// <summary>
-    /// Initializes a new <see cref="GameProfileContextAccessor"/> instance.
+    /// Initializes a new <see cref="MasterGameProfileContextAccessor"/> instance.
     /// </summary>
     /// <param name="descriptionRepository">
     /// The repository used to find the game's type.
@@ -23,7 +23,7 @@ public sealed class GameProfileContextAccessor :
     /// <param name="profilesRepository">
     /// The cache used to resolve game profiles.
     /// </param>
-    public GameProfileContextAccessor(
+    public MasterGameProfileContextAccessor(
         IGameDescriptionRepository descriptionRepository,
         IGameModulesCache profilesRepository)
     {

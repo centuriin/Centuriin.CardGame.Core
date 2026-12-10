@@ -1,6 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Root;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,18 +25,10 @@ internal sealed class GameFactory : IGameFactory
     }
 
     /// <inheritdoc/>
-    public IGame CreateMaster(GameId gameId, GameTypeId typeId) =>
-        ActivatorUtilities.CreateInstance<MasterGame>(
+    public IGame Create<TGame>(GameId gameId, GameTypeId typeId)
+        where TGame : IGame
+        => ActivatorUtilities.CreateInstance<TGame>(
             _serviceProvider,
             gameId,
             typeId);
-
-    /// <inheritdoc/>
-    public IGame CreateReplica(IGameSnapshot snapshot) =>
-        ActivatorUtilities.CreateInstance<ReplicaGame>(
-            _serviceProvider,
-            snapshot.GameId,
-            snapshot.TypeId,
-            snapshot.GameStatus,
-            snapshot.Version);
 }

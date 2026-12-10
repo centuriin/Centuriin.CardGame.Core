@@ -16,7 +16,7 @@ internal sealed class ScopedGameSession : IGameSession
     private bool _isDisposed;
 
     private readonly IServiceScope _scope;
-    private readonly GameSession _session;
+    private readonly IGameSession _session;
 
     /// <inheritdoc/>
     public GameId GameId => _session.GameId;
@@ -39,7 +39,7 @@ internal sealed class ScopedGameSession : IGameSession
     /// <param name="session">
     /// The game session associated with the operation.
     /// </param>
-    public ScopedGameSession(IServiceScope scope, GameSession session)
+    public ScopedGameSession(IServiceScope scope, IGameSession session)
     {
         ArgumentNullException.ThrowIfNull(scope);
         _scope = scope;

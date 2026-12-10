@@ -20,7 +20,7 @@ public interface IGame
     /// <summary>
     /// Gets the identifier of the registered game type.
     /// </summary>
-    public GameTypeId GameTypeId { get; }
+    public GameTypeId TypeId { get; }
 
     /// <summary>
     /// Gets the version of the latest event batch processed by this game.
@@ -36,6 +36,17 @@ public interface IGame
     /// Captures the current version, turn order, allocator position, and independent copies of the game entities.
     /// </summary>
     public IGameSnapshot GetSnapshot();
+
+    /// <summary>
+    /// Loads state from game snapshot.
+    /// </summary>
+    /// <param name="snapshot">
+    /// Snapshot.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// When <paramref name="snapshot"/> is <see langword="null"/>.
+    /// </exception>
+    public void LoadSnapshot(IGameSnapshot snapshot);
 
     /// <summary>
     /// Applies the next recorded event batch without producing successor events.

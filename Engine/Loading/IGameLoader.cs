@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Engine.Loading;
+﻿using Centuriin.CardGame.Core.Engine.Root;
+
+namespace Centuriin.CardGame.Core.Engine.Loading;
 
 /// <summary>
 /// Loads one part of a game's configuration or initial state.
@@ -8,8 +10,8 @@ public interface IGameLoader
     /// <summary>
     /// Loads configuration or initial state for a game.
     /// </summary>
-    /// <param name="gameId">
-    /// The identifier of the game.
+    /// <param name="game">
+    /// The game.
     /// </param>
     /// <param name="token">
     /// The cancellation token for the operation.
@@ -17,5 +19,5 @@ public interface IGameLoader
     /// <returns>
     /// A task that completes when the operation finishes.
     /// </returns>
-    public Task LoadAsync(GameId gameId, CancellationToken token);
+    public Task LoadAsync(IGame game, CancellationToken token);
 }

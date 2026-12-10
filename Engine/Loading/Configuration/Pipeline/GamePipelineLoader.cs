@@ -1,6 +1,7 @@
 ﻿using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Events.Dispatching;
+using Centuriin.CardGame.Core.Engine.Root;
 
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 
@@ -50,11 +51,11 @@ public sealed class GamePipelineLoader : IGameLoader
     }
 
     /// <inheritdoc/>
-    public async Task LoadAsync(GameId gameId, CancellationToken token)
+    public async Task LoadAsync(IGame game, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var profile = (await _profileContextAccessor.GetContextAsync(gameId, token))
+        var profile = (await _profileContextAccessor.GetContextAsync(game.Id, token))
             .Profile;
 
         profile.Configure(_configurableGamePipeline);

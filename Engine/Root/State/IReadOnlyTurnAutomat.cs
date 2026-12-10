@@ -1,6 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Engine.ECS.Entities;
 
-namespace Centuriin.CardGame.Core.Engine;
+namespace Centuriin.CardGame.Core.Engine.Root.State;
 
 /// <summary>
 /// Exposes the active player and the remaining turn queue.

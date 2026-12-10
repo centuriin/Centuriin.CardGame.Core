@@ -21,7 +21,7 @@ public abstract class GameBase : IGame
     public GameId Id { get; }
 
     /// <inheritdoc/>
-    public GameTypeId GameTypeId { get; }
+    public GameTypeId TypeId { get; }
 
     /// <inheritdoc/>
     public GameVersion Version { get; protected set; } = GameVersion.Default;
@@ -64,7 +64,7 @@ public abstract class GameBase : IGame
         ICommandValidator commandValidator)
     {
         Id = id;
-        GameTypeId = gameTypeId;
+        TypeId = gameTypeId;
 
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
@@ -83,7 +83,7 @@ public abstract class GameBase : IGame
     public IGameSnapshot GetSnapshot() => 
         new GameSnapshot(
             Id,
-            GameTypeId,
+            TypeId,
             State.Status,
             Version,
             EntityIdProvider.LastEntityId,
@@ -141,20 +141,18 @@ public abstract class GameBase : IGame
         Version = batch.GameVersion;
     }
 
-    /// <summary>
-    /// Initializes game state and the entity allocator from a snapshot.
-    /// </summary>
+    /// <inheritdoc/>
     public void LoadSnapshot(IGameSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
         if (snapshot.GameId != Id
-            || snapshot.TypeId != GameTypeId
+            || snapshot.TypeId != TypeId
             || _state.Status != GameStatus.Created
             || !_state.Entities.IsEmpty)
         {
             throw new InvalidOperationException(
-                $"Snapshot cannot initialize game {Id.Value} of type {GameTypeId.Value}.");
+                $"Snapshot cannot initialize game {Id.Value} of type {TypeId.Value}.");
         }
 
         var turns = snapshot.Turns;

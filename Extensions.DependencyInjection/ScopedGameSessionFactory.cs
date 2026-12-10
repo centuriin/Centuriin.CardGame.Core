@@ -1,7 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Loading;
-using Centuriin.CardGame.Core.Engine.Root;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,17 +8,17 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 /// <summary>
 /// Loads and creates an authoritative game in a dedicated dependency injection scope.
 /// </summary>
-internal sealed class GameSessionFactory : IGameSessionFactory
+internal sealed class ScopedGameSessionFactory : IGameSessionFactory
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
     /// <summary>
-    /// Initializes a new <see cref="GameSessionFactory"/> instance.
+    /// Initializes a new <see cref="ScopedGameSessionFactory"/> instance.
     /// </summary>
     /// <param name="serviceScopeFactory">
     /// The factory used to create a dedicated scope for each session.
     /// </param>
-    public GameSessionFactory(
+    public ScopedGameSessionFactory(
         IServiceScopeFactory serviceScopeFactory)
     {
         ArgumentNullException.ThrowIfNull(serviceScopeFactory);
@@ -28,7 +26,7 @@ internal sealed class GameSessionFactory : IGameSessionFactory
     }
 
     /// <inheritdoc/>
-    public async ValueTask<IGameSession> CreateAsync(
+    public async Task<IGameSession> CreateAsync(
         GameDescription description,
         CancellationToken token)
     {
@@ -38,28 +36,14 @@ internal sealed class GameSessionFactory : IGameSessionFactory
 
         try
         {
-            var services = scope.ServiceProvider;
+            var provider = scope.ServiceProvider;
 
-            // todo rework
-
-            var gameId = description.GameId;
-
-            var gameLoaders = services.GetServices<IGameLoader>();
-
-            foreach (var loader in gameLoaders)
-            {
-                await loader.LoadAsync(gameId, token);
-            }
-
-            var game = services.GetRequiredService<IGameFactory>()
-                .CreateMaster(gameId, description.GameTypeId);
+            var factory =
+                provider.GetRequiredKeyedService<IGameSessionFactory>("scoped");
 
             var session = new ScopedGameSession(
                 scope,
-                ActivatorUtilities.CreateInstance<GameSession>(
-                    services,
-                    description.GameTypeId,
-                    game));
+                await factory.CreateAsync(description, token));
 
             return session;
         }

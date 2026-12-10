@@ -1,6 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Engine.ECS.Entities;
 
-namespace Centuriin.CardGame.Core.Engine;
+namespace Centuriin.CardGame.Core.Engine.Root.State;
 
 /// <summary>
 /// Controls the turn queue and its optional repeating player cycle.

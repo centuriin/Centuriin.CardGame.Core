@@ -65,24 +65,6 @@ public sealed class GameInitializer : IGameInitializer
         return context;
     }
 
-    /// <inheritdoc/>
-    public async Task<IInitialStateContext> InitializeAsync(
-        IGameSnapshot snapshot,
-        CancellationToken token)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-
-        token.ThrowIfCancellationRequested();
-
-        return new InitialStateContext()
-        {
-            GameId = snapshot.GameId,
-            LastEntityId = snapshot.LastEntityId,
-            Entities = new EntitiesCollection(
-                snapshot.Entities.Select(entity => entity.Copy()))
-        };
-    }
-
     private sealed class InitialStateContext : IInitialStateContext
     {
         public required GameId GameId { get; init; }

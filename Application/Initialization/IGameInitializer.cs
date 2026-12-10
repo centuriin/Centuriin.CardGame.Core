@@ -1,6 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
@@ -23,21 +22,5 @@ public interface IGameInitializer
     /// </returns>
     public Task<IInitialStateContext> InitializeAsync(
         GameDescription description,
-        CancellationToken token);
-
-    /// <summary>
-    /// Restores the initial entity context from a saved game snapshot.
-    /// </summary>
-    /// <param name="snapshot">
-    /// The snapshot containing the game identifier and entities.
-    /// </param>
-    /// <param name="token">
-    /// The cancellation token for the operation.
-    /// </param>
-    /// <returns>
-    /// The initial state restored from the snapshot.
-    /// </returns>
-    public Task<IInitialStateContext> InitializeAsync(
-        IGameSnapshot snapshot,
         CancellationToken token);
 }

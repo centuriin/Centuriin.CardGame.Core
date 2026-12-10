@@ -10,17 +10,16 @@ namespace Centuriin.CardGame.Core.Application.Context;
 /// <summary>
 /// Loads entity state from a snapshot or initializes and stores the initial entities.
 /// </summary>
-public sealed class InitialStateContextAccessor :
-    IGameContextAccessor<IInitialStateContext>,
-    IGameContextAccessor<IReadOnlyInitialStateContext>
+public sealed class MasterSnapshotContextAccessor :
+    IGameContextAccessor<IGameSnapshotContext>
 {
     private readonly IGameDescriptionRepository _descriptionRepository;
     private readonly IGameSnapshotsRepository _snapshotsRepository;
     private readonly IGameInitializer _gameInitializer;
-    private readonly ICoreLogger<InitialStateContextAccessor> _logger;
+    private readonly ICoreLogger<MasterSnapshotContextAccessor> _logger;
 
     /// <summary>
-    /// Initializes a new <see cref="InitialStateContextAccessor"/> instance.
+    /// Initializes a new <see cref="MasterSnapshotContextAccessor"/> instance.
     /// </summary>
     /// <param name="descriptionRepository">
     /// The repository used to retrieve game descriptions.
@@ -34,11 +33,11 @@ public sealed class InitialStateContextAccessor :
     /// <param name="logger">
     /// The logger used for diagnostics.
     /// </param>
-    public InitialStateContextAccessor(
+    public MasterSnapshotContextAccessor(
         IGameDescriptionRepository descriptionRepository,
         IGameSnapshotsRepository snapshotsRepository,
         IGameInitializer gameInitializer,
-        ICoreLogger<InitialStateContextAccessor> logger)
+        ICoreLogger<MasterSnapshotContextAccessor> logger)
     {
         ArgumentNullException.ThrowIfNull(descriptionRepository);
         _descriptionRepository = descriptionRepository;
@@ -54,7 +53,7 @@ public sealed class InitialStateContextAccessor :
     }
 
     /// <inheritdoc/>
-    public async Task<IInitialStateContext> GetContextAsync(
+    public async Task<IGameSnapshotContext> GetContextAsync(
         GameId gameId,
         CancellationToken token)
     {
@@ -66,7 +65,11 @@ public sealed class InitialStateContextAccessor :
         {
             _logger.LogDebug("State context loaded from game snapshot");
 
-            return await _gameInitializer.InitializeAsync(snapshot, token);
+            return new Context
+            {
+                GameId = gameId,
+                Snapshot = snapshot,
+            };
         }
 
         var description = await _descriptionRepository.FindAsync(gameId, token)
@@ -88,12 +91,17 @@ public sealed class InitialStateContextAccessor :
 
         _logger.LogDebug("State context initialized and stored");
 
-        return context;
+        return new Context
+        {
+            GameId = gameId,
+            Snapshot = initialSnapshot
+        };
     }
 
-    /// <inheritdoc/>
-    async Task<IReadOnlyInitialStateContext> IGameContextAccessor<IReadOnlyInitialStateContext>.GetContextAsync(
-        GameId gameId,
-        CancellationToken token)
-        => await GetContextAsync(gameId, token);
+    private sealed class Context : IGameSnapshotContext
+    {
+        public required GameId GameId { get; init; }
+
+        public required IGameSnapshot Snapshot { get; init; }
+    }
 }

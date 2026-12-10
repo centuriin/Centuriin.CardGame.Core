@@ -27,7 +27,7 @@ public sealed class GameSession : IGameSession
     public GameId GameId => _game.Id;
 
     /// <inheritdoc/>
-    public GameTypeId GameTypeId { get; }
+    public GameTypeId GameTypeId => _game.TypeId;
 
     /// <inheritdoc/>
     public IReadOnlyGameState State => _game.State;
@@ -38,9 +38,6 @@ public sealed class GameSession : IGameSession
     /// <summary>
     /// Initializes a new <see cref="GameSession"/> instance.
     /// </summary>
-    /// <param name="gameTypeId">
-    /// The identifier of the game type.
-    /// </param>
     /// <param name="game">
     /// The game instance associated with the operation.
     /// </param>
@@ -51,13 +48,10 @@ public sealed class GameSession : IGameSession
     /// The dispatcher used to publish application notifications.
     /// </param>
     public GameSession(
-        GameTypeId gameTypeId,
         IGame game,
         IGameContextAccessor<IRestorationContext> restorationContextAccessor,
         IApplicationDispatcher<IGameApplicationEvent> dispatcher)
     {
-        GameTypeId = gameTypeId;
-
         ArgumentNullException.ThrowIfNull(game);
         _game = game;
 

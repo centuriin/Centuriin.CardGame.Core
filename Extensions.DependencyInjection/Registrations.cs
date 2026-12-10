@@ -103,7 +103,9 @@ public static class Registrations
             .AddApplicationDispatcher<IGameApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies())
 
-            .AddSingleton<IGameSessionFactory, GameSessionFactory>()
+            .AddSingleton<IGameSessionFactory, ScopedGameSessionFactory>()
+            .AddKeyedScoped<IGameSessionFactory, GameSessionFactory<MasterGame>>("scoped")
+
             .AddSingleton<IGameSessionsCache, InMemoryGameSessionsCache>()
             .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>()
             .AddSingleton(modules)
@@ -130,23 +132,19 @@ public static class Registrations
                 typeof(IGameContextAccessor<>),
                 typeof(ScopedGameContextAccessor<>))
 
-            .AddScoped<InitialStateContextAccessor>()
-            .AddKeyedScoped<IGameContextAccessor<IInitialStateContext>>(
-                "scoped",
-                (sp, _) => sp.GetRequiredService<InitialStateContextAccessor>())
-            .AddKeyedScoped<IGameContextAccessor<IReadOnlyInitialStateContext>>(
-                "scoped",
-                (sp, _) => sp.GetRequiredService<InitialStateContextAccessor>())
+            .AddKeyedScoped<
+                IGameContextAccessor<IGameSnapshotContext>,
+                MasterSnapshotContextAccessor>("scoped")
 
             .AddKeyedScoped<
                 IGameContextAccessor<IGameProfileContext>,
-                GameProfileContextAccessor>("scoped");
+                MasterGameProfileContextAccessor>("scoped");
 
     private static IServiceCollection AddLoading(this IServiceCollection services) =>
         services
             .AddScoped<IGameLoader, GamePipelineLoader>()
             .AddScoped<IGameLoader, GameCommandValidatorLoader>()
-            .AddScoped<IGameLoader, EntitiesLoader>();
+            .AddScoped<IGameLoader, GameSnapshotLoader>();
 
     private static IServiceCollection AddGameLoop(this IServiceCollection services) =>
         services

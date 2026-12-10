@@ -1,6 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Engine.ECS.Entities;
 
-namespace Centuriin.CardGame.Core.Engine;
+namespace Centuriin.CardGame.Core.Engine.Root.State;
 
 /// <summary>
 /// Maintains the active player, queued turns, and an optional repeating player cycle.
