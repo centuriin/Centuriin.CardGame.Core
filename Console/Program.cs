@@ -162,7 +162,7 @@ static async Task PrintOutcomeAsync(IGameSession session, IGameEventsRepository 
         CancellationToken.None);
 
     var finalBatch = history.Single();
-    var outcome = finalBatch.Batch.Events.LastOrDefault(
+    var outcome = finalBatch.Events.LastOrDefault(
         gameEvent => gameEvent is Drunkard.Events.GameWonEvent or Drunkard.Events.GameDrawnEvent);
 
     switch (outcome)

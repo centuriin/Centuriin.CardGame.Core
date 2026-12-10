@@ -11,10 +11,15 @@ public sealed class MasterRestorationContextAccessor :
     private readonly IGameEventsRepository _eventsRepository;
     private readonly IGameSessionsCache _sessionsCache;
 
-    public MasterRestorationContextAccessor(IGameEventsRepository eventsRepository)
+    public MasterRestorationContextAccessor(
+        IGameEventsRepository eventsRepository,
+        IGameSessionsCache sessionsCache)
     {
         ArgumentNullException.ThrowIfNull(eventsRepository);
         _eventsRepository = eventsRepository;
+
+        ArgumentNullException.ThrowIfNull(sessionsCache);
+        _sessionsCache = sessionsCache;
     }
 
     /// <inheritdoc/>
@@ -26,8 +31,11 @@ public sealed class MasterRestorationContextAccessor :
 
         if (await _sessionsCache.FindAsync(gameId, token) is not { } session)
         {
-            throw new InvalidOperationException(
-                $"Active session with id {gameId.Value} is not exists.");
+            return new Context
+            {
+                GameId = gameId,
+                Batches = []
+            };
         }
 
         var batches = await _eventsRepository.ReadAfterAsync(
