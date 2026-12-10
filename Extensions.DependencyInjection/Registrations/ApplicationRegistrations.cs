@@ -1,0 +1,78 @@
+﻿using System.Reflection;
+
+using Centuriin.CardGame.Core.Application;
+using Centuriin.CardGame.Core.Application.Events;
+using Centuriin.CardGame.Core.Engine.Context;
+using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
+
+public static partial class ApplicationRegistrations
+{
+    public static IServiceCollection AddCardGameApplication(
+        this IServiceCollection services,
+        Action<RegistrationOptionsBuilder> setupBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var builder = new RegistrationOptionsBuilder();
+        setupBuilder.Invoke(builder);
+
+        var options = builder.Build();
+
+        services
+            .AddSingleton(
+                typeof(IGameContextAccessor<>),
+                typeof(ScopedGameContextAccessor<>))
+
+            .AddSingleton<IGameSessionFactory, ScopedGameSessionFactory>()
+            .AddSingleton<IGameSessionsCache, InMemoryGameSessionsCache>()
+
+            .AddScoped<IGameRunner, GameRunner>()
+
+            .AddApplicationDispatcher<IGameApplicationEvent>(
+                AppDomain.CurrentDomain.GetAssemblies());
+
+        return options.IsMaster switch 
+        { 
+            true => services.ConfigureAsMaster(options.Modules),
+            false => services.ConfigureAsReplica()
+        };
+    }
+
+    private static IServiceCollection AddApplicationDispatcher<TEvent>(
+        this IServiceCollection services,
+        params Assembly[] assemblies)
+    {
+        var modules = assemblies.Distinct().ToArray();
+
+        var contracts = modules
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type =>
+                type.IsClass
+                && !type.IsAbstract
+                && !type.ContainsGenericParameters
+                && typeof(TEvent)
+                    .IsAssignableFrom(type))
+            .Select(type =>
+                typeof(IApplicationHandler<>).MakeGenericType(type))
+            .ToArray();
+
+        services.Scan(scan => scan
+            .FromAssemblies(modules)
+            .AddClasses(classes => classes
+                .AssignableTo(typeof(IApplicationHandler<>))
+                .Where(type => !type.ContainsGenericParameters))
+            .As(handlerType => contracts.Where(
+                contract => contract.IsAssignableFrom(handlerType)))
+            .WithScopedLifetime());
+
+        services.AddSingleton<
+            IApplicationDispatcher<TEvent>,
+            ApplicationDispatcher<TEvent>>();
+
+        return services;
+    }
+}

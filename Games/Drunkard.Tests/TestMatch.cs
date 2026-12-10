@@ -17,7 +17,6 @@ using Centuriin.CardGame.Core.Engine.Loading;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 using Centuriin.CardGame.Core.Engine.Root;
 using Centuriin.CardGame.Core.Engine.Root.State;
-using Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

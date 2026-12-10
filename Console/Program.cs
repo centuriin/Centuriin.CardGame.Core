@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Extensions.DependencyInjection;
+using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
@@ -37,7 +37,7 @@ builder.Services
     .Services
     .AddSerilog(x => x.ReadFrom.Configuration(builder.Configuration))
 
-    .AddCardGameCore([new(drunkardGameTypeId, new Drunkard.GameModule())])
+    .AddCardGameCoreLegacy([new(drunkardGameTypeId, new Drunkard.GameModule())])
     .UseInMemoryStorage()
 
     .AddHostedService<StartupHostedService>()

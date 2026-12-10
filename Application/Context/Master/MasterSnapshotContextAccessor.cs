@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.Observability.Logging;
 using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application.Context;
+namespace Centuriin.CardGame.Core.Application.Context.Master;
 
 /// <summary>
 /// Loads entity state from a snapshot or initializes and stores the initial entities.
