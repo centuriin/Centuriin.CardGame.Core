@@ -13,7 +13,7 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 public static partial class ApplicationRegistrations
 {
-    public static IServiceCollection ConfigureAsMaster(
+    internal static IServiceCollection ConfigureAsMaster(
         this IServiceCollection services,
         IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)
     {
