@@ -13,7 +13,7 @@ internal sealed class MatchState
     private readonly bool _isCycled;
     private readonly EntityId? _activePlayer;
     private readonly TurnOrder _turnOrder;
-    private readonly MatchEntityState[] _entities;
+    private readonly EntityBase[] _entities;
 
     public MatchState(IGameSession session)
     {
@@ -31,7 +31,6 @@ internal sealed class MatchState
 
         _entities = state.Entities
             .OrderBy(entity => entity.Id)
-            .Select(MatchEntityState.Capture)
             .ToArray();
     }
 
@@ -44,5 +43,7 @@ internal sealed class MatchState
         && _turnOrder.Cycle.SequenceEqual(other._turnOrder.Cycle)
         && _turnOrder.Queue.SequenceEqual(other._turnOrder.Queue)
         && _entities.Length == other._entities.Length
-        && _entities.Zip(other._entities, (left, right) => left.HasSameValues(right)).All(equal => equal);
+        && _entities
+            .Zip(other._entities, (left, right) => left.HasSameComponents(right))
+            .All(equal => equal);
 }

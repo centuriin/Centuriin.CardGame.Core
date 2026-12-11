@@ -15,12 +15,12 @@ public static partial class ApplicationRegistrations
 {
     public static IServiceCollection AddCardGameApplication(
         this IServiceCollection services,
-        Action<RegistrationOptionsBuilder> setupBuilder)
+        Action<RegistrationOptionsBuilder>? setupBuilder = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         var builder = new RegistrationOptionsBuilder();
-        setupBuilder.Invoke(builder);
+        setupBuilder?.Invoke(builder);
 
         var options = builder.Build();
 
