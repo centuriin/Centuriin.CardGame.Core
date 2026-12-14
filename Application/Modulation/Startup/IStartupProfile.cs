@@ -3,15 +3,24 @@ using Centuriin.CardGame.Core.Engine.ECS.Templates;
 
 namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 
+/// <summary>
+/// Supplies startup templates and player decks.
+/// </summary>
 public interface IStartupProfile
 {
     /// <summary>
-    /// Enumerate match templates.
+    /// Enumerates the entity templates supplied by the module.
     /// </summary>
+    /// <returns>
+    /// The templates available for this match type.
+    /// </returns>
     public IEnumerable<TemplateBase> GetTemplates();
 
     /// <summary>
-    /// Enumerate player decks
+    /// Enumerates the initial player decks supplied by the module.
     /// </summary>
+    /// <returns>
+    /// The initial card templates grouped by player identifier.
+    /// </returns>
     public IEnumerable<KeyValuePair<PlayerId, IEnumerable<CardTemplate>>> GetPlayerDecks();
 }

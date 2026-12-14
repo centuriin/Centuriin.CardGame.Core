@@ -11,7 +11,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Coordinates engine operations and publishes application notifications for a match session.
+/// Runs engine operations and publishes session notifications.
 /// </summary>
 public sealed class MatchSession : IMatchSession
 {
@@ -37,10 +37,10 @@ public sealed class MatchSession : IMatchSession
     public MatchVersion Version => _game.Version;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchSession"/> instance.
+    /// Creates a <see cref="MatchSession"/>.
     /// </summary>
     /// <param name="match">
-    /// The match instance associated with the operation.
+    /// The match instance.
     /// </param>
     /// <param name="restorationContextAccessor">
     /// The accessor used to load the restoration context for the match.

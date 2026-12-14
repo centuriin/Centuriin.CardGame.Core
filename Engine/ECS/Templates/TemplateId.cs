@@ -4,6 +4,6 @@
 /// Template identifier.
 /// </summary>
 /// <param name="Value">
-/// Value.
+/// The underlying numeric identifier.
 /// </param>
 public readonly record struct TemplateId(long Value);

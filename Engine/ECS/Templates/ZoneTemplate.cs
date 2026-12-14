@@ -8,21 +8,21 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Templates;
 public sealed class ZoneTemplate : TemplateBase
 {
     /// <summary>
-    /// Gets the number and ownership scope of zones created from this template.
+    /// Gets whether the zone is shared or per player.
     /// </summary>
     public ZoneScope Scope { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="ZoneTemplate"/> instance.
+    /// Creates a <see cref="ZoneTemplate"/>.
     /// </summary>
     /// <param name="id">
     /// The template identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     /// <param name="scope">
-    /// The dependency injection scope owned by the session.
+    /// Whether to create a shared zone or a separate zone for each participant.
     /// </param>
     public ZoneTemplate(
         TemplateId id,

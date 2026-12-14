@@ -4,7 +4,7 @@ using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 
 /// <summary>
-/// Represents a player entity identified independently of its external player identifier.
+/// Represents a player within a match.
 /// </summary>
 public sealed class Player : EntityBase, IEquatable<Player>
 {
@@ -20,7 +20,7 @@ public sealed class Player : EntityBase, IEquatable<Player>
             ]);
 
     /// <summary>
-    /// Initializes a new <see cref="Player"/> instance.
+    /// Creates a player without components.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
@@ -29,13 +29,13 @@ public sealed class Player : EntityBase, IEquatable<Player>
         : base(id) { }
 
     /// <summary>
-    /// Initializes a new <see cref="Player"/> instance.
+    /// Creates a player with the supplied components.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     public Player(EntityId id, IEnumerable<ComponentBase> components)
         : base(id, components) { }

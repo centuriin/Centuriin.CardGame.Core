@@ -5,20 +5,20 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Resolves application event handlers in a scope and invokes them sequentially.
+/// Invokes scoped application handlers sequentially.
 /// </summary>
 /// <typeparam name="TEvent">
-/// The event type handled by this contract.
+/// The handled event type.
 /// </typeparam>
 internal sealed class ApplicationDispatcher<TEvent> : IApplicationDispatcher<TEvent>
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
     /// <summary>
-    /// Initializes a new <see cref="ApplicationDispatcher{TEvent}"/> instance.
+    /// Creates an <see cref="ApplicationDispatcher{TEvent}"/>.
     /// </summary>
     /// <param name="scopeFactory">
-    /// The factory used to create dependency injection scopes.
+    /// The service scope factory.
     /// </param>
     public ApplicationDispatcher(IServiceScopeFactory scopeFactory)
     {

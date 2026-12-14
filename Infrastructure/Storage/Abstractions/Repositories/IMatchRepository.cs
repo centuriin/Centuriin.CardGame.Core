@@ -12,13 +12,10 @@ public interface IMatchRepository
     /// Updates the stored version of a match.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="newVersion">
     /// The match version to store.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
     public Task UpdateVersion(MatchId matchId, MatchVersion newVersion);
 }

@@ -17,13 +17,13 @@ public sealed class GameCommandValidatorLoader : IMatchLoader
     private readonly ConfigurableCommandValidator _configurableValidator = new();
 
     /// <summary>
-    /// Initializes a new <see cref="GameCommandValidatorLoader"/> instance.
+    /// Creates a <see cref="GameCommandValidatorLoader"/>.
     /// </summary>
     /// <param name="profileContextAccessor">
-    /// The accessor used to load the match profile.
+    /// The match profile accessor.
     /// </param>
     /// <param name="factory">
-    /// The factory used to create the required entities or rules.
+    /// The factory used to create the configured command rules.
     /// </param>
     /// <param name="validator">
     /// The command validator to configure.

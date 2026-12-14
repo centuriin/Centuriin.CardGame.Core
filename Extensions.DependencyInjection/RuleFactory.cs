@@ -12,10 +12,10 @@ internal sealed class RuleFactory : ICommandRuleFactory
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    /// Initializes a new <see cref="RuleFactory"/> instance.
+    /// Creates a <see cref="RuleFactory"/>.
     /// </summary>
     /// <param name="serviceProvider">
-    /// The service provider used to create dependencies.
+    /// The service provider for dependencies.
     /// </param>
     public RuleFactory(IServiceProvider serviceProvider)
     {

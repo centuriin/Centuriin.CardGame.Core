@@ -8,8 +8,38 @@ using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 
 namespace Centuriin.CardGame.Core.Drunkard.Events;
 
+/// <summary>
+/// Builds decisive battle events using the current discard state.
+/// </summary>
 internal static class BattleResolvedEventFactory
 {
+    /// <summary>
+    /// Finds where to append cards to the winner's discard.
+    /// </summary>
+    /// <param name="entities">
+    /// The live entities used to find the discard and its cards.
+    /// </param>
+    /// <param name="matchId">
+    /// The match identifier.
+    /// </param>
+    /// <param name="openingCardId">
+    /// The first card in the decisive pair.
+    /// </param>
+    /// <param name="closingCardId">
+    /// The second card in the decisive pair.
+    /// </param>
+    /// <param name="winnerId">
+    /// The entity identifier of the winning player.
+    /// </param>
+    /// <param name="loserId">
+    /// The entity identifier of the losing player.
+    /// </param>
+    /// <returns>
+    /// The resolved battle event with the discard zone and starting position.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The winner has no discard zone or has multiple discard zones.
+    /// </exception>
     internal static BattleResolvedEvent Create(
         IReadOnlyEntitiesCollection entities,
         MatchId matchId,

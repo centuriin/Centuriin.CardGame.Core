@@ -16,7 +16,7 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Drunkard.Initialization;
 
 /// <summary>
-/// Creates cards matching the selected deck size and assigns their deck zones and owners.
+/// Creates the selected deck and assigns card owners and zones.
 /// </summary>
 internal sealed class DeckInitializer : IEntityInitializer
 {
@@ -24,7 +24,7 @@ internal sealed class DeckInitializer : IEntityInitializer
     private readonly IEntityFactory<Card, CardTemplate> _factory;
 
     /// <summary>
-    /// Initializes a new <see cref="DeckInitializer"/> instance.
+    /// Creates a <see cref="DeckInitializer"/>.
     /// </summary>
     /// <param name="decksRepository">
     /// The repository supplying the full 52-card deck templates.

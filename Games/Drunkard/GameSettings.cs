@@ -15,7 +15,7 @@ public sealed class GameSettings : IGameSettings
     public DeckType DeckType { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="GameSettings"/> instance.
+    /// Creates a <see cref="GameSettings"/>.
     /// </summary>
     /// <param name="deckType">
     /// The standard deck size to use.

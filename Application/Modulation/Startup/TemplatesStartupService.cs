@@ -3,10 +3,22 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 
+/// <summary>
+/// Initializes templates for a match type when they are missing.
+/// </summary>
 public sealed class TemplatesStartupService : IStartupService
 {
     private readonly ITemplatesRepository _templatesRepository;
 
+    /// <summary>
+    /// Creates a <see cref="TemplatesStartupService"/>.
+    /// </summary>
+    /// <param name="templatesRepository">
+    /// The template repository.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="templatesRepository"/> is <see langword="null"/>.
+    /// </exception>
     public TemplatesStartupService(ITemplatesRepository templatesRepository)
     {
         ArgumentNullException.ThrowIfNull(templatesRepository);

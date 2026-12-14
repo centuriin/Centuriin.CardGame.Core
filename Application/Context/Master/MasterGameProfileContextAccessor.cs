@@ -15,13 +15,13 @@ public sealed class MasterGameProfileContextAccessor :
     private readonly IGameModulesCache _profilesRepository;
 
     /// <summary>
-    /// Initializes a new <see cref="MasterGameProfileContextAccessor"/> instance.
+    /// Creates a <see cref="MasterGameProfileContextAccessor"/>.
     /// </summary>
     /// <param name="descriptionRepository">
     /// The repository used to find the match's type.
     /// </param>
     /// <param name="profilesRepository">
-    /// The cache used to resolve match profiles.
+    /// The cache of modules that supply game profiles.
     /// </param>
     public MasterGameProfileContextAccessor(
         IMatchDescriptionRepository descriptionRepository,

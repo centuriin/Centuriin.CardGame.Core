@@ -8,22 +8,37 @@ namespace Centuriin.CardGame.Core.Engine.Events.Dispatching;
 public interface IConsumingSubscriberDispatcher
 {
     /// <summary>
-    /// Delivers the event to all matching subscribers in registration order.
+    /// Delivers a domain event to subscribers of compatible event types.
     /// </summary>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The dispatcher has been disposed.
+    /// </exception>
+    /// <remarks>
+    /// Visits compatible types and each type's subscribers in registration order.
+    /// </remarks>
     public void Publish(IMatchEvent @event);
 
     /// <summary>
     /// Adds an event subscriber to the dispatcher.
     /// </summary>
     /// <typeparam name="TEvent">
-    /// The event type handled by this contract.
+    /// The handled event type.
     /// </typeparam>
     /// <param name="subscriber">
-    /// The event subscriber to register or remove.
+    /// The subscriber.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="subscriber"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The dispatcher has been disposed.
+    /// </exception>
     public void Register<TEvent>(IConsumingSubscriber<TEvent> subscriber)
         where TEvent : IMatchEvent;
 
@@ -31,11 +46,20 @@ public interface IConsumingSubscriberDispatcher
     /// Removes an event subscriber from the dispatcher.
     /// </summary>
     /// <typeparam name="TEvent">
-    /// The event type handled by this contract.
+    /// The handled event type.
     /// </typeparam>
     /// <param name="subscriber">
-    /// The event subscriber to register or remove.
+    /// The subscriber.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="subscriber"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The dispatcher has been disposed.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// No subscribers are registered for the specified event type.
+    /// </exception>
     public void Unregister<TEvent>(IConsumingSubscriber<TEvent> subscriber)
         where TEvent : IMatchEvent;
 }

@@ -1,10 +1,10 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Entities;
 
 /// <summary>
-/// Entity id.
+/// Identifies an entity within a match.
 /// </summary>
 /// <param name="Value">
-/// Value.
+/// The underlying numeric identifier.
 /// </param>
 public readonly record struct EntityId(int Value) : IComparable<EntityId>
 {
@@ -23,7 +23,7 @@ public readonly record struct EntityId(int Value) : IComparable<EntityId>
     /// The entity identifier.
     /// </param>
     /// <returns>
-    /// The resulting value.
+    /// The next identifier.
     /// </returns>
     public static EntityId operator ++(EntityId id) => new(id.Value + 1);
 }

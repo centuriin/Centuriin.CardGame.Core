@@ -3,9 +3,9 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 
 /// <summary>
-/// Suit component.
+/// Records the suit of a card.
 /// </summary>
 /// <param name="Suit">
-/// Card suit.
+/// The card's suit.
 /// </param>
 public sealed record class SuitComponent(CardSuit Suit) : ComponentBase;

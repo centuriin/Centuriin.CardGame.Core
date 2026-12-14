@@ -17,7 +17,8 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
     private readonly Dictionary<Type, Func<ICommandRuleFactory, ICommandRule>> _generalRules = [];
 
     /// <summary>
-    /// Prevents further configuration and combines command-specific and general rule factories.
+    /// Prevents further configuration and combines command-specific and general rule
+    /// factories.
     /// </summary>
     /// <returns>
     /// The completed configurations in their configured order.

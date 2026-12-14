@@ -10,13 +10,13 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Templates;
 public sealed class PlayerTemplate : TemplateBase
 {
     /// <summary>
-    /// Initializes a new <see cref="PlayerTemplate"/> instance.
+    /// Creates a <see cref="PlayerTemplate"/>.
     /// </summary>
     /// <param name="id">
     /// The template identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     public PlayerTemplate(
         TemplateId id,
@@ -26,7 +26,7 @@ public sealed class PlayerTemplate : TemplateBase
     }
 
     /// <summary>
-    /// Creates a template for a participant with the supplied external player identifier.
+    /// Creates a participant template for an external player.
     /// </summary>
     /// <param name="id">
     /// The external player identifier.

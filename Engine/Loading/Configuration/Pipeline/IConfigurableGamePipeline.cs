@@ -19,7 +19,7 @@ public interface IConfigurableGamePipeline
     /// Appends a new system to the end of the pipeline.
     /// </summary>
     /// <typeparam name="TSystem">
-    /// The match system type to create or configure.
+    /// The system type.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.
@@ -34,7 +34,7 @@ public interface IConfigurableGamePipeline
     /// The existing system after which the new system is inserted.
     /// </typeparam>
     /// <typeparam name="TSystem">
-    /// The match system type to create or configure.
+    /// The system type.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.
@@ -50,7 +50,7 @@ public interface IConfigurableGamePipeline
     /// The existing system before which the new system is inserted.
     /// </typeparam>
     /// <typeparam name="TSystem">
-    /// The match system type to create or configure.
+    /// The system type.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.
@@ -66,7 +66,7 @@ public interface IConfigurableGamePipeline
     /// The existing system to replace.
     /// </typeparam>
     /// <typeparam name="TSystem">
-    /// The match system type to create or configure.
+    /// The system type.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.

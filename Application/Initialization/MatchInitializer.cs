@@ -8,7 +8,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Builds initial state from the module's entity initializers or an existing snapshot.
+/// Runs the module's entity initializers in order.
 /// </summary>
 public sealed class MatchInitializer : IMatchInitializer
 {
@@ -16,13 +16,14 @@ public sealed class MatchInitializer : IMatchInitializer
     private readonly IEntityIdProvider _entityIds;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchInitializer"/> instance.
+    /// Creates a <see cref="MatchInitializer"/>.
     /// </summary>
     /// <param name="modulable">
     /// The accessor used to resolve the module's entity initializers in execution order.
     /// </param>
     /// <param name="entityIds">
-    /// The allocator shared with the module's entity factories in the initialization scope.
+    /// The allocator shared with the module's entity factories in the initialization
+    /// scope.
     /// </param>
     public MatchInitializer(
         IModulable<IEntityInitializer> modulable, 

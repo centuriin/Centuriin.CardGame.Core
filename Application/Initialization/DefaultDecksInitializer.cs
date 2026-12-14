@@ -14,7 +14,7 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates cards from deck templates and places them in their owners' deck zones.
+/// Populates each owner's deck zone from card templates.
 /// </summary>
 public sealed class DefaultDecksInitializer : IEntityInitializer
 {
@@ -22,13 +22,13 @@ public sealed class DefaultDecksInitializer : IEntityInitializer
     private readonly IEntityFactory<Card, CardTemplate> _factory;
 
     /// <summary>
-    /// Initializes a new <see cref="DefaultDecksInitializer"/> instance.
+    /// Creates a <see cref="DefaultDecksInitializer"/>.
     /// </summary>
     /// <param name="decksRepository">
-    /// The repository used to retrieve deck templates.
+    /// The deck repository.
     /// </param>
     /// <param name="factory">
-    /// The factory used to create the required entities or rules.
+    /// The card factory.
     /// </param>
     public DefaultDecksInitializer(
         IDecksRepository decksRepository,

@@ -11,6 +11,18 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 public static partial class ApplicationRegistrations
 {
+    /// <summary>
+    /// Registers authoritative sessions, match initialization, and startup services.
+    /// </summary>
+    /// <param name="services">
+    /// The target service collection.
+    /// </param>
+    /// <returns>
+    /// The configured service collection.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> is <see langword="null"/>.
+    /// </exception>
     internal static IServiceCollection ConfigureAsMaster(
         this IServiceCollection services)
     {

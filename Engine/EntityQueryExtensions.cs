@@ -9,19 +9,19 @@ namespace Centuriin.CardGame.Core.Engine;
 public static class EntityQueryExtensions
 {
     /// <summary>
-    /// Filters entities by component presence and, when supplied, a component predicate.
+    /// Finds entities with the specified component.
     /// </summary>
     /// <typeparam name="TEntity">
     /// The entity type.
     /// </typeparam>
     /// <typeparam name="TComponent">
-    /// The component type used by the query or operation.
+    /// The component type to match.
     /// </typeparam>
     /// <param name="entities">
     /// The entities to process.
     /// </param>
     /// <returns>
-    /// The entities whose components satisfy the filter.
+    /// The matching entities.
     /// </returns>
     public static IEnumerable<TEntity> WithComponent<TEntity, TComponent>(
         this IEnumerable<TEntity> entities)
@@ -34,19 +34,19 @@ public static class EntityQueryExtensions
     }
 
     /// <summary>
-    /// Filters entities by component presence and, when supplied, a component predicate.
+    /// Finds editable entities with the specified component.
     /// </summary>
     /// <typeparam name="TEntity">
     /// The entity type.
     /// </typeparam>
     /// <typeparam name="TComponent">
-    /// The component type used by the query or operation.
+    /// The component type to match.
     /// </typeparam>
     /// <param name="entities">
     /// The entities to process.
     /// </param>
     /// <returns>
-    /// The entities whose components satisfy the filter.
+    /// The matching entities.
     /// </returns>
     public static IEnumerable<EditableEntity<TEntity>> WithComponent<TEntity, TComponent>(
         this IEnumerable<EditableEntity<TEntity>> entities)
@@ -59,13 +59,13 @@ public static class EntityQueryExtensions
     }
 
     /// <summary>
-    /// Filters entities by component presence and, when supplied, a component predicate.
+    /// Finds entities whose component matches the predicate.
     /// </summary>
     /// <typeparam name="TEntity">
     /// The entity type.
     /// </typeparam>
     /// <typeparam name="TComponent">
-    /// The component type used by the query or operation.
+    /// The component type to match.
     /// </typeparam>
     /// <param name="entities">
     /// The entities to process.
@@ -74,7 +74,7 @@ public static class EntityQueryExtensions
     /// The condition that the component must satisfy.
     /// </param>
     /// <returns>
-    /// The entities whose components satisfy the filter.
+    /// The matching entities.
     /// </returns>
     public static IEnumerable<TEntity> WithComponent<TEntity, TComponent>(
         this IEnumerable<TEntity> entities,
@@ -89,13 +89,13 @@ public static class EntityQueryExtensions
     }
 
     /// <summary>
-    /// Filters entities by component presence and, when supplied, a component predicate.
+    /// Finds editable entities whose component matches the predicate.
     /// </summary>
     /// <typeparam name="TEntity">
     /// The entity type.
     /// </typeparam>
     /// <typeparam name="TComponent">
-    /// The component type used by the query or operation.
+    /// The component type to match.
     /// </typeparam>
     /// <param name="entities">
     /// The entities to process.
@@ -104,7 +104,7 @@ public static class EntityQueryExtensions
     /// The condition that the component must satisfy.
     /// </param>
     /// <returns>
-    /// The entities whose components satisfy the filter.
+    /// The matching entities.
     /// </returns>
     public static IEnumerable<EditableEntity<TEntity>> WithComponent<TEntity, TComponent>(
         this IEnumerable<EditableEntity<TEntity>> entities,

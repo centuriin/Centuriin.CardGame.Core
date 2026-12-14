@@ -25,7 +25,7 @@ public sealed class MatchState : IMatchState
     IReadOnlyEntitiesCollection IReadOnlyMatchState.Entities => Entities;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchState"/> instance.
+    /// Creates a <see cref="MatchState"/>.
     /// </summary>
     /// <param name="turnAutomat">
     /// The controller used to manage the turn queue.

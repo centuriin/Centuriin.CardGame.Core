@@ -7,7 +7,7 @@ using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration;
 
 /// <summary>
-/// Configures the standard dealing, card movement, and turn-flow systems.
+/// Configures standard match systems and active-player validation.
 /// </summary>
 internal sealed class DefaultProfile : IGameProfile
 {

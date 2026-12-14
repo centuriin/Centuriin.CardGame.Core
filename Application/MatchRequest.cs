@@ -3,12 +3,12 @@
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Describes a player's request to create a match with particular settings.
+/// Carries a player's match request and settings.
 /// </summary>
 public sealed class MatchRequest
 {
     /// <summary>
-    /// Gets the identifier of the match type.
+    /// Gets the match type identifier.
     /// </summary>
     public GameTypeId GameTypeId { get; }
 
@@ -23,10 +23,10 @@ public sealed class MatchRequest
     public IGameSettings Settings { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchRequest"/> instance.
+    /// Creates a <see cref="MatchRequest"/>.
     /// </summary>
     /// <param name="gameTypeId">
-    /// The identifier of the match type.
+    /// The match type identifier.
     /// </param>
     /// <param name="playerId">
     /// The external player identifier.

@@ -1,41 +1,41 @@
 ﻿namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Describes random provider.
+/// Provides randomized ordering and selection.
 /// </summary>
 public interface IRandomProvider
 {
     /// <summary>
-    /// Returns shuffled enumeration.
+    /// Returns the elements of a sequence in random order.
     /// </summary>
     /// <typeparam name="T">
-    /// Type of enumeration elements.
+    /// The type of the sequence elements.
     /// </typeparam>
     /// <param name="enumerable">
-    /// Original enumeration.
+    /// The sequence to shuffle.
     /// </param>
     /// <returns>
-    /// Shuffled enumeration.
+    /// A sequence containing the source elements in random order.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    /// When <paramref name="enumerable"/> was <see langword="null"/>.
+    /// <paramref name="enumerable"/> is <see langword="null"/>.
     /// </exception>
     public IEnumerable<T> Shuffle<T>(IEnumerable<T> enumerable);
 
     /// <summary>
-    /// Picks random element from list.
+    /// Selects a random element from a nonempty list.
     /// </summary>
     /// <typeparam name="T">
-    /// Element type.
+    /// The type of the list elements.
     /// </typeparam>
     /// <param name="list">
-    /// List of elements.
+    /// The nonempty list to select from.
     /// </param>
     /// <returns>
-    /// Picked element.
+    /// The selected element.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    /// When <paramref name="list"/> was <see langword="null"/>.
+    /// <paramref name="list"/> is <see langword="null"/>.
     /// </exception>
     public T Pick<T>(IReadOnlyList<T> list);
 }

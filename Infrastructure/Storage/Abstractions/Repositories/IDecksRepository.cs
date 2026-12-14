@@ -4,10 +4,28 @@ using Centuriin.CardGame.Core.Engine.ECS.Templates;
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
-/// Retrieves card templates for a player's deck in a match type.
+/// Stores and retrieves player decks by match type.
 /// </summary>
 public interface IDecksRepository
 {
+    /// <summary>
+    /// Stores a player deck for a match type.
+    /// </summary>
+    /// <param name="gameTypeId">
+    /// The match type identifier.
+    /// </param>
+    /// <param name="playerId">
+    /// The external player identifier.
+    /// </param>
+    /// <param name="templates">
+    /// The card templates in the deck.
+    /// </param>
+    /// <param name="token">
+    /// The cancellation token.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="templates"/> is <see langword="null"/>.
+    /// </exception>
     public Task AddDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,
@@ -15,25 +33,44 @@ public interface IDecksRepository
         CancellationToken token);
 
     /// <summary>
-    /// Retrieves the card templates for the specified player's deck and match type.
+    /// Gets a player's card templates for a match type.
     /// </summary>
     /// <param name="gameTypeId">
-    /// The identifier of the match type.
+    /// The match type identifier.
     /// </param>
     /// <param name="playerId">
     /// The external player identifier.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The requested entity templates.
+    /// The card templates in the player's deck.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// No deck is stored for the specified player and match type.
+    /// </exception>
     public Task<IReadOnlyCollection<CardTemplate>> GetDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,
         CancellationToken token);
 
+    /// <summary>
+    /// Checks for a player deck by match type.
+    /// </summary>
+    /// <param name="gameTypeId">
+    /// The match type identifier.
+    /// </param>
+    /// <param name="playerId">
+    /// The external player identifier.
+    /// </param>
+    /// <param name="token">
+    /// The cancellation token.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> if the deck is stored, otherwise
+    /// <see langword="false"/>.
+    /// </returns>
     public Task<bool> HasDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,

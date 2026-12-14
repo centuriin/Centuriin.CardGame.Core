@@ -6,12 +6,31 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application.Context.Master;
 
+/// <summary>
+/// Reads recorded batches after the cached match session's version.
+/// </summary>
+/// <remarks>
+/// Reads from the initial version if no session is cached.
+/// </remarks>
 public sealed class MasterRestorationContextAccessor :
     IMatchContextAccessor<IRestorationContext>
 {
     private readonly IMatchEventsRepository _eventsRepository;
     private readonly IMatchSessionsCache _sessionsCache;
 
+    /// <summary>
+    /// Creates a <see cref="MasterRestorationContextAccessor"/>.
+    /// </summary>
+    /// <param name="eventsRepository">
+    /// The repository that stores recorded match events.
+    /// </param>
+    /// <param name="sessionsCache">
+    /// The cache used to look up the current session version.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="eventsRepository"/> or <paramref name="sessionsCache"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public MasterRestorationContextAccessor(
         IMatchEventsRepository eventsRepository,
         IMatchSessionsCache sessionsCache)

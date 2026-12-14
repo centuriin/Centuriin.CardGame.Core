@@ -4,6 +4,6 @@
 /// Triggers match-start systems on the authoritative match.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 public sealed record class MatchStartedEvent(MatchId MatchId) : IMatchEvent;

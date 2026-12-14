@@ -21,16 +21,16 @@ public sealed class MatchEventDispatcher :
     private readonly ICoreLogger<MatchEventDispatcher> _logger;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchEventDispatcher"/> instance.
+    /// Creates a <see cref="MatchEventDispatcher"/>.
     /// </summary>
     /// <param name="gameState">
-    /// The match state used by the operation.
+    /// The match state.
     /// </param>
     /// <param name="eventBusWriter">
-    /// The queue writer used to publish successor events.
+    /// The queue writer for successor events.
     /// </param>
     /// <param name="logger">
-    /// The logger used for diagnostics.
+    /// The diagnostic logger.
     /// </param>
     public MatchEventDispatcher(
         IMatchState gameState,
@@ -208,13 +208,13 @@ public sealed class MatchEventDispatcher :
         /// Delivers the event to this group's subscribers in registration order.
         /// </summary>
         /// <param name="event">
-        /// The domain or application event to process.
+        /// The event to process.
         /// </param>
         /// <param name="readOnlyGameState">
-        /// The current match state available for reading.
+        /// The read-only match state.
         /// </param>
         /// <param name="eventBusWriter">
-        /// The queue writer used to publish successor events.
+        /// The queue writer for successor events.
         /// </param>
         public void Deliver(
             IMatchEvent @event,
@@ -231,10 +231,10 @@ public sealed class MatchEventDispatcher :
         /// Delivers the event to this group's subscribers in registration order.
         /// </summary>
         /// <param name="event">
-        /// The domain or application event to process.
+        /// The event to process.
         /// </param>
         /// <param name="readOnlyGameState">
-        /// The current match state available for reading.
+        /// The read-only match state.
         /// </param>
         public void Deliver(
             IMatchEvent @event,
@@ -245,7 +245,7 @@ public sealed class MatchEventDispatcher :
     /// Stores and invokes event-producing subscribers for an event type.
     /// </summary>
     /// <typeparam name="TEvent">
-    /// The event type handled by this contract.
+    /// The handled event type.
     /// </typeparam>
     private sealed class ProducingSubscribersGroup<TEvent> : IProducingSubscriberGroup
         where TEvent : IMatchEvent
@@ -285,7 +285,7 @@ public sealed class MatchEventDispatcher :
     /// Stores and invokes state-changing subscribers for an event type.
     /// </summary>
     /// <typeparam name="TEvent">
-    /// The event type handled by this contract.
+    /// The handled event type.
     /// </typeparam>
     private sealed class ConsumingSubscribersGroup<TEvent> : IConsumingSubscriberGroup
         where TEvent : IMatchEvent

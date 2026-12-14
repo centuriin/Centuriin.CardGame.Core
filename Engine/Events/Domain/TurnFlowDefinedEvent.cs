@@ -16,15 +16,15 @@ public sealed class TurnFlowDefinedEvent : IMatchEvent
     public IReadOnlyCollection<EntityId> InitialPlayerTurnsOrder { get; }
 
     /// <summary>
-    /// Gets whether the configured player order repeats when the queue is exhausted.
+    /// Gets whether the turn order repeats.
     /// </summary>
     public bool IsCycled { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="TurnFlowDefinedEvent"/> instance.
+    /// Creates a <see cref="TurnFlowDefinedEvent"/>.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="initialPlayerTurnsOrder">
     /// The initial player entity identifiers in turn order.

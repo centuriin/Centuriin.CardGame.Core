@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Engine.Commands;
 public interface ICommand
 {
     /// <summary>
-    /// Gets the identifier of the associated match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId MatchId { get; }
 

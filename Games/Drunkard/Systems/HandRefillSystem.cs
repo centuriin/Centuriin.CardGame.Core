@@ -15,7 +15,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Refills empty hands from discard when a turn ends.
+/// Refills outgoing and incoming players' empty hands from discard.
 /// </summary>
 internal sealed class HandRefillSystem :
     ISystem,

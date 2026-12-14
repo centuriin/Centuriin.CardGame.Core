@@ -3,28 +3,28 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 
 /// <summary>
-/// Card entity.
+/// Represents a card in a match.
 /// </summary>
 public sealed class Card : EntityBase, IEquatable<Card>
 {
     /// <summary>
-    /// Creates new instance of <see cref="Card"/>.
+    /// Creates a card with no components.
     /// </summary>
     /// <param name="id">
-    /// Instance identifier.
+    /// The card entity identifier.
     /// </param>
     public Card(EntityId id) : base(id)
     {
     }
 
     /// <summary>
-    /// Initializes a new <see cref="Card"/> instance.
+    /// Creates a <see cref="Card"/>.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     public Card(EntityId id, IEnumerable<ComponentBase> components)
         : base(id, components)

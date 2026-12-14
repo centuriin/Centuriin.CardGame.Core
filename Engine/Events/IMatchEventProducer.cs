@@ -8,10 +8,10 @@ namespace Centuriin.CardGame.Core.Engine.Events;
 public interface IMatchEventProducer
 {
     /// <summary>
-    /// Applies the initial event and queued successors, collecting them in application order.
+    /// Applies and collects the initial event and queued successors.
     /// </summary>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
     /// <returns>
     /// All applied events in their application order.

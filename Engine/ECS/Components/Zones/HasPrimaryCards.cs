@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
 
 /// <summary>
-/// Specifies how many cards a zone receives during the initial deal.
+/// Specifies a zone's starting card count.
 /// </summary>
 /// <param name="Count">
 /// The number of cards dealt to the zone at match startup.

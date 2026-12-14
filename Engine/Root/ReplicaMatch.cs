@@ -11,25 +11,25 @@ namespace Centuriin.CardGame.Core.Engine.Root;
 public sealed class ReplicaMatch : MatchBase
 {
     /// <summary>
-    /// Initializes a new <see cref="ReplicaMatch"/> instance.
+    /// Creates a <see cref="ReplicaMatch"/>.
     /// </summary>
     /// <param name="id">
     /// The match identifier.
     /// </param>
     /// <param name="typeId">
-    /// The match type id.
+    /// The match type identifier.
     /// </param>
     /// <param name="state">
     /// The mutable match state.
     /// </param>
     /// <param name="entityIdProvider">
-    /// The entity id provider.
+    /// The allocator used to assign entity identifiers.
     /// </param>
     /// <param name="eventApplier">
-    /// The service used to apply recorded events.
+    /// The recorded-event applier.
     /// </param>
     /// <param name="commandValidator">
-    /// The validator used to check commands before execution.
+    /// The pre-execution command validator.
     /// </param>
     public ReplicaMatch(
         MatchId id,

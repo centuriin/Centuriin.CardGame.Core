@@ -15,13 +15,19 @@ public interface IEntitiesCollection : IReadOnlyEntitiesCollection
     /// The entity identifier.
     /// </param>
     /// <returns>
-    /// The entity or component of the requested type.
+    /// A wrapper exposing the requested entity's component editing operations.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The entity type has no entry.
+    /// </exception>
+    /// <exception cref="KeyNotFoundException">
+    /// The type exists but the identifier is missing.
+    /// </exception>
     public new EditableEntity<TEntity> Get<TEntity>(EntityId id)
         where TEntity : EntityBase;
 
     /// <summary>
-    /// Adds entities, replacing entries with the same concrete type and identifier.
+    /// Adds or replaces entities by concrete type and identifier.
     /// </summary>
     /// <param name="entities">
     /// The entities to process.
@@ -29,7 +35,7 @@ public interface IEntitiesCollection : IReadOnlyEntitiesCollection
     public void Add(params IEnumerable<EntityBase> entities);
 
     /// <summary>
-    /// Adds entities, replacing entries with the same concrete type and identifier.
+    /// Adds or replaces entities by concrete type and identifier.
     /// </summary>
     /// <typeparam name="TEntity">
     /// The entity type.

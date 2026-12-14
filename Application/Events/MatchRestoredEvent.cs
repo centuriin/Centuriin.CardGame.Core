@@ -7,9 +7,9 @@ namespace Centuriin.CardGame.Core.Application.Events;
 /// Reports the match version reached after applying restoration events.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="MatchVersion">
-/// The version associated with the match operation.
+/// The operation's match version.
 /// </param>
 public sealed record class MatchRestoredEvent(MatchId MatchId, MatchVersion MatchVersion) : IMatchApplicationEvent;

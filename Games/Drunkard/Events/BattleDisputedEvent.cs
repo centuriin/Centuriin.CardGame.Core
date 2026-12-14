@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Events;
 /// Records a battle pair whose cards have equal ranks.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="OpeningCardId">
 /// The first card played in the pair.

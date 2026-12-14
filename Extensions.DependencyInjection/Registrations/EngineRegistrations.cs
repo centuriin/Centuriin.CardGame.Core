@@ -20,13 +20,25 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
+/// <summary>
+/// Registers the card game engine and its match-scoped dependencies.
+/// </summary>
 public static class EngineRegistrations
 {
     /// <summary>
     /// Registers the engine loop, loaders, and match-scoped factories.
     /// </summary>
+    /// <param name="services">
+    /// The target service collection.
+    /// </param>
+    /// <returns>
+    /// The configured service collection.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> is <see langword="null"/>.
+    /// </exception>
     /// <remarks>
-    /// The host provides logging and context accessors for the match profile and initial entities.
+    /// The host supplies logging and accessors for profiles and snapshots.
     /// </remarks>
     public static IServiceCollection AddCardGameEngine(
         this IServiceCollection services)

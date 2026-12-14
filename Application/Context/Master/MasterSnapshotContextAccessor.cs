@@ -8,7 +8,7 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Application.Context.Master;
 
 /// <summary>
-/// Loads entity state from a snapshot or initializes and stores the initial entities.
+/// Loads or creates the match snapshot.
 /// </summary>
 public sealed class MasterSnapshotContextAccessor :
     IMatchContextAccessor<IMatchSnapshotContext>
@@ -19,19 +19,19 @@ public sealed class MasterSnapshotContextAccessor :
     private readonly ICoreLogger<MasterSnapshotContextAccessor> _logger;
 
     /// <summary>
-    /// Initializes a new <see cref="MasterSnapshotContextAccessor"/> instance.
+    /// Creates a <see cref="MasterSnapshotContextAccessor"/>.
     /// </summary>
     /// <param name="descriptionRepository">
-    /// The repository used to retrieve match descriptions.
+    /// The match description repository.
     /// </param>
     /// <param name="snapshotsRepository">
-    /// The repository used to load and store snapshots.
+    /// The snapshot repository.
     /// </param>
     /// <param name="gameInitializer">
-    /// The module adapter used to resolve the match initializer.
+    /// The initializer used to create entities when no snapshot is stored.
     /// </param>
     /// <param name="logger">
-    /// The logger used for diagnostics.
+    /// The diagnostic logger.
     /// </param>
     public MasterSnapshotContextAccessor(
         IMatchDescriptionRepository descriptionRepository,

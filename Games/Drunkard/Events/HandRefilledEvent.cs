@@ -5,10 +5,10 @@ using Centuriin.CardGame.Core.Engine.Events.Domain;
 namespace Centuriin.CardGame.Core.Drunkard.Events;
 
 /// <summary>
-/// Records the cards moved from a participant's discard to their hand.
+/// Records cards moved from discard to hand.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="HandId">
 /// The destination hand.

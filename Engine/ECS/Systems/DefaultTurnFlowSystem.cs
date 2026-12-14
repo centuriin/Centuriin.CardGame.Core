@@ -6,7 +6,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 
 /// <summary>
-/// Applies turn order changes and produces notifications for the next active player.
+/// Updates turn order and announces the next active player.
 /// </summary>
 public sealed class DefaultTurnFlowSystem :
     ISystem,

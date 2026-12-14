@@ -6,18 +6,31 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Console;
 
+/// <summary>
+/// Stores authoritative event batches in the console host.
+/// </summary>
 internal sealed class ConsoleMatchJournal :
     IApplicationHandler<MatchRunningEvent>,
     IApplicationHandler<NewMatchEventsBatchCreatedEvent>
 {
     private readonly IMatchEventsRepository _eventsRepository;
 
+    /// <summary>
+    /// Creates a <see cref="ConsoleMatchJournal"/>.
+    /// </summary>
+    /// <param name="eventsRepository">
+    /// The repository used to append authoritative event batches.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="eventsRepository"/> is <see langword="null"/>.
+    /// </exception>
     public ConsoleMatchJournal(IMatchEventsRepository eventsRepository)
     {
         ArgumentNullException.ThrowIfNull(eventsRepository);
         _eventsRepository = eventsRepository;
     }
 
+    /// <inheritdoc/>
     public Task HandleAsync(MatchRunningEvent @event, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(@event);
@@ -27,6 +40,7 @@ internal sealed class ConsoleMatchJournal :
         return AppendAsync(@event.MatchId, @event.InitialEventsBatch, token);
     }
 
+    /// <inheritdoc/>
     public Task HandleAsync(NewMatchEventsBatchCreatedEvent @event, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(@event);

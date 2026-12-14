@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Application.Events;
 
 /// <summary>
-/// Reports that an authoritative match has started and exposes its initial events.
+/// Reports authoritative startup and carries the initial events.
 /// </summary>
 public sealed class MatchRunningEvent : IMatchApplicationEvent
 {
@@ -21,10 +21,10 @@ public sealed class MatchRunningEvent : IMatchApplicationEvent
     public MatchVersion MatchVersion => InitialEventsBatch.MatchVersion;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchRunningEvent"/> instance.
+    /// Creates a <see cref="MatchRunningEvent"/>.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="initialEventsBatch">
     /// The events produced during match startup.

@@ -8,7 +8,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 
 /// <summary>
-/// Produces a randomly ordered cyclic sequence of participant turns at match startup.
+/// Produces a shuffled turn cycle at startup.
 /// </summary>
 public sealed class DefaultSetupTurnFlowSystem :
     ISystem,
@@ -17,13 +17,13 @@ public sealed class DefaultSetupTurnFlowSystem :
     private readonly IRandomProvider _randomProvider;
 
     /// <summary>
-    /// Creates new instance of <see cref="DefaultSetupTurnFlowSystem"/>.
+    /// Creates a <see cref="DefaultSetupTurnFlowSystem"/>.
     /// </summary>
     /// <param name="randomProvider">
-    /// Random provider.
+    /// The random provider used to shuffle the initial turn order.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// When <paramref name="randomProvider"/> was <see langword="null"/>.
+    /// <paramref name="randomProvider"/> is <see langword="null"/>.
     /// </exception>
     public DefaultSetupTurnFlowSystem(IRandomProvider randomProvider)
     {

@@ -4,9 +4,9 @@ namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 /// Requests a card play by a player.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="PlayerId">
-/// The entity identifier of the player playing a card.
+/// The external identifier of the player requesting the card play.
 /// </param>
 public sealed record class PlayCardEvent(MatchId MatchId, PlayerId PlayerId) : IMatchEvent;

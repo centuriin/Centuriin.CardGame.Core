@@ -3,12 +3,12 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
 
 /// <summary>
-/// Represents a card location, such as a deck, hand, or table slot.
+/// Represents a deck, hand, or other card location.
 /// </summary>
 public sealed class Zone : EntityBase, IEquatable<Zone>
 {
     /// <summary>
-    /// Initializes a new <see cref="Zone"/> instance.
+    /// Creates an empty zone entity.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
@@ -18,13 +18,13 @@ public sealed class Zone : EntityBase, IEquatable<Zone>
     }
 
     /// <summary>
-    /// Initializes a new <see cref="Zone"/> instance.
+    /// Creates a zone with the supplied components.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     public Zone(EntityId id, IEnumerable<ComponentBase> components)
         : base(id, components)

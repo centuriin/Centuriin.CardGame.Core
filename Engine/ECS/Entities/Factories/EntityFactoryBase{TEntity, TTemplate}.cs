@@ -19,10 +19,10 @@ public abstract class EntityFactoryBase<TEntity, TTemplate> :
     private readonly IEntityIdProvider _entityIdProvider;
 
     /// <summary>
-    /// Initializes a new <see cref="EntityFactoryBase{TEntity, TTemplate}"/> instance.
+    /// Creates an <see cref="EntityFactoryBase{TEntity, TTemplate}"/>.
     /// </summary>
     /// <param name="entityIdProvider">
-    /// The provider used to allocate entity identifiers.
+    /// The entity identifier allocator.
     /// </param>
     protected EntityFactoryBase(IEntityIdProvider entityIdProvider)
     {

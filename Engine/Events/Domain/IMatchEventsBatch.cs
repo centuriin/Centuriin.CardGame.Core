@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 public interface IMatchEventsBatch : IEnumerable<IMatchEvent>
 {
     /// <summary>
-    /// Gets the match version associated with this value.
+    /// Gets the associated match version.
     /// </summary>
     public MatchVersion MatchVersion { get; }
 

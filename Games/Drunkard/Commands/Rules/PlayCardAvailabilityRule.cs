@@ -11,7 +11,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Commands.Validation;
 
 /// <summary>
-/// Checks whether the active player owns a card in their hand.
+/// Checks for a card the actor owns in their hand.
 /// </summary>
 internal sealed class PlayCardAvailabilityRule : ICommandRule<PlayCardCommand>
 {

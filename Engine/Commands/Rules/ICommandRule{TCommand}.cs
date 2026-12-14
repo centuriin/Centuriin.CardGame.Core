@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.Commands.Rules;
 
 /// <summary>
-/// Checks whether a command is allowed in the current match state.
+/// Defines a command validation rule.
 /// </summary>
 /// <typeparam name="TCommand">
 /// The concrete command type.

@@ -3,9 +3,9 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Components;
 
 /// <summary>
-/// Owner component.
+/// Identifies the entity that currently owns an object.
 /// </summary>
 /// <param name="CurrentOwnerId">
-/// Current owner identifier.
+/// The entity identifier of the current owner.
 /// </param>
 public sealed record class OwnerComponent(EntityId CurrentOwnerId) : ComponentBase;

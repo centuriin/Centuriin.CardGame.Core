@@ -3,10 +3,22 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application;
 
+/// <summary>
+/// Creates match descriptions and saves them in the configured repository.
+/// </summary>
 public sealed class MatchDescriptionsCreator : IMatchDescriptionsCreator
 {
     private readonly IMatchDescriptionRepository _repository;
 
+    /// <summary>
+    /// Creates a <see cref="MatchDescriptionsCreator"/>.
+    /// </summary>
+    /// <param name="repository">
+    /// The match description repository.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="repository"/> is <see langword="null"/>.
+    /// </exception>
     public MatchDescriptionsCreator(IMatchDescriptionRepository repository)
     {
         ArgumentNullException.ThrowIfNull(repository);

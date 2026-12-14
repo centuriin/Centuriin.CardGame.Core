@@ -3,9 +3,12 @@
 namespace Centuriin.CardGame.Core.Engine.Context;
 
 /// <summary>
-/// Provides a batch of recorded events to apply during restoration.
+/// Provides ordered event batches to replay during match restoration.
 /// </summary>
 public interface IRestorationContext : IMatchContext
 {
+    /// <summary>
+    /// Gets the recorded event batches to apply in order.
+    /// </summary>
     public IReadOnlyList<IMatchEventsBatch> Batches { get; }
 }

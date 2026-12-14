@@ -10,10 +10,10 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 public sealed class ZoneFactory : EntityFactoryBase<Zone, ZoneTemplate>
 {
     /// <summary>
-    /// Initializes a new <see cref="ZoneFactory"/> instance.
+    /// Creates a <see cref="ZoneFactory"/>.
     /// </summary>
     /// <param name="entityIdProvider">
-    /// The provider used to allocate entity identifiers.
+    /// The entity identifier allocator.
     /// </param>
     public ZoneFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)

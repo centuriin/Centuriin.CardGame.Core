@@ -9,7 +9,7 @@ public interface ISystemFactory
     /// Creates an instance of a match system.
     /// </summary>
     /// <typeparam name="TSystem">
-    /// The match system type to create or configure.
+    /// The system type.
     /// </typeparam>
     /// <returns>
     /// The created instance.

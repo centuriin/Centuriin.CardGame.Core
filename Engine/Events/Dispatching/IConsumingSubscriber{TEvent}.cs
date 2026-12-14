@@ -7,19 +7,19 @@ namespace Centuriin.CardGame.Core.Engine.Events.Dispatching;
 /// Applies a domain event to mutable match state.
 /// </summary>
 /// <typeparam name="TEvent">
-/// The event type handled by this contract.
+/// The handled event type.
 /// </typeparam>
 public interface IConsumingSubscriber<TEvent>
     where TEvent : IMatchEvent
 {
     /// <summary>
-    /// Handles a domain event using the state and capabilities supplied by the dispatcher.
+    /// Applies the event to match state.
     /// </summary>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
     /// <param name="gameState">
-    /// The match state used by the operation.
+    /// The match state.
     /// </param>
     public void OnEvent(TEvent @event, IMatchState gameState);
 }

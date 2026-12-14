@@ -6,6 +6,6 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Components;
 /// Identifies the zone containing a card.
 /// </summary>
 /// <param name="CurrentZoneId">
-/// Current zone id.
+/// The identifier of the card's current zone.
 /// </param>
 public sealed record class ZoneComponent(EntityId CurrentZoneId) : ComponentBase;

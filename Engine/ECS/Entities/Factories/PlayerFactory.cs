@@ -9,10 +9,10 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 public sealed class PlayerFactory : EntityFactoryBase<Player, PlayerTemplate>
 {
     /// <summary>
-    /// Initializes a new <see cref="PlayerFactory"/> instance.
+    /// Creates a <see cref="PlayerFactory"/>.
     /// </summary>
     /// <param name="entityIdProvider">
-    /// The provider used to allocate entity identifiers.
+    /// The entity identifier allocator.
     /// </param>
     public PlayerFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)

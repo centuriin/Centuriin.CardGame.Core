@@ -7,10 +7,10 @@ namespace Centuriin.CardGame.Core.Application.Events;
 /// Reports that a match has been aborted.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="MatchVersion">
-/// The version associated with the match operation.
+/// The operation's match version.
 /// </param>
 public sealed record class MatchAbortedEvent(
     MatchId MatchId,

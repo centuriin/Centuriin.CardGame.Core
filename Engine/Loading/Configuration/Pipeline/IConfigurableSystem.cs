@@ -13,10 +13,10 @@ public interface IConfigurableSystem
     public IConfigurableGamePipeline Pipeline { get; }
 
     /// <summary>
-    /// Registers this system's consuming and producing subscriptions for the selected event type.
+    /// Registers the system's subscriptions for an event type.
     /// </summary>
     /// <typeparam name="TEvent">
-    /// The event type handled by this contract.
+    /// The handled event type.
     /// </typeparam>
     /// <returns>
     /// This system configuration for further subscriptions.

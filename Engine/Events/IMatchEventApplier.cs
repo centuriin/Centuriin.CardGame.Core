@@ -8,10 +8,10 @@ namespace Centuriin.CardGame.Core.Engine.Events;
 public interface IMatchEventApplier
 {
     /// <summary>
-    /// Applies a recorded event to match state without producing successor events.
+    /// Applies a recorded event without producing successors.
     /// </summary>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
     public void Apply(IMatchEvent @event);
 }

@@ -2,17 +2,14 @@
 
 namespace Centuriin.CardGame.Core.Application;
 
-/// <summary>
-/// Creates, restores, and caches match sessions, then starts them only when their status is
-/// <see cref="MatchStatus.Created"/>.
-/// </summary>
+/// <inheritdoc/>
 public sealed class MatchRunner : IMatchRunner
 {
     private readonly IMatchSessionsCache _sessionsCache;
     private readonly IMatchSessionFactory _sessionFactory;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchRunner"/> instance.
+    /// Creates a <see cref="MatchRunner"/>.
     /// </summary>
     /// <param name="sessionsCache">
     /// The cache containing active match sessions.

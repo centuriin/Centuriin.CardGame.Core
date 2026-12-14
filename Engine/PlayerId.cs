@@ -1,15 +1,15 @@
 ﻿namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// External global player identifier.
+/// Identifies a player outside a match.
 /// </summary>
 /// <param name="Value">
-/// Value.
+/// The underlying unique identifier.
 /// </param>
 public readonly record struct PlayerId(Guid Value)
 {
     /// <summary>
-    /// System player identifier.
+    /// Gets the reserved identifier used by the system player.
     /// </summary>
     public static PlayerId System { get; } =
         new(Guid.Parse("00000000-0000-7000-8000-000000000000"));

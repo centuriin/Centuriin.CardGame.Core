@@ -6,12 +6,12 @@
 public sealed class MatchDescription
 {
     /// <summary>
-    /// Gets the identifier of the associated match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId MatchId { get; }
 
     /// <summary>
-    /// Gets the identifier of the match type.
+    /// Gets the match type identifier.
     /// </summary>
     public GameTypeId GameTypeId { get; }
 
@@ -26,13 +26,13 @@ public sealed class MatchDescription
     public IReadOnlyList<PlayerId> PlayerIds { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchDescription"/> instance.
+    /// Creates a <see cref="MatchDescription"/>.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="gameTypeId">
-    /// The identifier of the match type.
+    /// The match type identifier.
     /// </param>
     /// <param name="gameSettings">
     /// The match-specific settings.

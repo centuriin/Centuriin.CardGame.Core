@@ -1,27 +1,27 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 
 /// <summary>
-/// Масть карты.
+/// Defines the suits of standard playing cards.
 /// </summary>
 public enum CardSuit : byte
 {
     /// <summary>
-    /// Трефы.
+    /// Clubs.
     /// </summary>
     Clubs = 1,
 
     /// <summary>
-    /// Буби.
+    /// Diamonds.
     /// </summary>
     Diamonds = 2,
 
     /// <summary>
-    /// Червы.
+    /// Hearts.
     /// </summary>
     Hearts = 3,
 
     /// <summary>
-    /// Пики.
+    /// Spades.
     /// </summary>
     Spades = 4
 }

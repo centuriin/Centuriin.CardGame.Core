@@ -13,7 +13,7 @@ public sealed class MatchEventCoordinator : IMatchEventProducer, IMatchEventAppl
     private readonly IConsumingSubscriberDispatcher _consumingSubscriberDispatcher;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchEventCoordinator"/> instance.
+    /// Creates a <see cref="MatchEventCoordinator"/>.
     /// </summary>
     /// <param name="eventBus">
     /// The queue used to read and write domain events.

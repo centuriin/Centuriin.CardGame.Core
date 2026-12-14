@@ -3,9 +3,9 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
 
 /// <summary>
-/// Rank component.
+/// Records the rank of a card.
 /// </summary>
 /// <param name="Rank">
-/// Card rank.
+/// The card's rank.
 /// </param>
 public sealed record class RankComponent(CardRank Rank) : ComponentBase;

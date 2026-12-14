@@ -5,25 +5,25 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Root;
 
 /// <summary>
-/// Exposes match state and the operations supported by authoritative games and replicas.
+/// Exposes match state and operations for authoritative matches and replicas.
 /// </summary>
 /// <remarks>
-/// Callers must serialize operations on the same match instance.
+/// Serialize operations per match instance.
 /// </remarks>
 public interface IMatch
 {
     /// <summary>
-    /// Gets the identifier of the match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId Id { get; }
 
     /// <summary>
-    /// Gets the identifier of the registered match type.
+    /// Gets the registered match type identifier.
     /// </summary>
     public GameTypeId TypeId { get; }
 
     /// <summary>
-    /// Gets the version of the latest event batch processed by this match.
+    /// Gets the latest processed batch version.
     /// </summary>
     public MatchVersion Version { get; }
 
@@ -33,18 +33,25 @@ public interface IMatch
     public IReadOnlyMatchState State { get; }
 
     /// <summary>
-    /// Captures the current version, turn order, allocator position, and independent copies of the match entities.
+    /// Captures match state and copies its entities.
     /// </summary>
+    /// <returns>
+    /// A snapshot of the match metadata, turn order, allocator position, and entities.
+    /// </returns>
     public IMatchSnapshot GetSnapshot();
 
     /// <summary>
-    /// Loads state from match snapshot.
+    /// Restores a created match from its snapshot.
     /// </summary>
     /// <param name="snapshot">
-    /// Snapshot.
+    /// The saved match state, including initialized turn cycle and queue.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// When <paramref name="snapshot"/> is <see langword="null"/>.
+    /// <paramref name="snapshot"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The match is populated or outside the created state, the snapshot belongs
+    /// to another match or type, or its turn order is missing or uninitialized.
     /// </exception>
     public void LoadSnapshot(IMatchSnapshot snapshot);
 
@@ -55,50 +62,47 @@ public interface IMatch
     /// The ordered batch of domain events.
     /// </param>
     /// <remarks>
-    /// The batch version must equal the current version plus one. A created match can apply its
-    /// first batch when it begins with a <see cref="MatchStartedEvent"/> for that match.
+    /// The version must advance by one. A created match needs a
+    /// <see cref="MatchStartedEvent"/> first.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
-    /// The batch is <see langword="null"/>.
+    /// <paramref name="batch"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The batch version is not the next version or the match is outside a state that accepts the batch.
+    /// An event targets another match, the batch skips or repeats a version, or the
+    /// match is in a state that cannot accept the batch.
     /// </exception>
     public void Apply(IMatchEventsBatch batch);
 
     /// <summary>
-    /// Starts a created match using its authoritative or replica behavior.
+    /// Starts a created match.
     /// </summary>
     /// <returns>
-    /// An <see cref="ExecutedResult"/> for an authoritative match, or a <see cref="PreparedResult"/> for a replica.
+    /// An <see cref="ExecutedResult"/> with applied events for an authoritative
+    /// match, or a <see cref="PreparedResult"/> for a replica.
     /// </returns>
-    /// <remarks>
-    /// An authoritative match has already applied the events returned in its result.
-    /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// The match has already started or is no longer in the created state.
     /// </exception>
     public IEngineResult Start();
 
     /// <summary>
-    /// Validates and processes a command using the match's authoritative or replica behavior.
+    /// Validates and executes or prepares a command.
     /// </summary>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     /// <returns>
-    /// The execution, preparation, or rejection result and its match version.
+    /// An <see cref="ExecutedResult"/> with applied events, a
+    /// <see cref="PreparedResult"/> for external execution, or a
+    /// <see cref="RejectedResult"/> at the unchanged version.
     /// </returns>
-    /// <remarks>
-    /// An authoritative match produces and applies events before returning <see cref="ExecutedResult"/>.
-    /// A replica returns <see cref="PreparedResult"/> without applying the command's event.
-    /// Failed validation returns <see cref="RejectedResult"/> without advancing the version.
-    /// </remarks>
     /// <exception cref="ArgumentNullException">
-    /// The command is <see langword="null"/>.
+    /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The command targets another match, the match is not running, or command validation is not configured.
+    /// The command targets another match, the match is not running, or command validation
+    /// is not configured.
     /// </exception>
     public IEngineResult Execute(ICommand command);
 }

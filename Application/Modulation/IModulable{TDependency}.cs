@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Application.Modulation;
 
 /// <summary>
-/// Resolves a dependency from the module associated with a match type.
+/// Resolves dependencies by match type.
 /// </summary>
 /// <typeparam name="TDependency">
 /// The match-specific dependency type to resolve.
@@ -18,7 +18,7 @@ public interface IModulable<TDependency>
     /// The match type used to select the module.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
     /// The dependency registered for the selected module.
@@ -34,7 +34,7 @@ public interface IModulable<TDependency>
     /// The match type used to select the module.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
     /// The dependencies in registration order.

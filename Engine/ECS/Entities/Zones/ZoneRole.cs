@@ -6,7 +6,7 @@
 public enum ZoneRole
 {
     /// <summary>
-    /// No value has been selected.
+    /// Unspecified.
     /// </summary>
     None,
     /// <summary>

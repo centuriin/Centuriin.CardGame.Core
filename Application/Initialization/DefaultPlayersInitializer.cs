@@ -8,17 +8,17 @@ using Centuriin.CardGame.Core.Engine.ECS.Templates;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates participant entities and the system player from a match description.
+/// Creates player entities in match-description order.
 /// </summary>
 public sealed class DefaultPlayersInitializer : IEntityInitializer
 {
     private readonly IEntityFactory<Player, PlayerTemplate> _factory;
 
     /// <summary>
-    /// Initializes a new <see cref="DefaultPlayersInitializer"/> instance.
+    /// Creates a <see cref="DefaultPlayersInitializer"/>.
     /// </summary>
     /// <param name="factory">
-    /// The factory used to create the required entities or rules.
+    /// The factory used to create participant entities.
     /// </param>
     public DefaultPlayersInitializer(IEntityFactory<Player, PlayerTemplate> factory)
     {

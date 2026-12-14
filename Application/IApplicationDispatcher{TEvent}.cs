@@ -4,7 +4,7 @@
 /// Delivers application events to their registered handlers.
 /// </summary>
 /// <typeparam name="TEvent">
-/// The event type handled by this contract.
+/// The handled event type.
 /// </typeparam>
 public interface IApplicationDispatcher<TEvent>
 {
@@ -15,16 +15,13 @@ public interface IApplicationDispatcher<TEvent>
     /// The concrete application event type.
     /// </typeparam>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
     /// <remarks>
-    /// The generic event type must match the event's concrete runtime type.
+    /// Use the event's concrete runtime type.
     /// </remarks>
     public Task PublishAsync<T>(T @event, CancellationToken token)
         where T : TEvent;

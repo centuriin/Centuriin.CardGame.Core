@@ -12,10 +12,10 @@ internal sealed class SystemFactory : ISystemFactory
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    /// Initializes a new <see cref="SystemFactory"/> instance.
+    /// Creates a <see cref="SystemFactory"/>.
     /// </summary>
     /// <param name="serviceProvider">
-    /// The service provider used to create dependencies.
+    /// The service provider for dependencies.
     /// </param>
     public SystemFactory(IServiceProvider serviceProvider)
     {

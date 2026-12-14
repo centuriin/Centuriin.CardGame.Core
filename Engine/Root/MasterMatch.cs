@@ -7,35 +7,35 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Root;
 
 /// <summary>
-/// Produces and applies authoritative event batches for startup and accepted commands.
+/// Produces and applies events for startup and accepted commands.
 /// </summary>
 public sealed class MasterMatch : MatchBase
 {
     private readonly IMatchEventProducer _eventProducer;
 
     /// <summary>
-    /// Initializes a new <see cref="MasterMatch"/> instance.
+    /// Creates a <see cref="MasterMatch"/>.
     /// </summary>
     /// <param name="id">
     /// The match identifier.
     /// </param>
     /// <param name="typeId">
-    /// The match type id.
+    /// The match type identifier.
     /// </param>
     /// <param name="state">
     /// The mutable match state.
     /// </param>
     /// <param name="entityIdProvider">
-    /// The entity id provider.
+    /// The allocator used to assign entity identifiers.
     /// </param>
     /// <param name="eventApplier">
-    /// The service used to apply recorded events.
+    /// The recorded-event applier.
     /// </param>
     /// <param name="eventProducer">
-    /// The service used to produce and apply successor events.
+    /// The service that produces and applies successor events.
     /// </param>
     /// <param name="commandValidator">
-    /// The validator used to check commands before execution.
+    /// The pre-execution command validator.
     /// </param>
     public MasterMatch(
         MatchId id,

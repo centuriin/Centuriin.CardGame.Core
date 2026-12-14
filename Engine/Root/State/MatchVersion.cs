@@ -16,7 +16,7 @@ public readonly record struct MatchVersion : IComparable<MatchVersion>
     public int Value { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchVersion"/> instance.
+    /// Creates a <see cref="MatchVersion"/>.
     /// </summary>
     /// <param name="value">
     /// The non-negative numeric version.
@@ -37,67 +37,67 @@ public readonly record struct MatchVersion : IComparable<MatchVersion>
     /// The match version to advance.
     /// </param>
     /// <returns>
-    /// The resulting value.
+    /// The next version.
     /// </returns>
     public static MatchVersion operator ++(MatchVersion version) =>
         new(version.Value + 1);
 
     /// <summary>
-    /// Determines whether the first version is greater than the second.
+    /// Compares versions.
     /// </summary>
     /// <param name="first">
-    /// The first value to compare.
+    /// The left operand.
     /// </param>
     /// <param name="second">
-    /// The second value to compare.
+    /// The right operand.
     /// </param>
     /// <returns>
-    /// The result of the comparison.
+    /// <see langword="true"/> if the first version is greater.
     /// </returns>
     public static bool operator >(MatchVersion first, MatchVersion second) =>
         first.Value > second.Value;
 
     /// <summary>
-    /// Determines whether the first version is greater than or equal to the second.
+    /// Compares versions.
     /// </summary>
     /// <param name="first">
-    /// The first value to compare.
+    /// The left operand.
     /// </param>
     /// <param name="second">
-    /// The second value to compare.
+    /// The right operand.
     /// </param>
     /// <returns>
-    /// The result of the comparison.
+    /// <see langword="true"/> if the left version is greater than or equal to the right.
     /// </returns>
     public static bool operator >=(MatchVersion first, MatchVersion second) =>
         first.Value >= second.Value;
 
     /// <summary>
-    /// Determines whether the first version is less than the second.
+    /// Compares versions.
     /// </summary>
     /// <param name="first">
-    /// The first value to compare.
+    /// The left operand.
     /// </param>
     /// <param name="second">
-    /// The second value to compare.
+    /// The right operand.
     /// </param>
     /// <returns>
-    /// The result of the comparison.
+    /// <see langword="true"/> if the first version is lower.
     /// </returns>
     public static bool operator <(MatchVersion first, MatchVersion second) =>
         first.Value < second.Value;
 
     /// <summary>
-    /// Determines whether the first version is less than or equal to the second.
+    /// Compares versions.
     /// </summary>
     /// <param name="first">
-    /// The first value to compare.
+    /// The left operand.
     /// </param>
     /// <param name="second">
-    /// The second value to compare.
+    /// The right operand.
     /// </param>
     /// <returns>
-    /// The result of the comparison.
+    /// <see langword="true"/> if the left version is less than or equal to the right.
     /// </returns>
     public static bool operator <=(MatchVersion first, MatchVersion second) =>
         first.Value <= second.Value;

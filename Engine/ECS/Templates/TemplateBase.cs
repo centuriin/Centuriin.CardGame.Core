@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Templates;
 
 /// <summary>
-/// Stores a template identifier and the components used to create an entity.
+/// Identifies a template and supplies its initial components.
 /// </summary>
 public abstract class TemplateBase
 {
@@ -18,13 +18,13 @@ public abstract class TemplateBase
     public IReadOnlyCollection<ComponentBase> Components { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="TemplateBase"/> instance.
+    /// Creates a <see cref="TemplateBase"/>.
     /// </summary>
     /// <param name="id">
     /// The template identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     protected TemplateBase(TemplateId id, IReadOnlyCollection<ComponentBase> components)
     {

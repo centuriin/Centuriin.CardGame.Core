@@ -19,13 +19,13 @@ public static class Telemetry
         new ActivitySource(ACTIVITY_SOURCE_NAME);
 
     /// <summary>
-    /// Starts an activity that measures the lifetime of a match session.
+    /// Traces the lifetime of a match session.
     /// </summary>
     /// <param name="session">
-    /// The match session associated with the operation.
+    /// The match session.
     /// </param>
     /// <returns>
-    /// The started activity, or <see langword="null"/> when no listener records it.
+    /// The activity, or <see langword="null"/> if no listener requests it.
     /// </returns>
     internal static Activity? StartGameSessionActivity(IMatchSession session)
     {
@@ -41,16 +41,16 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// Starts an activity for command execution using the session's trace context.
+    /// Traces command execution under the session activity.
     /// </summary>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     /// <param name="context">
-    /// The parent activity context used for tracing.
+    /// The parent trace context.
     /// </param>
     /// <returns>
-    /// The started activity, or <see langword="null"/> when no listener records it.
+    /// The activity, or <see langword="null"/> if no listener requests it.
     /// </returns>
     internal static IDisposable? StartCommandActivity(ICommand command, ActivityContext context)
     {
@@ -69,16 +69,16 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// Starts an activity for match startup using the session's trace context.
+    /// Traces match startup under the session activity.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="context">
-    /// The parent activity context used for tracing.
+    /// The parent trace context.
     /// </param>
     /// <returns>
-    /// The started activity, or <see langword="null"/> when no listener records it.
+    /// The activity, or <see langword="null"/> if no listener requests it.
     /// </returns>
     internal static IDisposable? StartGameActivity(
         MatchId matchId,

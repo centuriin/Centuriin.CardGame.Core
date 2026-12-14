@@ -9,7 +9,7 @@ public interface IInitialStateContext : IReadOnlyInitialStateContext
 {
     /// <inheritdoc cref="IReadOnlyInitialStateContext.Entities"/>
     /// <remarks>
-    /// This view also exposes entity and component editing operations.
+    /// Allows entity and component edits.
     /// </remarks>
     public new IEntitiesCollection Entities { get; }
 

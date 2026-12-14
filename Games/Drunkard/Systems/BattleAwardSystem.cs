@@ -11,7 +11,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Moves the accumulated battle cards to the winner's discard in play order.
+/// Awards battle cards to the winner's discard in play order.
 /// </summary>
 internal sealed class BattleAwardSystem : 
     ISystem, 

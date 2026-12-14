@@ -14,10 +14,7 @@ public interface IMatchLoader
     /// The match.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
     public Task LoadAsync(IMatch match, CancellationToken token);
 }

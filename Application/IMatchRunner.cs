@@ -3,24 +3,29 @@
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Creates, restores, and caches a session for a match description,
-/// then starts it only when its status is Created.
+/// Creates and runs match sessions.
 /// </summary>
 public interface IMatchRunner
 {
     /// <summary>
-    /// Creates, restores, and caches a session for the supplied match
-    /// description, then starts it only when its status is Created.
+    /// Creates, restores, and caches a session, starting it if still
+    /// <see cref="MatchStatus.Created"/>.
     /// </summary>
     /// <param name="description">
-    /// The match description used to create the session.
+    /// The match description.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
     /// The created match session.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="description"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// A session already exists for the match.
+    /// </exception>
     public Task<IMatchSession> RunGameAsync(
         MatchDescription description,
         CancellationToken token);

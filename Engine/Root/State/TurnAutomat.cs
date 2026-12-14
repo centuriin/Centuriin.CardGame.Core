@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.Root.State;
 
 /// <summary>
-/// Maintains the active player, queued turns, and an optional repeating player cycle.
+/// Maintains the turn queue and optional cycle.
 /// </summary>
 public sealed class TurnAutomat : ITurnAutomat
 {

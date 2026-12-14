@@ -15,15 +15,15 @@ public sealed class ComponentsCollection : IEnumerable<ComponentBase>
     public bool IsEmpty => _components.Count == 0;
 
     /// <summary>
-    /// Initializes a new <see cref="ComponentsCollection"/> instance.
+    /// Creates an empty component collection.
     /// </summary>
     public ComponentsCollection() { }
 
     /// <summary>
-    /// Initializes a new <see cref="ComponentsCollection"/> instance.
+    /// Creates a collection of the supplied components.
     /// </summary>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     public ComponentsCollection(
         IEnumerable<ComponentBase> components)
@@ -33,7 +33,7 @@ public sealed class ComponentsCollection : IEnumerable<ComponentBase>
     }
 
     /// <summary>
-    /// Adds components, replacing any existing components of the same concrete types.
+    /// Adds or replaces components by concrete type.
     /// </summary>
     /// <param name="components">
     /// The components to add or replace.
@@ -70,13 +70,14 @@ public sealed class ComponentsCollection : IEnumerable<ComponentBase>
     }
 
     /// <summary>
-    /// Checks whether a component of the requested concrete type is present.
+    /// Checks for a component by concrete type.
     /// </summary>
     /// <typeparam name="T">
     /// Concrete type of component.
     /// </typeparam>
     /// <returns>
-    /// <see langword="true"/> when the component exists; otherwise, <see langword="false"/>.
+    /// <see langword="true"/> when the component exists; otherwise,
+    /// <see langword="false"/>.
     /// </returns>
     public bool Has<T>() where T : ComponentBase =>
         _components.ContainsKey(typeof(T));

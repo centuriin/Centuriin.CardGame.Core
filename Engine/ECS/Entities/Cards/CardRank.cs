@@ -1,72 +1,72 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
 
 /// <summary>
-/// Ранг карты.
+/// Orders standard card ranks from two to ace.
 /// </summary>
 public enum CardRank : byte
 {
     /// <summary>
-    /// Двойка.
+    /// Two.
     /// </summary>
     Two = 2,
 
     /// <summary>
-    /// Тройка.
+    /// Three.
     /// </summary>
     Three = 3,
 
     /// <summary>
-    /// Четверка.
+    /// Four.
     /// </summary>
     Four = 4,
 
     /// <summary>
-    /// Пятерка.
+    /// Five.
     /// </summary>
     Five = 5,
 
     /// <summary>
-    /// Шестерка.
+    /// Six.
     /// </summary>
     Six = 6,
 
     /// <summary>
-    /// Семерка.
+    /// Seven.
     /// </summary>
     Seven = 7,
 
     /// <summary>
-    /// Восьмерка.
+    /// Eight.
     /// </summary>
     Eight = 8,
 
     /// <summary>
-    /// Девятка.
+    /// Nine.
     /// </summary>
     Nine = 9,
 
     /// <summary>
-    /// Десятка.
+    /// Ten.
     /// </summary>
     Ten = 10,
 
     /// <summary>
-    /// Валет.
+    /// Jack.
     /// </summary>
     Jack = 11,
 
     /// <summary>
-    /// Дама.
+    /// Queen.
     /// </summary>
     Queen = 12,
 
     /// <summary>
-    /// Король.
+    /// King.
     /// </summary>
     King = 13,
 
     /// <summary>
-    /// Туз.
+    /// Ace.
     /// </summary>
     Ace = 14
 }

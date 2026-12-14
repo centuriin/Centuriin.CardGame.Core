@@ -9,13 +9,13 @@ public interface IMatchState : IReadOnlyMatchState
 {
     /// <inheritdoc cref="IReadOnlyMatchState.TurnAutomat"/>
     /// <remarks>
-    /// This view also exposes turn queue editing operations.
+    /// Allows turn queue edits.
     /// </remarks>
     public new ITurnAutomat TurnAutomat { get; }
 
     /// <inheritdoc cref="IReadOnlyMatchState.Entities"/>
     /// <remarks>
-    /// This view also exposes entity and component editing operations.
+    /// Allows entity and component edits.
     /// </remarks>
     public new IEntitiesCollection Entities { get; }
 
@@ -25,5 +25,8 @@ public interface IMatchState : IReadOnlyMatchState
     /// <param name="newStatus">
     /// The match status to assign.
     /// </param>
+    /// <exception cref="System.ComponentModel.InvalidEnumArgumentException">
+    /// <paramref name="newStatus"/> is outside the defined match statuses.
+    /// </exception>
     public void ChangeStatus(MatchStatus newStatus);
 }

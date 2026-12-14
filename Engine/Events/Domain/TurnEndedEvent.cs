@@ -6,9 +6,9 @@ namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 /// Records the end of a player's turn.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="PlayerId">
-/// The identifier of the player entity whose turn changed.
+/// The player entity identifier.
 /// </param>
 public sealed record class TurnEndedEvent(MatchId MatchId, EntityId PlayerId) : IMatchEvent;

@@ -6,7 +6,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Events;
 
 /// <summary>
-/// Stores an ordered list of domain events and its match version.
+/// Pairs ordered events with their match version.
 /// </summary>
 internal sealed class MatchEventsBatch : IMatchEventsBatch
 {
@@ -17,7 +17,7 @@ internal sealed class MatchEventsBatch : IMatchEventsBatch
     public IReadOnlyList<IMatchEvent> Events { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchEventsBatch"/> instance.
+    /// Creates a <see cref="MatchEventsBatch"/>.
     /// </summary>
     /// <param name="currentGameVersion">
     /// The version assigned to the event batch.

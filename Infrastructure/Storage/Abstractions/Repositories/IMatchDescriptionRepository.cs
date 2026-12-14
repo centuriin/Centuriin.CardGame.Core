@@ -11,13 +11,13 @@ public interface IMatchDescriptionRepository
     /// Finds a match description by its identifier.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The matching value, or <see langword="null"/> when it is not found.
+    /// The stored match description, or <see langword="null"/> if one is missing.
     /// </returns>
     public Task<MatchDescription?> FindAsync(MatchId matchId, CancellationToken token);
 
@@ -25,13 +25,10 @@ public interface IMatchDescriptionRepository
     /// Stores a match description.
     /// </summary>
     /// <param name="gameDescription">
-    /// The match description containing players, type, and settings.
+    /// The match description, including players, type, and settings.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
     public Task AddAsync(MatchDescription gameDescription, CancellationToken token);
 }

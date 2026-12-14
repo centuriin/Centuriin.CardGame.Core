@@ -7,7 +7,7 @@
 public enum PlayerRole
 {
     /// <summary>
-    /// No value has been selected.
+    /// Unspecified.
     /// </summary>
     None = 0,
     /// <summary>

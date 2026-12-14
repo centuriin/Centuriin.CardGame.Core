@@ -8,12 +8,12 @@ namespace Centuriin.CardGame.Core.Engine.Root.State;
 public interface IMatchSnapshot
 {
     /// <summary>
-    /// Gets the identifier of the associated match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId MatchId { get; }
 
     /// <summary>
-    /// Gets the identifier of the match type stored in the snapshot.
+    /// Gets the saved match type identifier.
     /// </summary>
     public GameTypeId TypeId { get; }
 
@@ -23,7 +23,7 @@ public interface IMatchSnapshot
     public MatchStatus GameStatus { get; }
 
     /// <summary>
-    /// Gets the current match or snapshot version.
+    /// Gets the event-batch version stored in the snapshot.
     /// </summary>
     public MatchVersion Version { get; }
 
@@ -33,16 +33,16 @@ public interface IMatchSnapshot
     public EntityId LastEntityId { get; }
 
     /// <summary>
-    /// Gets the turn cycle and remaining queue at the stored version.
+    /// Gets the saved turn cycle and queue.
     /// </summary>
     /// <remarks>
-    /// The cycle and queue must both be initialized. A running match may have an empty queue
-    /// if its rules allow it.
+    /// Both arrays must be initialized. Match rules govern whether the queue may be empty
+    /// during play.
     /// </remarks>
     public TurnOrder Turns { get; }
 
     /// <summary>
-    /// Gets the entities available at the stored version, independent of the source match.
+    /// Gets the captured entities, independent of the source match.
     /// </summary>
     public IReadOnlyEntitiesCollection Entities { get; }
 }

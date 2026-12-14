@@ -4,7 +4,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Contains the events produced and applied by a successful authoritative operation.
+/// Carries the applied events from an authoritative operation.
 /// </summary>
 public sealed class ExecutedResult : IEngineResult
 {
@@ -17,7 +17,7 @@ public sealed class ExecutedResult : IEngineResult
     public IMatchEventsBatch Batch { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="ExecutedResult"/> instance.
+    /// Creates an <see cref="ExecutedResult"/>.
     /// </summary>
     /// <param name="batch">
     /// The ordered batch of domain events.

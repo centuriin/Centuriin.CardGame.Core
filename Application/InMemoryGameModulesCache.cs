@@ -11,7 +11,7 @@ public sealed class InMemoryGameModulesCache : IGameModulesCache
     private readonly Dictionary<GameTypeId, IGameModule> _gameModules;
 
     /// <summary>
-    /// Initializes a new <see cref="InMemoryGameModulesCache"/> instance.
+    /// Creates an <see cref="InMemoryGameModulesCache"/>.
     /// </summary>
     /// <param name="modules">
     /// The match type mappings supplied by the host.

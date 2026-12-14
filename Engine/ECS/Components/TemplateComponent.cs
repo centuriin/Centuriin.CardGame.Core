@@ -3,9 +3,9 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Components;
 
 /// <summary>
-/// Template component.
+/// Identifies the template from which an entity was created.
 /// </summary>
 /// <param name="TemplateId">
-/// Template id.
+/// The identifier of the source template.
 /// </param>
 public sealed record class TemplateComponent(TemplateId TemplateId) : ComponentBase;

@@ -1,6 +1,15 @@
 ﻿namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 
+/// <summary>
+/// Initializes the data required by registered game modules.
+/// </summary>
 public interface IApplicationStarter
 {
+    /// <summary>
+    /// Runs application startup for the registered game modules.
+    /// </summary>
+    /// <param name="token">
+    /// The cancellation token.
+    /// </param>
     public Task StartAsync(CancellationToken token);
 }

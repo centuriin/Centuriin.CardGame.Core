@@ -5,6 +5,12 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Console;
 
+/// <summary>
+/// Captures match values for the console restoration check.
+/// </summary>
+/// <remarks>
+/// Retains the current entity instances for comparison.
+/// </remarks>
 internal sealed class MatchState
 {
     private readonly MatchId _gameId;
@@ -15,6 +21,15 @@ internal sealed class MatchState
     private readonly TurnOrder _turnOrder;
     private readonly EntityBase[] _entities;
 
+    /// <summary>
+    /// Creates a <see cref="MatchState"/>.
+    /// </summary>
+    /// <param name="session">
+    /// The match session whose current values are captured.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="session"/> is <see langword="null"/>.
+    /// </exception>
     public MatchState(IMatchSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -34,6 +49,16 @@ internal sealed class MatchState
             .ToArray();
     }
 
+    /// <summary>
+    /// Compares match metadata, turn order, and entity values.
+    /// </summary>
+    /// <param name="other">
+    /// The captured match values to compare with this instance.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> if all captured values match.
+    /// Otherwise, <see langword="false"/>.
+    /// </returns>
     public bool HasSameValues(MatchState other) =>
         _gameId == other._gameId
         && _status == other._status

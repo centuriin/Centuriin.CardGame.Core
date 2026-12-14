@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Application.Events;
 
 /// <summary>
-/// Reports that a command was rejected without advancing the match version.
+/// Reports a command rejection at the unchanged match version.
 /// </summary>
 public sealed record class MatchCommandDeclinedEvent : IMatchApplicationEvent
 {
@@ -21,16 +21,16 @@ public sealed record class MatchCommandDeclinedEvent : IMatchApplicationEvent
     public ICommand Command { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchCommandDeclinedEvent"/> instance.
+    /// Creates a <see cref="MatchCommandDeclinedEvent"/>.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="gameVersion">
-    /// The version associated with the match operation.
+    /// The operation's match version.
     /// </param>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     public MatchCommandDeclinedEvent(
         MatchId matchId,

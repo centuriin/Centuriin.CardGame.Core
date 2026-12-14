@@ -8,8 +8,26 @@ using Serilog;
 
 namespace Centuriin.CardGame.Core.Hosting;
 
+/// <summary>
+/// Creates web application builders configured to host card game matches.
+/// </summary>
 public static class GameHost
 {
+    /// <summary>
+    /// Creates a configured game host builder.
+    /// </summary>
+    /// <param name="setup">
+    /// The callback that configures storage and at least one game module.
+    /// </param>
+    /// <returns>
+    /// The web application builder with the configured host services.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="setup"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration omits storage registration or game modules.
+    /// </exception>
     public static WebApplicationBuilder CreateBuilder(
         Action<GameHostOptionsBuilder> setup)
     {

@@ -16,7 +16,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
-/// Plays the participant's top card to their table.
+/// Moves the hand's lowest-position card to the player's table.
 /// </summary>
 internal sealed class PlayCardSystem :
     ISystem,

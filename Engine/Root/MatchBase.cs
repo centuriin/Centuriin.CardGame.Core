@@ -30,12 +30,12 @@ public abstract class MatchBase : IMatch
     public IReadOnlyMatchState State => _state;
 
     /// <summary>
-    /// Entity id provider.
+    /// Gets the allocator used to assign entity identifiers.
     /// </summary>
     protected IEntityIdProvider EntityIdProvider { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchBase"/> instance.
+    /// Creates a <see cref="MatchBase"/>.
     /// </summary>
     /// <param name="id">
     /// The match identifier.
@@ -50,10 +50,10 @@ public abstract class MatchBase : IMatch
     /// The allocator for entities in this match.
     /// </param>
     /// <param name="eventApplier">
-    /// The service used to apply recorded events.
+    /// The recorded-event applier.
     /// </param>
     /// <param name="commandValidator">
-    /// The validator used to check commands before execution.
+    /// The pre-execution command validator.
     /// </param>
     protected MatchBase(
         MatchId id,
@@ -193,21 +193,21 @@ public abstract class MatchBase : IMatch
     }
 
     /// <summary>
-    /// Performs the startup operation specific to the authoritative match or replica.
+    /// Runs startup for the match's role.
     /// </summary>
     /// <returns>
-    /// The execution, preparation, or rejection result and its match version.
+    /// The startup outcome and match version.
     /// </returns>
     protected abstract IEngineResult StartCore();
 
     /// <summary>
-    /// Performs command processing specific to the authoritative match or replica.
+    /// Processes a validated command for the match's role.
     /// </summary>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     /// <returns>
-    /// The execution, preparation, or rejection result and its match version.
+    /// The command outcome and match version.
     /// </returns>
     protected abstract IEngineResult ExecuteCore(ICommand command);
 

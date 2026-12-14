@@ -6,7 +6,7 @@
 public interface IMatchContext
 {
     /// <summary>
-    /// Gets the identifier of the associated match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId MatchId { get; }
 }

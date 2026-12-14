@@ -6,7 +6,7 @@
 public enum DeckType
 {
     /// <summary>
-    /// No value has been selected.
+    /// Unspecified.
     /// </summary>
     None,
 

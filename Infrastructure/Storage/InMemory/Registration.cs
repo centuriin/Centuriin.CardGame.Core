@@ -13,10 +13,10 @@ public static class Registration
     /// Registers the in-memory repositories.
     /// </summary>
     /// <param name="services">
-    /// The service collection to configure.
+    /// The target service collection.
     /// </param>
     /// <returns>
-    /// The service collection for further configuration.
+    /// The configured service collection.
     /// </returns>
     public static IServiceCollection UseInMemoryStorage(this IServiceCollection services) =>
         services

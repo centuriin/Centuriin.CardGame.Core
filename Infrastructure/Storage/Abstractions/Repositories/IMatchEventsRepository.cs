@@ -19,18 +19,18 @@ public interface IMatchEventsRepository
     /// The ordered batch of domain events to store.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="eventsBatch"/> is <see langword="null"/>.
+    /// </exception>
     public Task AddAsync(
         MatchId matchId,
         IMatchEventsBatch eventsBatch,
         CancellationToken token);
 
     /// <summary>
-    /// Reads recorded event batches for a match after the specified version, ordered by version.
+    /// Reads a match's batches after the given version.
     /// </summary>
     /// <param name="matchId">
     /// The identifier of the match whose recorded event batches are read.
@@ -39,13 +39,13 @@ public interface IMatchEventsRepository
     /// The exclusive lower bound for the batch version.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The recorded event batches for <paramref name="matchId"/> after <paramref name="version"/>, ordered by version.
+    /// Batches after <paramref name="version"/>, ordered by version.
     /// </returns>
     /// <remarks>
-    /// Duplicate versions are returned as recorded.
+    /// Preserves duplicate versions.
     /// </remarks>
     public Task<IReadOnlyList<IMatchEventsBatch>> ReadAfterAsync(
         MatchId matchId,

@@ -4,6 +4,6 @@
 /// Writes engine diagnostic messages without depending on a logging framework.
 /// </summary>
 /// <typeparam name="T">
-/// The type used as the logging category.
+/// The logging category type.
 /// </typeparam>
 public interface ICoreLogger<T> : ICoreLogger;

@@ -6,7 +6,7 @@
 public enum MatchStatus
 {
     /// <summary>
-    /// No value has been selected.
+    /// Unspecified.
     /// </summary>
     None,
 

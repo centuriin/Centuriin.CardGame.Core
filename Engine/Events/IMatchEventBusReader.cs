@@ -14,7 +14,8 @@ public interface IMatchEventBusReader
     /// The removed event, or <see langword="null"/> when the queue is empty.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when an event was removed; otherwise, <see langword="false"/>.
+    /// <see langword="true"/> when an event was removed; otherwise,
+    /// <see langword="false"/>.
     /// </returns>
     public bool TryRead(out IMatchEvent @event);
 }

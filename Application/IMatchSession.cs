@@ -5,76 +5,85 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Coordinates the lifecycle and command execution of a match session.
+/// Runs match lifecycle operations and commands.
 /// </summary>
 /// <remarks>
-/// Callers must serialize session operations and reads of its live state and version.
-/// Dispose the session when it is no longer needed.
-/// Removing a session through <see cref="IMatchSessionsCache.RemoveByGameIdAsync"/> also disposes it.
+/// Serialize operations and state or version reads for each session. Dispose it when
+/// finished or remove it through <see cref="IMatchSessionsCache.RemoveByGameIdAsync"/>.
 /// </remarks>
 public interface IMatchSession : IDisposable, IAsyncDisposable
 {
     /// <summary>
-    /// Gets the identifier of the associated match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId MatchId { get; }
 
     /// <summary>
-    /// Gets the identifier of the match type.
+    /// Gets the match type identifier.
     /// </summary>
     public GameTypeId GameTypeId { get; }
 
     /// <summary>
-    /// Gets the live read-only view of the match state.
+    /// Gets the live read-only match state.
     /// </summary>
     public IReadOnlyMatchState State { get; }
 
     /// <summary>
-    /// Gets the current event-batch version of the match.
+    /// Gets the current event-batch version.
     /// </summary>
     public MatchVersion Version { get; }
 
     /// <summary>
-    /// Starts the match and publishes the corresponding application notification.
+    /// Starts the match and publishes a startup notification.
     /// </summary>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
+    /// <exception cref="ObjectDisposedException">
+    /// The session has been disposed.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The match is outside the created state.
+    /// </exception>
     public Task StartAsync(CancellationToken token);
 
     /// <summary>
-    /// Validates a command, executes it when authoritative, and publishes the resulting notification.
+    /// Processes a command and publishes its outcome.
     /// </summary>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="command"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The session has been disposed.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The command targets another match, the match is outside the running state,
+    /// or validation rules are missing for the command type.
+    /// </exception>
     public Task ExecuteAsync(ICommand command, CancellationToken token);
 
     /// <summary>
-    /// Loads and applies recorded event batches after the current version and publishes the restored match version.
+    /// Replays batches after the current version.
     /// </summary>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// The recorded history is invalid, such as when it belongs to another match, skips or repeats a version,
-    /// or does not begin with a start event when restoring from session version 0.
+    /// An event belongs to another match, a batch skips or repeats a version, or replay
+    /// from version zero begins with an event other than a match start.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The session has been disposed.
     /// </exception>
     /// <remarks>
-    /// If no recorded batches follow the current version, this operation does nothing.
-    /// After all batches are applied successfully, one restored event is published with the resulting match version.
+    /// Publishes one restoration notification after replaying batches. An empty replay
+    /// leaves the session untouched.
     /// </remarks>
     public Task RestoreAsync(CancellationToken token);
 }

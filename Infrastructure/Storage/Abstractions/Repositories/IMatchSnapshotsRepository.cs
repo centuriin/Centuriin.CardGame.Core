@@ -15,24 +15,21 @@ public interface IMatchSnapshotsRepository
     /// The snapshot to store.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A task that completes when the operation finishes.
-    /// </returns>
     public Task AddOrUpdateSnapshotAsync(IMatchSnapshot snapshot, CancellationToken token);
 
     /// <summary>
     /// Finds a stored snapshot by match identifier.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The matching value, or <see langword="null"/> when it is not found.
+    /// The stored snapshot, or <see langword="null"/> if one is missing.
     /// </returns>
     public Task<IMatchSnapshot?> FindAsync(MatchId matchId, CancellationToken token);
 }

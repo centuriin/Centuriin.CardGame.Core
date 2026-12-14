@@ -6,11 +6,13 @@
 public abstract record class ComponentBase
 {
     /// <summary>
-    /// Creates a copy of the concrete component using the record copy constructor.
+    /// Copies the component using its record copy constructor.
     /// </summary>
+    /// <returns>
+    /// A copy of the concrete component.
+    /// </returns>
     /// <remarks>
-    /// Components with mutable reference values should copy those values in their
-    /// record copy constructor or override this method to return an independent copy.
+    /// Copy mutable references in the record copy constructor or override this method.
     /// </remarks>
     public virtual ComponentBase Copy() => this with { };
 }

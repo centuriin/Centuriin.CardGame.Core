@@ -8,13 +8,13 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Templates;
 public sealed class CardTemplate : TemplateBase
 {
     /// <summary>
-    /// Initializes a new <see cref="CardTemplate"/> instance.
+    /// Creates a <see cref="CardTemplate"/>.
     /// </summary>
     /// <param name="id">
     /// The template identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     public CardTemplate(
         TemplateId id,

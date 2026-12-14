@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Commands;
 public interface IConfigurableCommandValidator
 {
     /// <summary>
-    /// Adds a rule to the validation of every registered command type.
+    /// Adds a rule to every registered command type.
     /// </summary>
     /// <typeparam name="TRule">
     /// The command validation rule type.

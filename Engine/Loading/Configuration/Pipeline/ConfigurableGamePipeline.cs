@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.Events.Domain;
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 
 /// <summary>
-/// Builds an ordered collection of match systems and their event subscriptions.
+/// Builds the ordered system and subscription configuration.
 /// </summary>
 internal sealed class ConfigurableGamePipeline : IConfigurableGamePipeline
 {

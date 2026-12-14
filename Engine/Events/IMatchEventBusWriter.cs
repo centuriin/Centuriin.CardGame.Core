@@ -11,7 +11,7 @@ public interface IMatchEventBusWriter
     /// Appends an event to the end of the queue.
     /// </summary>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
     public void Write(IMatchEvent @event);
 }

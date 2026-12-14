@@ -1,9 +1,9 @@
 ﻿namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Instance match identifier.
+/// Identifies a match instance.
 /// </summary>
 /// <param name="Value">
-/// Value.
+/// The underlying unique identifier.
 /// </param>
 public readonly record struct MatchId(Guid Value);

@@ -10,14 +10,21 @@ namespace Centuriin.CardGame.Core.Engine.Commands;
 public interface ICommandValidator
 {
     /// <summary>
-    /// Checks the command against its registered rules and stops at the first failed rule.
+    /// Validates the command, stopping at the first failed rule.
     /// </summary>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the command passes validation; otherwise, <see langword="false"/>.
+    /// <see langword="true"/> when the command passes validation; otherwise,
+    /// <see langword="false"/>.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="command"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// No validation rules were registered for the command's concrete type.
+    /// </exception>
     public bool IsValid(ICommand command);
 
     /// <summary>
@@ -29,5 +36,12 @@ public interface ICommandValidator
     /// <param name="rules">
     /// The validation rules in evaluation order.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="commandType"/> or <paramref name="rules"/> is
+    /// <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// Validation rules were already registered for the command type.
+    /// </exception>
     public void AddValidation(Type commandType, ImmutableList<ICommandRule> rules);
 }

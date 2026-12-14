@@ -11,10 +11,10 @@ public interface IMatchSessionFactory
     /// Creates and loads a match session without starting it.
     /// </summary>
     /// <param name="description">
-    /// The match description used to create the session.
+    /// The match description.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
     /// The created match session.

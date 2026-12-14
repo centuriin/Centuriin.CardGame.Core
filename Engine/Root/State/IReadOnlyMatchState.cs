@@ -6,7 +6,7 @@ namespace Centuriin.CardGame.Core.Engine.Root.State;
 /// Exposes match state without editing operations.
 /// </summary>
 /// <remarks>
-/// This is a view of live state; it is not an independent immutable snapshot.
+/// Reflects live state changes.
 /// </remarks>
 public interface IReadOnlyMatchState
 {

@@ -16,6 +16,12 @@ public sealed class MatchSnapshotContext : IMatchSnapshotContext
     /// <summary>
     /// Initializes a context with the supplied snapshot.
     /// </summary>
+    /// <param name="snapshot">
+    /// The saved state used to initialize the associated match.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="snapshot"/> is <see langword="null"/>.
+    /// </exception>
     public MatchSnapshotContext(IMatchSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);

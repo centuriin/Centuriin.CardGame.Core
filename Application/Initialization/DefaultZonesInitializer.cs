@@ -13,7 +13,7 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates zones from templates and assigns owners to hands, decks, and per-player slots.
+/// Creates zones and assigns owners to hands, decks, and per-player slots.
 /// </summary>
 public sealed class DefaultZonesInitializer : IEntityInitializer
 {
@@ -21,13 +21,13 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
     private readonly IEntityFactory<Zone, ZoneTemplate> _factory;
 
     /// <summary>
-    /// Initializes a new <see cref="DefaultZonesInitializer"/> instance.
+    /// Creates a <see cref="DefaultZonesInitializer"/>.
     /// </summary>
     /// <param name="templatesRepository">
-    /// The repository used to retrieve zone templates.
+    /// The zone template repository.
     /// </param>
     /// <param name="factory">
-    /// The factory used to create the required entities or rules.
+    /// The zone factory.
     /// </param>
     public DefaultZonesInitializer(
         ITemplatesRepository templatesRepository,

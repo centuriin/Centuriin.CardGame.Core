@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Commands;
 /// Requests a card play by a Drunkard participant.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="Actor">
 /// The identifier of the player making the request.

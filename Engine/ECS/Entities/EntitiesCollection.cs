@@ -24,7 +24,7 @@ public sealed class EntitiesCollection : IEntitiesCollection
     /// The entities to process.
     /// </param>
     /// <remarks>
-    /// The entity instances are shared with the source; they are not cloned.
+    /// Shares entity instances with the source.
     /// </remarks>
     public EntitiesCollection(IEnumerable<EntityBase> entities)
     {

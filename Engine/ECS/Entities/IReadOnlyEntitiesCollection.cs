@@ -20,8 +20,14 @@ public interface IReadOnlyEntitiesCollection : IEnumerable<EntityBase>
     /// The entity identifier.
     /// </param>
     /// <returns>
-    /// The entity or component of the requested type.
+    /// The entity with the specified concrete type and identifier.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The entity type has no entry.
+    /// </exception>
+    /// <exception cref="KeyNotFoundException">
+    /// The type exists but the identifier is missing.
+    /// </exception>
     public TEntity Get<TEntity>(EntityId id)
         where TEntity : EntityBase;
 

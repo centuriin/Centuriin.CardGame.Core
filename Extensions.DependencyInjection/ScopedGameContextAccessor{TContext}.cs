@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Loads a match context through a keyed accessor in a temporary scope.
+/// Loads match context through a scoped keyed accessor.
 /// </summary>
 /// <typeparam name="TContext">
 /// The match context type to load.
@@ -17,10 +17,10 @@ internal sealed class ScopedGameContextAccessor<TContext> : IMatchContextAccesso
     private readonly IServiceScopeFactory _scopeFactory;
 
     /// <summary>
-    /// Initializes a new <see cref="ScopedGameContextAccessor{TContext}"/> instance.
+    /// Creates a <see cref="ScopedGameContextAccessor{TContext}"/>.
     /// </summary>
     /// <param name="scopeFactory">
-    /// The factory used to create dependency injection scopes.
+    /// The service scope factory.
     /// </param>
     public ScopedGameContextAccessor(IServiceScopeFactory scopeFactory)
     {

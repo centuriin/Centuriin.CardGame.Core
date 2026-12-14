@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 // Todo: maybe need to create other DI collection for match 
 /// <summary>
-/// Owns a match session and the dependency injection scope used by that session.
+/// Owns a match session and its service scope.
 /// </summary>
 internal sealed class ScopedGameSession : IMatchSession
 {
@@ -31,13 +31,13 @@ internal sealed class ScopedGameSession : IMatchSession
     public MatchVersion Version => _session.Version;
 
     /// <summary>
-    /// Initializes a new <see cref="ScopedGameSession"/> instance.
+    /// Creates a <see cref="ScopedGameSession"/>.
     /// </summary>
     /// <param name="scope">
     /// The dependency injection scope owned by the session.
     /// </param>
     /// <param name="session">
-    /// The match session associated with the operation.
+    /// The match session.
     /// </param>
     public ScopedGameSession(AsyncServiceScope scope, IMatchSession session)
     {

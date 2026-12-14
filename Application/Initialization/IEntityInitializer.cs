@@ -19,10 +19,10 @@ public interface IEntityInitializer
     /// The initial state populated by preceding initializers.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The entities to add to the initial state.
+    /// The contributed entities.
     /// </returns>
     public Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
         MatchDescription description,

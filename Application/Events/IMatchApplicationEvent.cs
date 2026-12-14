@@ -9,12 +9,12 @@ namespace Centuriin.CardGame.Core.Application.Events;
 public interface IMatchApplicationEvent
 {
     /// <summary>
-    /// Gets the identifier of the associated match.
+    /// Gets the match identifier.
     /// </summary>
     public MatchId MatchId { get; }
 
     /// <summary>
-    /// Gets the match version associated with this value.
+    /// Gets the associated match version.
     /// </summary>
     public MatchVersion MatchVersion { get; }
 }

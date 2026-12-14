@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Entities;
 
 /// <summary>
-/// Provides an entity identifier and components indexed by their concrete types.
+/// Identifies an entity and indexes its components by concrete type.
 /// </summary>
 public abstract class EntityBase
 {
@@ -15,7 +15,7 @@ public abstract class EntityBase
     public EntityId Id { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="EntityBase"/> instance.
+    /// Creates an <see cref="EntityBase"/>.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
@@ -26,13 +26,13 @@ public abstract class EntityBase
     }
 
     /// <summary>
-    /// Initializes a new <see cref="EntityBase"/> instance.
+    /// Creates an <see cref="EntityBase"/>.
     /// </summary>
     /// <param name="id">
     /// The entity identifier.
     /// </param>
     /// <param name="components">
-    /// The components assigned to the entity or template.
+    /// The initial components.
     /// </param>
     protected EntityBase(
         EntityId id,
@@ -44,11 +44,14 @@ public abstract class EntityBase
     }
 
     /// <summary>
-    /// Creates a copy of the concrete entity with a new collection of copied components.
+    /// Copies the entity and its components.
     /// </summary>
+    /// <returns>
+    /// A new entity of the same type with the same identifier and copied components.
+    /// </returns>
     /// <remarks>
-    /// Derived entities with additional mutable references should override this method
-    /// and copy those references on the instance returned by the base implementation.
+    /// Derived entities should override this method to copy additional mutable
+    /// references.
     /// </remarks>
     public virtual EntityBase Copy()
     {
@@ -60,8 +63,18 @@ public abstract class EntityBase
     }
 
     /// <summary>
-    /// Compares the concrete entity type, identifier and components.
+    /// Compares the entity's concrete type, identifier, and component values.
     /// </summary>
+    /// <param name="other">
+    /// The entity to compare with this instance.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> if the type, identifier, and component values match.
+    /// Otherwise, <see langword="false"/>.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="other"/> is <see langword="null"/>.
+    /// </exception>
     public bool HasSameComponents(EntityBase other)
     {
         ArgumentNullException.ThrowIfNull(other);

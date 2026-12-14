@@ -3,9 +3,9 @@
 namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Indicates that a replica operation is prepared for execution by an external authority.
+/// Reports that a replica operation is ready for authoritative execution.
 /// </summary>
 /// <param name="MatchVersion">
-/// The version associated with the match operation.
+/// The operation's match version.
 /// </param>
 public sealed record class PreparedResult(MatchVersion MatchVersion) : IEngineResult;

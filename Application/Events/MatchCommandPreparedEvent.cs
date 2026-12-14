@@ -21,16 +21,16 @@ public sealed class MatchCommandPreparedEvent : IMatchApplicationEvent
     public ICommand Command { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="MatchCommandPreparedEvent"/> instance.
+    /// Creates a <see cref="MatchCommandPreparedEvent"/>.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="gameVersion">
-    /// The version associated with the match operation.
+    /// The operation's match version.
     /// </param>
     /// <param name="command">
-    /// The command to validate or execute.
+    /// The command to process.
     /// </param>
     public MatchCommandPreparedEvent(
         MatchId matchId,

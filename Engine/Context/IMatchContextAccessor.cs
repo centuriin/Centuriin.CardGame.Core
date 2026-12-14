@@ -13,10 +13,10 @@ public interface IMatchContextAccessor<TContext>
     /// Loads the context associated with a match.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
     /// The context associated with the requested match.

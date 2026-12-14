@@ -17,10 +17,10 @@ public sealed class GamePipelineLoader : IMatchLoader
     private readonly ConfigurableGamePipeline _configurableGamePipeline = new();
 
     /// <summary>
-    /// Initializes a new <see cref="GamePipelineLoader"/> instance.
+    /// Creates a <see cref="GamePipelineLoader"/>.
     /// </summary>
     /// <param name="profileContextAccessor">
-    /// The accessor used to load the match profile.
+    /// The match profile accessor.
     /// </param>
     /// <param name="consumingDispatcher">
     /// The dispatcher used to invoke state-changing subscribers.
@@ -29,7 +29,7 @@ public sealed class GamePipelineLoader : IMatchLoader
     /// The dispatcher used to invoke event-producing subscribers.
     /// </param>
     /// <param name="systemFactory">
-    /// The factory used to create configured match systems.
+    /// The factory for configured systems.
     /// </param>
     public GamePipelineLoader(
         IMatchContextAccessor<IGameProfileContext> profileContextAccessor,

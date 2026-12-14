@@ -21,10 +21,10 @@ public sealed class NewMatchEventsBatchCreatedEvent : IMatchApplicationEvent
     public IMatchEventsBatch Batch { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="NewMatchEventsBatchCreatedEvent"/> instance.
+    /// Creates a <see cref="NewMatchEventsBatchCreatedEvent"/>.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="batch">
     /// The ordered batch of domain events.

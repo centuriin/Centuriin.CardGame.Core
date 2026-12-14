@@ -10,7 +10,7 @@ namespace Centuriin.CardGame.Core.Application.Modulation;
 public interface IGameModule
 {
     /// <summary>
-    /// Gets the unique key used for the module's core extension points.
+    /// Gets the module's unique registration key.
     /// </summary>
     public string Key { get; }
 
@@ -20,7 +20,7 @@ public interface IGameModule
     public IGameProfile GameProfile { get; }
 
     /// <summary>
-    /// Startup profile.
+    /// Gets the module's startup templates and decks.
     /// </summary>
     public IStartupProfile StartupProfile { get; }
 

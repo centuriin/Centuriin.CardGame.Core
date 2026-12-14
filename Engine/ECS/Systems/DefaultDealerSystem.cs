@@ -11,7 +11,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 
 /// <summary>
-/// Produces the initial card-dealing events for zones that request starting cards.
+/// Produces initial deal events for zones requesting cards.
 /// </summary>
 public sealed class DefaultDealerSystem :
     ISystem,
@@ -20,13 +20,13 @@ public sealed class DefaultDealerSystem :
     private readonly IRandomProvider _randomProvider;
 
     /// <summary>
-    /// Creates new instance of <see cref="DefaultDealerSystem"/>.
+    /// Creates a <see cref="DefaultDealerSystem"/>.
     /// </summary>
     /// <param name="randomProvider">
-    /// Random provider.
+    /// The random provider used to shuffle the cards before dealing.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// When <paramref name="randomProvider"/> was <see langword="null"/>.
+    /// <paramref name="randomProvider"/> is <see langword="null"/>.
     /// </exception>
     public DefaultDealerSystem(IRandomProvider randomProvider)
     {

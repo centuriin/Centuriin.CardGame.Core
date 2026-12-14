@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Engine;
 public interface IEngineResult
 {
     /// <summary>
-    /// Gets the match version associated with this value.
+    /// Gets the associated match version.
     /// </summary>
     public MatchVersion MatchVersion { get; }
 }

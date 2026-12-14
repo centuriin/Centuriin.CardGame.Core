@@ -4,25 +4,25 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Events.Dispatching;
 
 /// <summary>
-/// Produces successor events from a domain event and the current match state.
+/// Defines a subscriber that produces successor events.
 /// </summary>
 /// <typeparam name="TEvent">
-/// The event type handled by this contract.
+/// The handled event type.
 /// </typeparam>
 public interface IProducingSubscriber<TEvent>
     where TEvent : IMatchEvent
 {
     /// <summary>
-    /// Handles a domain event using the state and capabilities supplied by the dispatcher.
+    /// Queues successor events for the given event and state.
     /// </summary>
     /// <param name="event">
-    /// The domain or application event to process.
+    /// The event to process.
     /// </param>
     /// <param name="readOnlyGameState">
-    /// The current match state available for reading.
+    /// The read-only match state.
     /// </param>
     /// <param name="eventBusWriter">
-    /// The queue writer used to publish successor events.
+    /// The queue writer for successor events.
     /// </param>
     public void OnEvent(
         TEvent @event,

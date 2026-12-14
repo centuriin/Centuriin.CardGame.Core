@@ -8,17 +8,17 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 /// Adapts Microsoft.Extensions.Logging to the engine logging contracts.
 /// </summary>
 /// <typeparam name="T">
-/// The type used as the logging category.
+/// The logging category type.
 /// </typeparam>
 internal sealed class CoreLoggerAdapter<T> : MyEngine.ICoreLogger<T>
 {
     private readonly ILogger<T> _logger;
 
     /// <summary>
-    /// Initializes a new <see cref="CoreLoggerAdapter{T}"/> instance.
+    /// Creates a <see cref="CoreLoggerAdapter{T}"/>.
     /// </summary>
     /// <param name="logger">
-    /// The logger used for diagnostics.
+    /// The diagnostic logger.
     /// </param>
     public CoreLoggerAdapter(ILogger<T> logger)
     {

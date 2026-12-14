@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 
 /// <summary>
-/// Describes link on external (global) player.
+/// Links a player entity to its external player identifier.
 /// </summary>
 public sealed record class PlayerIdentifierComponent : ComponentBase
 {
@@ -16,7 +16,7 @@ public sealed record class PlayerIdentifierComponent : ComponentBase
     public PlayerId PlayerId { get; }
 
     /// <summary>
-    /// Initializes a new <see cref="PlayerIdentifierComponent"/> instance.
+    /// Creates a <see cref="PlayerIdentifierComponent"/>.
     /// </summary>
     /// <param name="playerId">
     /// The external player identifier.

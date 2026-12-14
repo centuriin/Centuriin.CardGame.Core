@@ -3,10 +3,10 @@
 namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 
 /// <summary>
-/// Records the card and destination zone selected by a dealing system.
+/// Records a dealt card and its destination.
 /// </summary>
 /// <param name="MatchId">
-/// The identifier of the associated match.
+/// The match identifier.
 /// </param>
 /// <param name="CardId">
 /// The identifier of the dealt card.

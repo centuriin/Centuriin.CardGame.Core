@@ -16,13 +16,13 @@ public sealed class CommandValidator : ICommandValidator
     private readonly Dictionary<Type, ImmutableList<ICommandRule>> _validationMap = [];
 
     /// <summary>
-    /// Initializes a new <see cref="CommandValidator"/> instance.
+    /// Creates a <see cref="CommandValidator"/>.
     /// </summary>
     /// <param name="logger">
-    /// The logger used for diagnostics.
+    /// The diagnostic logger.
     /// </param>
     /// <param name="gameState">
-    /// The match state used by the operation.
+    /// The match state.
     /// </param>
     public CommandValidator(
         ICoreLogger<CommandValidator> logger,

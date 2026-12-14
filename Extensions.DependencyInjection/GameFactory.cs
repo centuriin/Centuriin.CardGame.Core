@@ -13,10 +13,10 @@ internal sealed class GameFactory : IMatchFactory
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    /// Initializes a new <see cref="GameFactory"/> instance.
+    /// Creates a <see cref="GameFactory"/>.
     /// </summary>
     /// <param name="serviceProvider">
-    /// The service provider used to create dependencies.
+    /// The service provider for dependencies.
     /// </param>
     public GameFactory(IServiceProvider serviceProvider)
     {

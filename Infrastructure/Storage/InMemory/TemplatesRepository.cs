@@ -4,10 +4,14 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
+/// <summary>
+/// Indexes templates by match type and concrete template type.
+/// </summary>
 internal sealed class TemplatesRepository : ITemplatesRepository
 {
     private readonly Dictionary<GameTypeId, Dictionary<Type, List<TemplateBase>>> _storage = new();
 
+    /// <inheritdoc/>
     public Task<bool> HasTemplatesAsync(
         GameTypeId gameTypeId,
         CancellationToken token)
@@ -17,6 +21,7 @@ internal sealed class TemplatesRepository : ITemplatesRepository
         return Task.FromResult(_storage.ContainsKey(gameTypeId));
     }
 
+    /// <inheritdoc/>
     public Task InitTemplatesAsync(
         GameTypeId gameTypeId,
         IEnumerable<TemplateBase> templates,
@@ -39,6 +44,7 @@ internal sealed class TemplatesRepository : ITemplatesRepository
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc/>
     public Task<IReadOnlyCollection<TTemplate>> GetTemplatesAsync<TTemplate>(
         GameTypeId gameTypeId,
         CancellationToken token)

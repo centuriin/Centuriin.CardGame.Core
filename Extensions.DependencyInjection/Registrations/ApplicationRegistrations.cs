@@ -11,8 +11,27 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
+/// <summary>
+/// Registers the services used to run card game matches.
+/// </summary>
 public static partial class ApplicationRegistrations
 {
+    /// <summary>
+    /// Registers application services for authoritative matches or replicas.
+    /// </summary>
+    /// <param name="services">
+    /// The target service collection.
+    /// </param>
+    /// <param name="setupBuilder">
+    /// The options callback, or <see langword="null"/> to use replica mode
+    /// with no game modules.
+    /// </param>
+    /// <returns>
+    /// The configured service collection.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> is <see langword="null"/>.
+    /// </exception>
     public static IServiceCollection AddCardGameApplication(
         this IServiceCollection services,
         Action<RegistrationOptionsBuilder>? setupBuilder = null)

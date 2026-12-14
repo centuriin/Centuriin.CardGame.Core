@@ -7,7 +7,7 @@ using Centuriin.CardGame.Core.Engine.Root;
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Creates match sessions for a specific match type.
+/// Creates and loads sessions for one match implementation.
 /// </summary>
 /// <typeparam name="TMatch">
 /// The match implementation created for each session.
@@ -21,7 +21,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
 
     /// <summary>
-    /// Initializes a new <see cref="MatchSessionFactory{TGame}"/> instance.
+    /// Creates a <see cref="MatchSessionFactory{TMatch}"/>.
     /// </summary>
     /// <param name="gameFactory">
     /// The factory used to create match instances.

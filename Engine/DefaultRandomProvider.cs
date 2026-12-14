@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Default random provider.
+/// Provides random selection and shuffling using the shared random generator.
 /// </summary>
 public sealed class DefaultRandomProvider : IRandomProvider
 {

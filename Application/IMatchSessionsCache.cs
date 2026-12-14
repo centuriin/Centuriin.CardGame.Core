@@ -11,13 +11,13 @@ public interface IMatchSessionsCache
     /// Finds a cached match session by its identifier.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The matching value, or <see langword="null"/> when it is not found.
+    /// The cached match session, or <see langword="null"/> if one is missing.
     /// </returns>
     public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token);
 
@@ -25,27 +25,21 @@ public interface IMatchSessionsCache
     /// Adds or replaces the cached session for a match identifier.
     /// </summary>
     /// <param name="session">
-    /// The match session associated with the operation.
+    /// The match session.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A value task that completes when the operation finishes.
-    /// </returns>
     public ValueTask AddAsync(IMatchSession session, CancellationToken token);
 
     /// <summary>
-    /// Removes the cached session and waits for its disposal when present.
+    /// Removes and disposes any cached session for the match.
     /// </summary>
     /// <param name="matchId">
-    /// The identifier of the match.
+    /// The match identifier.
     /// </param>
     /// <param name="token">
-    /// The cancellation token for the operation.
+    /// The cancellation token.
     /// </param>
-    /// <returns>
-    /// A value task that completes when the operation finishes.
-    /// </returns>
     public ValueTask RemoveByGameIdAsync(MatchId matchId, CancellationToken token);
 }

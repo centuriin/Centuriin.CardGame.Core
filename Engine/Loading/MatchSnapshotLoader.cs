@@ -3,10 +3,22 @@ using Centuriin.CardGame.Core.Engine.Root;
 
 namespace Centuriin.CardGame.Core.Engine.Loading;
 
+/// <summary>
+/// Initializes a match from its saved snapshot.
+/// </summary>
 public sealed class MatchSnapshotLoader : IMatchLoader
 {
     private readonly IMatchContextAccessor<IMatchSnapshotContext> _snapshotContextAccessor;
 
+    /// <summary>
+    /// Creates a <see cref="MatchSnapshotLoader"/>.
+    /// </summary>
+    /// <param name="snapshotContextAccessor">
+    /// The snapshot accessor.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="snapshotContextAccessor"/> is <see langword="null"/>.
+    /// </exception>
     public MatchSnapshotLoader(
         IMatchContextAccessor<IMatchSnapshotContext> snapshotContextAccessor)
     {

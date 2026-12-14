@@ -4,7 +4,7 @@ using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration;
 
 /// <summary>
-/// Defines a match module key, event pipeline, and command validation configuration.
+/// Defines the match event pipeline and command validation rules.
 /// </summary>
 public interface IGameProfile
 {

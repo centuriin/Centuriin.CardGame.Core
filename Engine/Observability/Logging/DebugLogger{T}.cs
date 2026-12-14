@@ -6,7 +6,7 @@ namespace Centuriin.CardGame.Core.Engine.Observability.Logging;
 /// Writes engine diagnostic messages to the debugger output.
 /// </summary>
 /// <typeparam name="T">
-/// The type used as the logging category.
+/// The logging category type.
 /// </typeparam>
 public sealed class DebugLogger<T> : ICoreLogger<T>
 {

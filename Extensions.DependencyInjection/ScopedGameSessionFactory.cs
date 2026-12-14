@@ -6,14 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Loads and creates an authoritative match in a dedicated dependency injection scope.
+/// Creates and loads a session in its own service scope.
 /// </summary>
 internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
     /// <summary>
-    /// Initializes a new <see cref="ScopedGameSessionFactory"/> instance.
+    /// Creates a <see cref="ScopedGameSessionFactory"/>.
     /// </summary>
     /// <param name="serviceScopeFactory">
     /// The factory used to create a dedicated scope for each session.

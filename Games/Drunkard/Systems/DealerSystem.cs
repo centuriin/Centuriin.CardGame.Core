@@ -26,13 +26,13 @@ internal sealed class DealerSystem :
     private readonly IRandomProvider _randomProvider;
 
     /// <summary>
-    /// Creates new instance of <see cref="DealerSystem"/>.
+    /// Creates a <see cref="DealerSystem"/>.
     /// </summary>
     /// <param name="randomProvider">
-    /// Random provider.
+    /// The random provider used to shuffle the cards before dealing.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// When <paramref name="randomProvider"/> was <see langword="null"/>.
+    /// <paramref name="randomProvider"/> is <see langword="null"/>.
     /// </exception>
     public DealerSystem(IRandomProvider randomProvider)
     {

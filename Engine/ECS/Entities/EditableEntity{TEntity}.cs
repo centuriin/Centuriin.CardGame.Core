@@ -3,10 +3,10 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Entities;
 
 /// <summary>
-/// Mutable entity wrapper.
+/// Wraps an entity and provides operations for editing its components.
 /// </summary>
 /// <typeparam name="TEntity">
-/// Entity type.
+/// The type of entity being edited.
 /// </typeparam>
 public readonly struct EditableEntity<TEntity>
     where TEntity : EntityBase
@@ -17,12 +17,12 @@ public readonly struct EditableEntity<TEntity>
     public EntityId Id => _entity.Id;
 
     /// <summary>
-    /// Wrapped entity.
+    /// Gets the underlying entity.
     /// </summary>
     public TEntity Entity => _entity;
 
     /// <summary>
-    /// Initializes a new <see cref="EditableEntity{TEntity}"/> instance.
+    /// Creates an <see cref="EditableEntity{TEntity}"/>.
     /// </summary>
     /// <param name="entity">
     /// The entity to wrap and edit.
@@ -70,7 +70,7 @@ public readonly struct EditableEntity<TEntity>
     /// The editable wrapper whose underlying entity is returned.
     /// </param>
     /// <returns>
-    /// The resulting value.
+    /// The underlying entity referenced by the wrapper.
     /// </returns>
     public static implicit operator TEntity(EditableEntity<TEntity> c) => c._entity;
 }
