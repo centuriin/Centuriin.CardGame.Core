@@ -1,6 +1,7 @@
-﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
+namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 
 /// <summary>
 /// Seeds missing player decks for a match type.

@@ -1,4 +1,21 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Centuriin.CardGame.Core.Engine.Logic;
+using Centuriin.CardGame.Core.Engine.Logic.Commands;
+using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.Logic.ECS.Factories;
+using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
+using Centuriin.CardGame.Core.Engine.Logic.Engine;
+using Centuriin.CardGame.Core.Engine.Logic.Events;
+using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
+using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
+using Centuriin.CardGame.Core.Engine.Logic.Profiles.Commands;
+using Centuriin.CardGame.Core.Engine.Logic.Profiles.Pipeline;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
+
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 

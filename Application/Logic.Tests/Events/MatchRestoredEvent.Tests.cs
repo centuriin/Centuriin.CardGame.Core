@@ -1,12 +1,13 @@
-using Centuriin.CardGame.Core.Application.Events;
+using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Engine.Models;
 
 using FluentAssertions;
 
 using Xunit;
 
-namespace Centuriin.CardGame.Core.Application.Tests.Events;
+namespace Centuriin.CardGame.Core.Application.Logic.Tests.Events;
 
-public sealed class GameAbortedEventTests
+public sealed class MatchRestoredEventTests
 {
     [Fact(DisplayName = "Can be created.")]
     [Trait("Category", "Unit")]
@@ -17,7 +18,7 @@ public sealed class GameAbortedEventTests
         var gameVersion = new MatchVersion(7);
 
         // Act
-        var @event = new MatchAbortedEvent(matchId, gameVersion);
+        var @event = new MatchRestoredEvent(matchId, gameVersion);
 
         // Assert
         @event.MatchId.Should().Be(matchId);

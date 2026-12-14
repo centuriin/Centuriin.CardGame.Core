@@ -1,4 +1,4 @@
-namespace Centuriin.CardGame.Core.Application.Modulation;
+namespace Centuriin.CardGame.Core.Application.Logic.Modulation;
 
 /// <summary>
 /// Declares ordinary scoped dependencies of a match module.

@@ -1,6 +1,9 @@
-﻿using Centuriin.CardGame.Core.Application;
-using Centuriin.CardGame.Core.Application.Events;
+﻿using Centuriin.CardGame.Core.Application.Logic;
+using Centuriin.CardGame.Core.Application.Logic.Events;
 using Centuriin.CardGame.Core.Console;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Hosting;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;

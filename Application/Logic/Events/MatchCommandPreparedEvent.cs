@@ -1,4 +1,7 @@
-﻿namespace Centuriin.CardGame.Core.Application.Events;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Events;
 
 /// <summary>
 /// Reports that a replica validated a command for external execution.

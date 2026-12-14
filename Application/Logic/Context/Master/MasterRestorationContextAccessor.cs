@@ -1,6 +1,9 @@
+using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Events;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application.Context.Master;
+namespace Centuriin.CardGame.Core.Application.Logic.Context.Master;
 
 /// <summary>
 /// Reads recorded batches after the cached match session's version.

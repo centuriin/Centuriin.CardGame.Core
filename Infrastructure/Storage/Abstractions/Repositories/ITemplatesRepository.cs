@@ -1,4 +1,7 @@
-﻿namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
+
+namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
 /// Stores and retrieves entity templates by match type.

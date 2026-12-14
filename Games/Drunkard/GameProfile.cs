@@ -2,6 +2,12 @@ using Centuriin.CardGame.Core.Drunkard.Commands;
 using Centuriin.CardGame.Core.Drunkard.Commands.Rules;
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
+using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
+using Centuriin.CardGame.Core.Engine.Models.Events;
+using Centuriin.CardGame.Core.Engine.Models.Profiles;
+using Centuriin.CardGame.Core.Engine.Models.Profiles.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Profiles.Pipeline;
 
 namespace Centuriin.CardGame.Core.Drunkard;
 

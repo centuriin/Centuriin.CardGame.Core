@@ -1,5 +1,7 @@
 ﻿using System.Collections.Concurrent;
 
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;

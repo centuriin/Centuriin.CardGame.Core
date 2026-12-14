@@ -1,8 +1,10 @@
 ﻿using System.Reflection;
 
-using Centuriin.CardGame.Core.Application;
-using Centuriin.CardGame.Core.Application.Events;
-using Centuriin.CardGame.Core.Application.Modulation;
+using Centuriin.CardGame.Core.Application.Logic;
+using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Application.Logic.Modulation;
+using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
 using Microsoft.Extensions.DependencyInjection;

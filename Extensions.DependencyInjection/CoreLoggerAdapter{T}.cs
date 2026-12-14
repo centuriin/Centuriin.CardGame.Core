@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 
-using MyEngine = Centuriin.CardGame.Core.Engine.Observability.Logging;
+using MyEngine = Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 

@@ -1,4 +1,8 @@
-﻿namespace Centuriin.CardGame.Core.Application.Initialization;
+﻿using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Initialization;
 
 /// <summary>
 /// Creates entities from the match description and existing entities.

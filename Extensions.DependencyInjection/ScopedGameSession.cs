@@ -1,4 +1,7 @@
-using Centuriin.CardGame.Core.Application;
+using Centuriin.CardGame.Core.Application.Logic;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 
 using Microsoft.Extensions.DependencyInjection;
 

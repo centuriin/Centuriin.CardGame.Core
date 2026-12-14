@@ -1,6 +1,8 @@
 ﻿using System.Collections.Concurrent;
 
-namespace Centuriin.CardGame.Core.Application;
+using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Stores match sessions in a concurrent in-memory dictionary.

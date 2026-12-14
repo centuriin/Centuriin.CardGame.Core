@@ -1,3 +1,12 @@
+using Centuriin.CardGame.Core.Engine.Logic;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+
 namespace Centuriin.CardGame.Core.Drunkard.Events;
 
 /// <summary>

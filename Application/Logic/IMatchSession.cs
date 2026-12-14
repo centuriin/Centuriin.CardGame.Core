@@ -1,4 +1,8 @@
-namespace Centuriin.CardGame.Core.Application;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
+
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Runs match lifecycle operations and commands.

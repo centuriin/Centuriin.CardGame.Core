@@ -1,4 +1,6 @@
-using Centuriin.CardGame.Core.Application.Events;
+using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Events;
 
 using FluentAssertions;
 
@@ -6,9 +8,9 @@ using Moq;
 
 using Xunit;
 
-namespace Centuriin.CardGame.Core.Application.Tests.Events;
+namespace Centuriin.CardGame.Core.Application.Logic.Tests.Events;
 
-public sealed class NewGameEventsBatchCreatedEventTests
+public sealed class NewMatchEventsBatchCreatedEventTests
 {
     [Fact(DisplayName = "Can be created with the match and batch version.")]
     [Trait("Category", "Unit")]

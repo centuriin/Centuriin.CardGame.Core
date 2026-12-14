@@ -1,3 +1,6 @@
+using Centuriin.CardGame.Core.Drunkard.Events;
+using Centuriin.CardGame.Core.Engine.Models;
+
 using FluentAssertions;
 
 using Xunit;

@@ -1,6 +1,11 @@
-﻿using Centuriin.CardGame.Core.Application.Events;
+﻿using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Engine.Logic;
+using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Logic.Engine;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Engine;
 
-namespace Centuriin.CardGame.Core.Application;
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Creates and loads sessions for one match implementation.

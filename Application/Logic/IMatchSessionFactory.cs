@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Creates match sessions and their match-scoped dependencies.

@@ -1,7 +1,11 @@
-﻿using Centuriin.CardGame.Core.Application.Initialization;
+﻿using Centuriin.CardGame.Core.Application.Logic.Initialization;
+using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application.Context.Master;
+namespace Centuriin.CardGame.Core.Application.Logic.Context.Master;
 
 /// <summary>
 /// Loads or creates the match snapshot.

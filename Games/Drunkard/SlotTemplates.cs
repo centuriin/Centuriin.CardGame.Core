@@ -1,3 +1,5 @@
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
+
 namespace Centuriin.CardGame.Core.Drunkard;
 
 /// <summary>

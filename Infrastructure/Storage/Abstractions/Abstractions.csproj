@@ -20,4 +20,8 @@
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	</PropertyGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\Engine\Models\Models.csproj" />
+	</ItemGroup>
+
 </Project>

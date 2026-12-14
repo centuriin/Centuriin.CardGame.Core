@@ -1,4 +1,4 @@
-﻿namespace Centuriin.CardGame.Core.Application;
+﻿namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Delivers application events to their registered handlers.

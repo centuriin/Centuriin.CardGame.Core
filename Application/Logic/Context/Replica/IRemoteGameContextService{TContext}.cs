@@ -1,4 +1,7 @@
-﻿namespace Centuriin.CardGame.Core.Application.Context.Replica;
+﻿using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Context.Replica;
 
 /// <summary>
 /// Retrieves match context from a remote host.

@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application.Events;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Events;
 
 /// <summary>
 /// Identifies the match and version of a notification.

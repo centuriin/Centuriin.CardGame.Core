@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 
 /// <summary>
 /// Initializes one kind of data for a registered match type.

@@ -1,6 +1,7 @@
-﻿using Centuriin.CardGame.Core.Application.Modulation;
+﻿using Centuriin.CardGame.Core.Application.Logic.Modulation;
+using Centuriin.CardGame.Core.Engine.Models;
 
-namespace Centuriin.CardGame.Core.Application;
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Resolves modules associated with the host's match types.

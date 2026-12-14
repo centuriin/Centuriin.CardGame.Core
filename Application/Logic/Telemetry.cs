@@ -1,6 +1,9 @@
 ﻿using System.Diagnostics;
 
-namespace Centuriin.CardGame.Core.Application;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
+
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Traces sessions, match startup, and commands.

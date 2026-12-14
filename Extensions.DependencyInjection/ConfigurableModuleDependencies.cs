@@ -1,5 +1,5 @@
-using Centuriin.CardGame.Core.Application.Initialization;
-using Centuriin.CardGame.Core.Application.Modulation;
+using Centuriin.CardGame.Core.Application.Logic.Initialization;
+using Centuriin.CardGame.Core.Application.Logic.Modulation;
 
 using Microsoft.Extensions.DependencyInjection;
 

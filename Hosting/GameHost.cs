@@ -1,4 +1,4 @@
-﻿using Centuriin.CardGame.Core.Application;
+﻿using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 

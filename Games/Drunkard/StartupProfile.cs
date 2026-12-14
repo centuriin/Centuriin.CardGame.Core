@@ -1,4 +1,6 @@
-﻿using Centuriin.CardGame.Core.Application.Modulation.Startup;
+﻿using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
 
 namespace Centuriin.CardGame.Core.Drunkard;
 

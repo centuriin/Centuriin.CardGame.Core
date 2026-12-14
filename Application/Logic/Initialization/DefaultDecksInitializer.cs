@@ -1,6 +1,18 @@
-﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Engine.Logic;
+using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Logic.ECS.Factories;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application.Initialization;
+namespace Centuriin.CardGame.Core.Application.Logic.Initialization;
 
 /// <summary>
 /// Populates each owner's deck zone from card templates.

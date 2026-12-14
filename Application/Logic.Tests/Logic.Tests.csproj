@@ -8,8 +8,8 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<AssemblyName>Centuriin.CardGame.Core.Application.Tests</AssemblyName>
-		<RootNamespace>Centuriin.CardGame.Core.Application.Tests</RootNamespace>
+		<AssemblyName>Centuriin.CardGame.Core.Application.Logic.Tests</AssemblyName>
+		<RootNamespace>Centuriin.CardGame.Core.Application.Logic.Tests</RootNamespace>
 	</PropertyGroup>
 
 	<PropertyGroup>

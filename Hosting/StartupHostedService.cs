@@ -1,4 +1,4 @@
-﻿using Centuriin.CardGame.Core.Application.Modulation.Startup;
+﻿using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 
 namespace Centuriin.CardGame.Core.Hosting;
 

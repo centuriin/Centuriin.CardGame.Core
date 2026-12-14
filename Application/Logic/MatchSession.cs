@@ -1,8 +1,15 @@
 ﻿using System.Diagnostics;
 
-using Centuriin.CardGame.Core.Application.Events;
+using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Engine;
+using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
+using Centuriin.CardGame.Core.Engine.Models.Events;
 
-namespace Centuriin.CardGame.Core.Application;
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Runs engine operations and publishes session notifications.

@@ -1,6 +1,7 @@
-﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
-namespace Centuriin.CardGame.Core.Application;
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Creates match descriptions and saves them in the configured repository.

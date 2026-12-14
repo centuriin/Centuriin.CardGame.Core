@@ -1,4 +1,7 @@
-﻿namespace Centuriin.CardGame.Core.Application.Events;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Events;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Events;
 
 /// <summary>
 /// Reports authoritative startup and carries the initial events.

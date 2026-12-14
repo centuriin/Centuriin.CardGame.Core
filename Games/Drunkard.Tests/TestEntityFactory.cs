@@ -1,3 +1,10 @@
+using Centuriin.CardGame.Core.Engine.Logic.ECS.Factories;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
+
 using Moq;
 
 namespace Centuriin.CardGame.Core.Drunkard.Tests;

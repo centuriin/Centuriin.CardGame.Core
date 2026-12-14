@@ -1,4 +1,5 @@
-using Centuriin.CardGame.Core.Application.Modulation;
+using Centuriin.CardGame.Core.Application.Logic.Modulation;
+using Centuriin.CardGame.Core.Engine.Models;
 
 using FluentAssertions;
 
@@ -6,7 +7,7 @@ using Moq;
 
 using Xunit;
 
-namespace Centuriin.CardGame.Core.Application.Tests;
+namespace Centuriin.CardGame.Core.Application.Logic.Tests;
 
 public sealed class InMemoryGameModulesCacheTests
 {

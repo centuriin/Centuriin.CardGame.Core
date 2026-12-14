@@ -1,4 +1,9 @@
-﻿namespace Centuriin.CardGame.Core.Drunkard;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
+
+namespace Centuriin.CardGame.Core.Drunkard;
 
 /// <summary>
 /// Supplies the standard card and zone templates for Drunkard.

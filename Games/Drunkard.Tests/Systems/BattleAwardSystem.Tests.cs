@@ -1,5 +1,11 @@
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 
 using FluentAssertions;
 

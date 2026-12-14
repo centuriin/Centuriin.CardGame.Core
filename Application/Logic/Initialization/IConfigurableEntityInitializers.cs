@@ -1,4 +1,4 @@
-namespace Centuriin.CardGame.Core.Application.Initialization;
+namespace Centuriin.CardGame.Core.Application.Logic.Initialization;
 
 /// <summary>
 /// Registers a module's entity initializers in execution order.

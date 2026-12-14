@@ -1,4 +1,4 @@
-﻿namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
+﻿namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 
 /// <summary>
 /// Initializes the data required by registered game modules.

@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Carries a player's match request and settings.

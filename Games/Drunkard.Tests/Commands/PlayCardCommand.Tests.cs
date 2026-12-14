@@ -1,4 +1,10 @@
 using Centuriin.CardGame.Core.Drunkard.Commands;
+using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 
 using FluentAssertions;
 
@@ -6,9 +12,9 @@ using Moq;
 
 using Xunit;
 
-namespace Centuriin.CardGame.Core.Drunkard.Tests.Validation;
+namespace Centuriin.CardGame.Core.Drunkard.Tests.Commands;
 
-public sealed class PlayCardActorRuleTests
+public sealed class PlayCardCommandTests
 {
     [Theory(DisplayName = "Allows only the active player to play a card.")]
     [InlineData(true)]

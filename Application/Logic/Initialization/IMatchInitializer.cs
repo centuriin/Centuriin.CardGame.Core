@@ -1,4 +1,7 @@
-﻿namespace Centuriin.CardGame.Core.Application.Initialization;
+﻿using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Initialization;
 
 /// <summary>
 /// Creates the initial entity state of a match.

@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel;
 
+using Centuriin.CardGame.Core.Engine.Models;
+
 namespace Centuriin.CardGame.Core.Drunkard;
 
 /// <summary>

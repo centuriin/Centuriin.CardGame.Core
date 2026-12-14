@@ -1,4 +1,14 @@
 using Centuriin.CardGame.Core.Drunkard.Commands;
+using Centuriin.CardGame.Core.Drunkard.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Zones;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Zones;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 
 using FluentAssertions;
 
@@ -6,7 +16,7 @@ using Moq;
 
 using Xunit;
 
-namespace Centuriin.CardGame.Core.Drunkard.Tests.Validation;
+namespace Centuriin.CardGame.Core.Drunkard.Tests.Commands.Rules;
 
 public sealed class PlayCardAvailabilityRuleTests
 {

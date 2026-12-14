@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <inheritdoc/>
 public sealed class MatchRunner : IMatchRunner

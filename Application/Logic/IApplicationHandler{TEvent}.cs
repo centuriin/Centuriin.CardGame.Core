@@ -1,4 +1,4 @@
-﻿namespace Centuriin.CardGame.Core.Application;
+﻿namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <summary>
 /// Handles an application event asynchronously.

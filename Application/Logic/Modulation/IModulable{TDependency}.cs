@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application.Modulation;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Modulation;
 
 /// <summary>
 /// Resolves dependencies by match type.
