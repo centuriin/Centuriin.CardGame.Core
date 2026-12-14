@@ -3,13 +3,13 @@ using Centuriin.CardGame.Core.Engine;
 
 namespace Centuriin.CardGame.Core.Hosting;
 
-public sealed class GameHostBuilder
+public sealed class GameHostOptionsBuilder
 {
-    private GameHostBuilderOptions _options = new();
+    private GameHostOptions _options = new();
 
-    internal GameHostBuilder() { }
+    internal GameHostOptionsBuilder() { }
 
-    public GameHostBuilder UseStorage(
+    public GameHostOptionsBuilder UseStorage(
         Func<IServiceCollection, IServiceCollection> useDelegate)
     {
         ArgumentNullException.ThrowIfNull(useDelegate);
@@ -18,13 +18,13 @@ public sealed class GameHostBuilder
         return this;
     }
 
-    public GameHostBuilder SetIsMaster(bool isMaster)
+    public GameHostOptionsBuilder SetIsMaster(bool isMaster)
     {
         _options.IsMaster = isMaster;
         return this;
     }
 
-    public GameHostBuilder SetModules(
+    public GameHostOptionsBuilder SetModules(
         IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)
     {
         ArgumentNullException.ThrowIfNull(modules);
@@ -33,7 +33,7 @@ public sealed class GameHostBuilder
         return this;
     }
 
-    internal GameHostBuilderOptions Build()
+    internal GameHostOptions Build()
     {
         var result = _options;
 
@@ -42,7 +42,7 @@ public sealed class GameHostBuilder
             throw new InvalidOperationException("Invalid options.");
         }
 
-        _options = new GameHostBuilderOptions();
+        _options = new GameHostOptions();
 
         return result;
     }

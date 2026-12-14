@@ -16,8 +16,8 @@ using Drunkard = Centuriin.CardGame.Core.Drunkard;
 var commandLimit = 10;
 var drunkardGameTypeId = new GameTypeId(1);
 
-var builder = GameHost.CreateBuilder(builder => 
-    builder
+var builder = GameHost.CreateBuilder(opt => 
+    opt
         .SetModules([new(drunkardGameTypeId, new Drunkard.GameModule())])
         .SetIsMaster(true)
         .UseStorage(x => x.UseInMemoryStorage()));

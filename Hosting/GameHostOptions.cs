@@ -3,7 +3,7 @@ using Centuriin.CardGame.Core.Engine;
 
 namespace Centuriin.CardGame.Core.Hosting;
 
-internal sealed class GameHostBuilderOptions
+internal sealed class GameHostOptions
 {
     public bool IsMaster { get; set; }
 
@@ -12,7 +12,7 @@ internal sealed class GameHostBuilderOptions
     public Func<IServiceCollection, IServiceCollection> UseStorage { get; set; }
 
 #pragma warning disable CS8618 // Nullable will validate later.
-    internal GameHostBuilderOptions() { }
+    internal GameHostOptions() { }
 #pragma warning restore CS8618
 
     public bool IsValid()

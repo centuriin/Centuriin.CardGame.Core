@@ -11,30 +11,30 @@ namespace Centuriin.CardGame.Core.Hosting;
 public static class GameHost
 {
     public static WebApplicationBuilder CreateBuilder(
-        Action<GameHostBuilder> setupBuilder)
+        Action<GameHostOptionsBuilder> setup)
     {
-        ArgumentNullException.ThrowIfNull(setupBuilder);
+        ArgumentNullException.ThrowIfNull(setup);
 
-        var builder = new GameHostBuilder();
+        var optionsBuilder = new GameHostOptionsBuilder();
 
-        setupBuilder.Invoke(builder);
+        setup.Invoke(optionsBuilder);
 
-        return CreateWebHostBuilder(builder.Build());
+        return CreateWebHostBuilder(optionsBuilder.Build());
     }
 
     private static WebApplicationBuilder CreateWebHostBuilder(
-        GameHostBuilderOptions options)
+        GameHostOptions options)
     {
-        var rawBuilder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder();
 
-        rawBuilder.Services
+        builder.Services
             .AddHostedService<StartupHostedService>()
 
-            .AddObservability(rawBuilder.Configuration)
+            .AddObservability(builder.Configuration)
             .AddInfrastructure(options)
             .AddGameCore(options);
 
-        return rawBuilder;
+        return builder;
     }
 
     private static IServiceCollection AddObservability(
@@ -50,13 +50,13 @@ public static class GameHost
 
     private static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        GameHostBuilderOptions options)
+        GameHostOptions options)
         => options
             .UseStorage(services);
 
     private static IServiceCollection AddGameCore(
         this IServiceCollection services,
-        GameHostBuilderOptions options) =>
+        GameHostOptions options) =>
         services
             .AddCardGameEngine()
             .AddCardGameApplication(builder =>
