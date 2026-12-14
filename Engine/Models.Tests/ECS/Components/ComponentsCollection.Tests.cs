@@ -130,6 +130,24 @@ public sealed class ComponentsCollectionTests
         exception.Should().BeOfType<InvalidOperationException>();
     }
 
+    [Fact(DisplayName = "Can distinguish base and concrete component type lookups.")]
+    [Trait("Category", "Unit")]
+    public void CanLookUpByExactType()
+    {
+        // Arrange
+        var owner = new OwnerComponent(new(1));
+        var components = new ComponentsCollection([owner]);
+
+        // Act
+        var hasBase = components.Has<ComponentBase>();
+        var exception = Record.Exception(() => components.Get<ComponentBase>());
+
+        // Assert
+        hasBase.Should().BeFalse();
+        exception.Should().BeOfType<InvalidOperationException>();
+        components.Get<OwnerComponent>().Should().BeSameAs(owner);
+    }
+
     [Fact(DisplayName = "Can remove the last component and become empty.")]
     [Trait("Category", "Unit")]
     public void CanRemoveLastComponent()

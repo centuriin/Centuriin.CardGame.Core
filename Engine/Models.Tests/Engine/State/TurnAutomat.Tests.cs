@@ -36,6 +36,131 @@ public sealed class TurnAutomatTests
         exception.Should().BeOfType<InvalidOperationException>();
     }
 
+    [Fact(DisplayName = "Can capture an empty turn order with initialized arrays.")]
+    [Trait("Category", "Unit")]
+    public void CanCaptureEmptyOrder()
+    {
+        // Arrange
+        var automat = new TurnAutomat();
+
+        // Act
+        var order = automat.Capture();
+
+        // Assert
+        order.Cycle.IsDefault.Should().BeFalse();
+        order.Cycle.Should().BeEmpty();
+        order.Queue.IsDefault.Should().BeFalse();
+        order.Queue.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Can capture the cycle and the remaining turns independently.")]
+    [Trait("Category", "Unit")]
+    public void CanCaptureTurnOrder()
+    {
+        // Arrange
+        var first = new EntityId(1);
+        var second = new EntityId(2);
+        var extra = new EntityId(3);
+
+        var automat = new TurnAutomat();
+        automat.SetCycle([first, second]);
+        automat.MoveNext();
+        automat.SetNext(extra, extra);
+
+        // Act
+        var order = automat.Capture();
+
+        automat.DropCycle();
+        automat.MoveNext();
+
+        // Assert
+        order.Cycle.Should().Equal(first, second);
+        order.Queue.Should().Equal(second, extra, extra);
+    }
+
+    [Fact(DisplayName = "Can restore queued turns and resume the saved cycle.")]
+    [Trait("Category", "Unit")]
+    public void CanRestoreCyclicOrder()
+    {
+        // Arrange
+        var first = new EntityId(1);
+        var second = new EntityId(2);
+        var extra = new EntityId(3);
+        var order = new TurnOrder([first, second], [second, extra]);
+
+        var automat = new TurnAutomat();
+        automat.SetCycle([new(9)]);
+
+        // Act
+        automat.Restore(order);
+        var activePlayer = automat.ActivePlayer;
+        var restoredQueue = automat.GetEnumerable().ToArray();
+
+        automat.MoveNext();
+        automat.MoveNext();
+
+        // Assert
+        activePlayer.Should().Be(second);
+        restoredQueue.Should().Equal(second, extra);
+        automat.IsCycled.Should().BeTrue();
+        automat.GetEnumerable().Should().Equal(first, second);
+    }
+
+    [Fact(DisplayName = "Can restore one-time turns over a previously repeating cycle.")]
+    [Trait("Category", "Unit")]
+    public void CanRestoreNonCyclicOrder()
+    {
+        // Arrange
+        var player = new EntityId(3);
+        var order = new TurnOrder([], [player]);
+
+        var automat = new TurnAutomat();
+        automat.SetCycle([new(9)]);
+
+        // Act
+        automat.Restore(order);
+        var activePlayer = automat.ActivePlayer;
+
+        automat.MoveNext();
+
+        // Assert
+        activePlayer.Should().Be(player);
+        automat.IsCycled.Should().BeFalse();
+        automat.GetEnumerable().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Can restore an empty turn order over an existing queue.")]
+    [Trait("Category", "Unit")]
+    public void CanRestoreEmptyOrder()
+    {
+        // Arrange
+        var order = new TurnOrder([], []);
+
+        var automat = new TurnAutomat();
+        automat.SetCycle([new(9)]);
+
+        // Act
+        automat.Restore(order);
+
+        // Assert
+        automat.IsCycled.Should().BeFalse();
+        automat.GetEnumerable().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Cannot restore a null turn order.")]
+    [Trait("Category", "Unit")]
+    public void CanNotRestoreNullOrder()
+    {
+        // Arrange
+        var automat = new TurnAutomat();
+
+        // Act
+        var exception = Record.Exception(() => automat.Restore(null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
     [Fact(DisplayName = "Can repeat the configured player cycle after its last turn.")]
     [Trait("Category", "Unit")]
     public void CanRepeatCycle()
@@ -91,6 +216,22 @@ public sealed class TurnAutomatTests
 
         // Assert
         automat.ActivePlayer.Should().Be(new EntityId(1));
+    }
+
+    [Fact(DisplayName = "Can reset both the cycle and queue with an empty cycle.")]
+    [Trait("Category", "Unit")]
+    public void CanSetEmptyCycle()
+    {
+        // Arrange
+        var automat = new TurnAutomat();
+        automat.SetCycle([new(1), new(2)]);
+
+        // Act
+        automat.SetCycle([]);
+
+        // Assert
+        automat.IsCycled.Should().BeFalse();
+        automat.GetEnumerable().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Cannot configure a cycle without a player collection.")]
@@ -212,6 +353,25 @@ public sealed class TurnAutomatTests
         // Assert
         remaining.Should().Equal(new EntityId(1), new EntityId(2));
         automat.GetEnumerable().Should().Equal(new EntityId(1), new EntityId(2), new EntityId(3));
+    }
+
+    [Fact(DisplayName = "Can truncate the queue after the first turn of a player.")]
+    [Trait("Category", "Unit")]
+    public void CanDropQueueAfterFirstPlayerTurn()
+    {
+        // Arrange
+        var first = new EntityId(1);
+        var second = new EntityId(2);
+        var third = new EntityId(3);
+
+        var automat = new TurnAutomat();
+        automat.SetNext(first, second, third, second);
+
+        // Act
+        automat.DropQueueAfter(second);
+
+        // Assert
+        automat.GetEnumerable().Should().Equal(first, second);
     }
 
     [Fact(DisplayName = "Cannot truncate the turn queue after an absent player.")]

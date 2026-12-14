@@ -56,6 +56,38 @@ public sealed class EntitiesCollectionTests
         ((IReadOnlyEntitiesCollection)entities).Get<Card>(new(1)).Should().BeSameAs(card);
     }
 
+    [Fact(DisplayName = "Cannot initialize duplicate entities of the same type and ID.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithDuplicateEntities()
+    {
+        // Arrange
+        EntityBase[] cards = [new Card(new(1)), new Card(new(1))];
+
+        // Act
+        var exception = Record.Exception(() => new EntitiesCollection(cards));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentException>();
+    }
+
+    [Fact(DisplayName = "Can add entity instances to an empty collection.")]
+    [Trait("Category", "Unit")]
+    public void CanAddEntities()
+    {
+        // Arrange
+        var card = new Card(new(1));
+        var player = new Player(new(1));
+        var entities = new EntitiesCollection();
+
+        // Act
+        entities.Add(card, player);
+
+        // Assert
+        entities.Get<Card>(card.Id).Entity.Should().BeSameAs(card);
+        entities.Get<Player>(player.Id).Entity.Should().BeSameAs(player);
+        entities.IsEmpty.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "Can add editable entities and replace an existing entity by type and identifier.")]
     [Trait("Category", "Unit")]
     public void CanAddAndReplaceEditableEntities()
@@ -84,6 +116,20 @@ public sealed class EntitiesCollectionTests
         // Act
         var exception = Record.Exception(() =>
             entities.Add((IEnumerable<EntityBase>)null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot add a null collection of editable entities.")]
+    [Trait("Category", "Unit")]
+    public void CanNotAddNullEditableEntities()
+    {
+        // Arrange
+        var entities = new EntitiesCollection();
+
+        // Act
+        var exception = Record.Exception(() => entities.Add<Card>(null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -163,6 +209,20 @@ public sealed class EntitiesCollectionTests
         entities.IsEmpty.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "Cannot remove an entity of a type absent from the collection.")]
+    [Trait("Category", "Unit")]
+    public void CanNotRemoveMissingEntityType()
+    {
+        // Arrange
+        var entities = new EntitiesCollection([new Player(new(1))]);
+
+        // Act
+        var exception = Record.Exception(() => entities.Remove(new Card(new(1))));
+
+        // Assert
+        exception.Should().BeOfType<KeyNotFoundException>();
+    }
+
     [Fact(DisplayName = "Cannot retrieve an entity whose type has not been added.")]
     [Trait("Category", "Unit")]
     public void CanNotRetrieveMissingEntityType()
@@ -191,6 +251,20 @@ public sealed class EntitiesCollectionTests
         // Act
         var exception = Record.Exception(() =>
             entities.Get<Card>(new(2)));
+
+        // Assert
+        exception.Should().BeOfType<KeyNotFoundException>();
+    }
+
+    [Fact(DisplayName = "Cannot read an absent identifier through the read-only view.")]
+    [Trait("Category", "Unit")]
+    public void CanNotReadMissingIdentifier()
+    {
+        // Arrange
+        IReadOnlyEntitiesCollection entities = new EntitiesCollection([new Card(new(1))]);
+
+        // Act
+        var exception = Record.Exception(() => entities.Get<Card>(new(2)));
 
         // Assert
         exception.Should().BeOfType<KeyNotFoundException>();

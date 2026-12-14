@@ -30,6 +30,44 @@ public sealed class ExecutedResultTests
         result.MatchVersion.Should().Be(version);
     }
 
+    [Fact(DisplayName = "Can expose the applied events in their original order.")]
+    [Trait("Category", "Unit")]
+    public void CanExposeAppliedEvents()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var version = new MatchVersion(3);
+        IMatchEvent[] events =
+        [
+            new TurnEndedEvent(matchId, new(1)),
+            new TurnStartedEvent(matchId, new(2))
+        ];
+        var batch = new MatchEventsBatch(version, events);
+
+        // Act
+        var result = new ExecutedResult(batch);
+
+        // Assert
+        ((IEngineResult)result).MatchVersion.Should().Be(version);
+        result.Batch.Should().Equal(events);
+    }
+
+    [Fact(DisplayName = "Can carry an empty event batch with its assigned version.")]
+    [Trait("Category", "Unit")]
+    public void CanBeCreatedWithEmptyBatch()
+    {
+        // Arrange
+        var version = new MatchVersion(3);
+        var batch = new MatchEventsBatch(version, []);
+
+        // Act
+        var result = new ExecutedResult(batch);
+
+        // Assert
+        result.MatchVersion.Should().Be(version);
+        result.Batch.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Cannot be created without an event batch.")]
     [Trait("Category", "Unit")]
     public void CanNotBeCreatedWithoutBatch()
