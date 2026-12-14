@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>true</IsPackable>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<AssemblyName>Centuriin.CardGame.Core.Infrastructure.Transport.Grpc</AssemblyName>
+		<RootNamespace>Centuriin.CardGame.Core.Infrastructure.Transport.Grpc</RootNamespace>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<Authors>arabanas</Authors>
+		<Company>Centuriin</Company>
+		<PackageId>Centuriin.CardGame.Core.Infrastructure.Transport.Grpc</PackageId>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+	</PropertyGroup>
+
+</Project>

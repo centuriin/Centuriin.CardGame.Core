@@ -8,6 +8,9 @@
     <Project Path="Infrastructure/Storage/Abstractions/Abstractions.csproj" />
     <Project Path="Infrastructure/Storage/InMemory/InMemory.csproj" />
   </Folder>
+  <Folder Name="/Infrastructure/Transport/">
+    <Project Path="Infrastructure/Transport/Grpc/Grpc.csproj" Id="0f92a72e-b5c7-4e0e-bb5a-777ee9e820c7" />
+  </Folder>
   <Folder Name="/SolutionItems/">
     <File Path=".editorconfig" />
     <File Path="README.md" />
