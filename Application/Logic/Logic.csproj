@@ -9,19 +9,20 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<AssemblyName>Centuriin.CardGame.Core.Application</AssemblyName>
-		<RootNamespace>Centuriin.CardGame.Core.Application</RootNamespace>
+		<AssemblyName>Centuriin.CardGame.Core.Application.Logic</AssemblyName>
+		<RootNamespace>Centuriin.CardGame.Core.Application.Logic</RootNamespace>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<Authors>arabanas</Authors>
 		<Company>Centuriin</Company>
-		<PackageId>Centuriin.CardGame.Core.Application</PackageId>
+		<PackageId>Centuriin.CardGame.Core.Application.Logic</PackageId>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\Infrastructure\Storage\Abstractions\Abstractions.csproj" />
+		<ProjectReference Include="..\..\Engine\Logic\Logic.csproj" />
+		<ProjectReference Include="..\..\Infrastructure\Storage\Abstractions\Abstractions.csproj" />
 	</ItemGroup>
 
 </Project>
