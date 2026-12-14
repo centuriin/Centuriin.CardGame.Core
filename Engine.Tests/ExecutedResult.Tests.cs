@@ -16,10 +16,10 @@ public sealed class ExecutedResultTests
     public void CanBeCreated()
     {
         // Arrange
-        var version = new GameVersion(3);
+        var version = new MatchVersion(3);
 
-        var batch = new Mock<IGameEventsBatch>(MockBehavior.Strict);
-        batch.SetupGet(x => x.GameVersion)
+        var batch = new Mock<IMatchEventsBatch>(MockBehavior.Strict);
+        batch.SetupGet(x => x.MatchVersion)
             .Returns(version);
 
         // Act
@@ -27,7 +27,7 @@ public sealed class ExecutedResultTests
 
         // Assert
         result.Batch.Should().BeSameAs(batch.Object);
-        result.GameVersion.Should().Be(version);
+        result.MatchVersion.Should().Be(version);
     }
 
     [Fact(DisplayName = "Cannot be created without an event batch.")]

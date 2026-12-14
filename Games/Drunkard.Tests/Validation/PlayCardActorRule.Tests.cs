@@ -35,7 +35,7 @@ public sealed class PlayCardActorRuleTests
             .Returns([first, second]);
 
         var turns = Mock.Of<ITurnAutomat>(x => x.ActivePlayer == first.Id, MockBehavior.Strict);
-        var state = Mock.Of<IReadOnlyGameState>(
+        var state = Mock.Of<IReadOnlyMatchState>(
             x => x.Entities == entities.Object && x.TurnAutomat == turns,
             MockBehavior.Strict);
 
@@ -60,7 +60,7 @@ public sealed class PlayCardActorRuleTests
         entities.Setup(x => x.Query<Player>())
             .Returns([player]);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var rule = new ActorIsActivePlayerRule();
 

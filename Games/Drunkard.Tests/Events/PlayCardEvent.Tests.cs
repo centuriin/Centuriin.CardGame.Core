@@ -9,19 +9,19 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Events;
 
 public sealed class PlayCardEventTests
 {
-    [Fact(DisplayName = "Records the player and game.")]
+    [Fact(DisplayName = "Records the player and match.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var playerId = new PlayerId(Guid.NewGuid());
 
         // Act
-        var @event = new PlayCardEvent(gameId, playerId);
+        var @event = new PlayCardEvent(matchId, playerId);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
+        @event.MatchId.Should().Be(matchId);
         @event.PlayerId.Should().Be(playerId);
     }
 }

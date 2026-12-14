@@ -23,10 +23,10 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 public static class EngineRegistrations
 {
     /// <summary>
-    /// Registers the engine loop, loaders, and game-scoped factories.
+    /// Registers the engine loop, loaders, and match-scoped factories.
     /// </summary>
     /// <remarks>
-    /// The host provides logging and context accessors for the game profile and initial entities.
+    /// The host provides logging and context accessors for the match profile and initial entities.
     /// </remarks>
     public static IServiceCollection AddCardGameEngine(
         this IServiceCollection services)
@@ -43,37 +43,37 @@ public static class EngineRegistrations
 
     private static IServiceCollection AddLoading(this IServiceCollection services) =>
         services
-            .AddScoped<IGameLoader, GamePipelineLoader>()
-            .AddScoped<IGameLoader, GameCommandValidatorLoader>()
-            .AddScoped<IGameLoader, GameSnapshotLoader>();
+            .AddScoped<IMatchLoader, GamePipelineLoader>()
+            .AddScoped<IMatchLoader, GameCommandValidatorLoader>()
+            .AddScoped<IMatchLoader, MatchSnapshotLoader>();
 
     private static IServiceCollection AddGameLoop(this IServiceCollection services) =>
         services
-            .AddScoped<IGameEventBus, GameEventBus>()
-            .AddScoped<IGameEventBusReader>(sp =>
-                sp.GetRequiredService<IGameEventBus>())
-            .AddScoped<IGameEventBusWriter>(sp =>
-                sp.GetRequiredService<IGameEventBus>())
+            .AddScoped<IMatchEventBus, MatchEventBus>()
+            .AddScoped<IMatchEventBusReader>(sp =>
+                sp.GetRequiredService<IMatchEventBus>())
+            .AddScoped<IMatchEventBusWriter>(sp =>
+                sp.GetRequiredService<IMatchEventBus>())
 
             .AddScoped<ICommandValidator, CommandValidator>()
 
-            .AddScoped<GameEventCoordinator>()
-            .AddScoped<IGameEventApplier>(sp =>
-                sp.GetRequiredService<GameEventCoordinator>())
-            .AddScoped<IGameEventProducer>(sp =>
-                sp.GetRequiredService<GameEventCoordinator>())
+            .AddScoped<MatchEventCoordinator>()
+            .AddScoped<IMatchEventApplier>(sp =>
+                sp.GetRequiredService<MatchEventCoordinator>())
+            .AddScoped<IMatchEventProducer>(sp =>
+                sp.GetRequiredService<MatchEventCoordinator>())
 
-            .AddScoped<GameEventDispatcher>()
+            .AddScoped<MatchEventDispatcher>()
             .AddScoped<IConsumingSubscriberDispatcher>(sp =>
-                sp.GetRequiredService<GameEventDispatcher>())
+                sp.GetRequiredService<MatchEventDispatcher>())
             .AddScoped<IProducingSubscriberDispatcher>(sp =>
-                sp.GetRequiredService<GameEventDispatcher>())
+                sp.GetRequiredService<MatchEventDispatcher>())
 
-            .AddScoped<GameState>()
-            .AddScoped<IGameState, GameState>(sp =>
-                sp.GetRequiredService<GameState>())
-            .AddScoped<IReadOnlyGameState>(sp =>
-                sp.GetRequiredService<GameState>())
+            .AddScoped<MatchState>()
+            .AddScoped<IMatchState, MatchState>(sp =>
+                sp.GetRequiredService<MatchState>())
+            .AddScoped<IReadOnlyMatchState>(sp =>
+                sp.GetRequiredService<MatchState>())
 
             .AddScoped<ITurnAutomat, TurnAutomat>();
 
@@ -86,6 +86,6 @@ public static class EngineRegistrations
 
             .AddScoped<ISystemFactory, SystemFactory>()
             .AddScoped<ICommandRuleFactory, RuleFactory>()
-            .AddScoped<IGameFactory, GameFactory>();
+            .AddScoped<IMatchFactory, GameFactory>();
 
 }

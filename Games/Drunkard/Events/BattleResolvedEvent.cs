@@ -5,10 +5,10 @@ using Centuriin.CardGame.Core.Engine.Events.Domain;
 namespace Centuriin.CardGame.Core.Drunkard.Events;
 
 internal sealed record class BattleResolvedEvent(
-    GameId GameId,
+    MatchId MatchId,
     EntityId OpeningCardId,
     EntityId ClosingCardId,
     EntityId WinnerId,
     EntityId LoserId,
     EntityId DiscardId,
-    int FirstPosition) : IGameEvent;
+    int FirstPosition) : IMatchEvent;

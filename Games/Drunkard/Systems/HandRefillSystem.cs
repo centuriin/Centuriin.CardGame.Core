@@ -25,24 +25,24 @@ internal sealed class HandRefillSystem :
     /// <inheritdoc/>
     public void OnEvent(
         TurnEndedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
         ArgumentNullException.ThrowIfNull(eventBusWriter);
 
-        RefillHand(@event.GameId, @event.PlayerId, readOnlyGameState, eventBusWriter);
+        RefillHand(@event.MatchId, @event.PlayerId, readOnlyGameState, eventBusWriter);
 
         var nextPlayer = readOnlyGameState.TurnAutomat.ActivePlayer;
         if (nextPlayer != @event.PlayerId)
         {
-            RefillHand(@event.GameId, nextPlayer, readOnlyGameState, eventBusWriter);
+            RefillHand(@event.MatchId, nextPlayer, readOnlyGameState, eventBusWriter);
         }
     }
 
     /// <inheritdoc/>
-    public void OnEvent(HandRefilledEvent @event, IGameState gameState)
+    public void OnEvent(HandRefilledEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);
@@ -66,10 +66,10 @@ internal sealed class HandRefillSystem :
     }
 
     private static void RefillHand(
-        GameId gameId,
+        MatchId matchId,
         EntityId playerId,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         var entities = readOnlyGameState.Entities;
         var ownedZones = entities
@@ -99,7 +99,7 @@ internal sealed class HandRefillSystem :
 
         if (refilledCards.Count > 0)
         {
-            eventBusWriter.Write(new HandRefilledEvent(gameId, hand.Id, refilledCards));
+            eventBusWriter.Write(new HandRefilledEvent(matchId, hand.Id, refilledCards));
         }
     }
 }

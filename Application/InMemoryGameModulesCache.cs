@@ -4,7 +4,7 @@ using Centuriin.CardGame.Core.Engine;
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Stores the host's mapping from game types to module instances.
+/// Stores the host's mapping from match types to module instances.
 /// </summary>
 public sealed class InMemoryGameModulesCache : IGameModulesCache
 {
@@ -14,7 +14,7 @@ public sealed class InMemoryGameModulesCache : IGameModulesCache
     /// Initializes a new <see cref="InMemoryGameModulesCache"/> instance.
     /// </summary>
     /// <param name="modules">
-    /// The game type mappings supplied by the host.
+    /// The match type mappings supplied by the host.
     /// </param>
     public InMemoryGameModulesCache(
         IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)

@@ -32,7 +32,7 @@ internal sealed class GameProfile : IGameProfile
                 .Pipeline
 
             .Replace<DefaultDealerSystem, DealerSystem>()
-                .ForEvent<GameStartedEvent>()
+                .ForEvent<MatchStartedEvent>()
                 .ForEvent<CardDealtEvent>()
                 .Pipeline
 
@@ -50,8 +50,8 @@ internal sealed class GameProfile : IGameProfile
 
             .Add<VictorySystem>()
                 .ForEvent<BattleResolvedEvent>()
-                .ForEvent<GameWonEvent>()
-                .ForEvent<GameDrawnEvent>();
+                .ForEvent<MatchWonEvent>()
+                .ForEvent<MatchDrawnEvent>();
     }
 
     /// <inheritdoc/>

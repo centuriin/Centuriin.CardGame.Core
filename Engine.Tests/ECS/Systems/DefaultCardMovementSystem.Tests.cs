@@ -36,7 +36,7 @@ public sealed class DefaultCardMovementSystemTests
         entities.Setup(x => x.Get<Card>(card.Id))
             .Returns(new EditableEntity<Card>(card));
 
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
@@ -62,7 +62,7 @@ public sealed class DefaultCardMovementSystemTests
         entities.Setup(x => x.Get<Zone>(@event.NewZoneId))
             .Throws<InvalidOperationException>();
 
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
@@ -82,13 +82,13 @@ public sealed class DefaultCardMovementSystemTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new DefaultCardMovementSystem().OnEvent(null!, Mock.Of<IGameState>(MockBehavior.Strict)));
+            new DefaultCardMovementSystem().OnEvent(null!, Mock.Of<IMatchState>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Cannot move a card without game state.")]
+    [Fact(DisplayName = "Cannot move a card without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutState()
     {

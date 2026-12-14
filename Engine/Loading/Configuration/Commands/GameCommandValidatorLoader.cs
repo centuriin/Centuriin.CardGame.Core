@@ -6,11 +6,11 @@ using Centuriin.CardGame.Core.Engine.Root;
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Commands;
 
 /// <summary>
-/// Loads a game profile's command validation rules into the validator.
+/// Loads a match profile's command validation rules into the validator.
 /// </summary>
-public sealed class GameCommandValidatorLoader : IGameLoader
+public sealed class GameCommandValidatorLoader : IMatchLoader
 {
-    private readonly IGameContextAccessor<IGameProfileContext> _profileContextAccessor;
+    private readonly IMatchContextAccessor<IGameProfileContext> _profileContextAccessor;
     private readonly ICommandRuleFactory _factory;
     private readonly ICommandValidator _validator;
 
@@ -20,7 +20,7 @@ public sealed class GameCommandValidatorLoader : IGameLoader
     /// Initializes a new <see cref="GameCommandValidatorLoader"/> instance.
     /// </summary>
     /// <param name="profileContextAccessor">
-    /// The accessor used to load the game profile.
+    /// The accessor used to load the match profile.
     /// </param>
     /// <param name="factory">
     /// The factory used to create the required entities or rules.
@@ -29,7 +29,7 @@ public sealed class GameCommandValidatorLoader : IGameLoader
     /// The command validator to configure.
     /// </param>
     public GameCommandValidatorLoader(
-        IGameContextAccessor<IGameProfileContext> profileContextAccessor,
+        IMatchContextAccessor<IGameProfileContext> profileContextAccessor,
         ICommandRuleFactory factory,
         ICommandValidator validator)
     {
@@ -44,11 +44,11 @@ public sealed class GameCommandValidatorLoader : IGameLoader
     }
 
     /// <inheritdoc/>
-    public async Task LoadAsync(IGame game, CancellationToken token)
+    public async Task LoadAsync(IMatch match, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var profile = (await _profileContextAccessor.GetContextAsync(game.Id, token))
+        var profile = (await _profileContextAccessor.GetContextAsync(match.Id, token))
             .Profile;
 
         profile.Configure(_configurableValidator);

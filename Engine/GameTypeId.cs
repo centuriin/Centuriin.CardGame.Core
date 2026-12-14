@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Identifies a registered kind of game.
+/// Identifies a registered kind of match.
 /// </summary>
 /// <param name="Value">
 /// The underlying identifier value.

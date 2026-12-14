@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Loads and creates an authoritative game in a dedicated dependency injection scope.
+/// Loads and creates an authoritative match in a dedicated dependency injection scope.
 /// </summary>
-internal sealed class ScopedGameSessionFactory : IGameSessionFactory
+internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
@@ -26,8 +26,8 @@ internal sealed class ScopedGameSessionFactory : IGameSessionFactory
     }
 
     /// <inheritdoc/>
-    public async Task<IGameSession> CreateAsync(
-        GameDescription description,
+    public async Task<IMatchSession> CreateAsync(
+        MatchDescription description,
         CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(description);
@@ -39,7 +39,7 @@ internal sealed class ScopedGameSessionFactory : IGameSessionFactory
             var provider = scope.ServiceProvider;
 
             var factory =
-                provider.GetRequiredKeyedService<IGameSessionFactory>("scoped");
+                provider.GetRequiredKeyedService<IMatchSessionFactory>("scoped");
 
             var session = new ScopedGameSession(
                 scope,

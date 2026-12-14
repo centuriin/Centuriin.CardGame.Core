@@ -13,33 +13,33 @@ public sealed class GameDescriptionTests
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         var settings = Mock.Of<IGameSettings>(MockBehavior.Strict);
 
         PlayerId[] players = [PlayerId.System, new(Guid.NewGuid())];
 
         // Act
-        var description = new GameDescription(
-            gameId,
+        var description = new MatchDescription(
+            matchId,
             new(1),
             settings,
             players);
 
         // Assert
-        description.GameId.Should().Be(gameId);
+        description.MatchId.Should().Be(matchId);
         description.GameTypeId.Should().Be(new GameTypeId(1));
         description.GameSettings.Should().BeSameAs(settings);
         description.PlayerIds.Should().Equal(players);
     }
 
-    [Fact(DisplayName = "Cannot be created without game settings.")]
+    [Fact(DisplayName = "Cannot be created without match settings.")]
     [Trait("Category", "Unit")]
     public void CanNotBeCreatedWithoutSettings()
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameDescription(
+            new MatchDescription(
                 new(Guid.NewGuid()),
                 new(1),
                 null!,
@@ -55,7 +55,7 @@ public sealed class GameDescriptionTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameDescription(
+            new MatchDescription(
                 new(Guid.NewGuid()),
                 new(1),
                 Mock.Of<IGameSettings>(MockBehavior.Strict),

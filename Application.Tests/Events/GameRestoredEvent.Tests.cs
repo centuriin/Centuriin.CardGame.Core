@@ -15,15 +15,15 @@ public sealed class GameRestoredEventTests
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var gameVersion = new GameVersion(7);
+        var matchId = new MatchId(Guid.NewGuid());
+        var gameVersion = new MatchVersion(7);
 
         // Act
-        var @event = new GameRestoredEvent(gameId, gameVersion);
+        var @event = new MatchRestoredEvent(matchId, gameVersion);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
-        @event.GameVersion.Should().Be(gameVersion);
+        @event.MatchId.Should().Be(matchId);
+        @event.MatchVersion.Should().Be(gameVersion);
     }
 }
 

@@ -3,12 +3,12 @@
 namespace Centuriin.CardGame.Core.Engine.Context;
 
 /// <summary>
-/// Provides the configuration profile selected for a game.
+/// Provides the configuration profile selected for a match.
 /// </summary>
-public interface IGameProfileContext : IGameContext
+public interface IGameProfileContext : IMatchContext
 {
     /// <summary>
-    /// Gets the configuration profile selected for the game.
+    /// Gets the configuration profile selected for the match.
     /// </summary>
     public IGameProfile Profile { get; }
 }

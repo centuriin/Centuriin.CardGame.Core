@@ -26,8 +26,8 @@ internal sealed class PlayCardSystem :
     /// <inheritdoc/>
     public void OnEvent(
         PlayCardEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -64,7 +64,7 @@ internal sealed class PlayCardSystem :
 
         eventBusWriter.Write(
             new CardPlayedEvent(
-                @event.GameId,
+                @event.MatchId,
                 playerId,
                 card.Id,
                 table.Id,
@@ -72,7 +72,7 @@ internal sealed class PlayCardSystem :
     }
 
     /// <inheritdoc/>
-    public void OnEvent(CardPlayedEvent @event, IGameState gameState)
+    public void OnEvent(CardPlayedEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);

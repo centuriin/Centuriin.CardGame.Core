@@ -3,14 +3,14 @@
 namespace Centuriin.CardGame.Core.Engine.Commands;
 
 /// <summary>
-/// Describes a player's intended action and its initial game event.
+/// Describes a player's intended action and its initial match event.
 /// </summary>
 public interface ICommand
 {
     /// <summary>
-    /// Gets the identifier of the associated game.
+    /// Gets the identifier of the associated match.
     /// </summary>
-    public GameId GameId { get; }
+    public MatchId MatchId { get; }
 
     /// <summary>
     /// Gets the player who issued the command.
@@ -23,5 +23,5 @@ public interface ICommand
     /// <returns>
     /// The initial domain event for this command.
     /// </returns>
-    public IGameEvent YieldGameEvent();
+    public IMatchEvent YieldGameEvent();
 }

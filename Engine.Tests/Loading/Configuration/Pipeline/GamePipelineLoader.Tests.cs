@@ -22,7 +22,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
@@ -54,7 +54,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 null!,
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
@@ -70,7 +70,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
@@ -86,7 +86,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 null!));
@@ -100,7 +100,7 @@ public sealed class GamePipelineLoaderTests
     public async Task CanLoadConfiguredSystemsAsync()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
         var turn = Mock.Of<ITurnSystem>(MockBehavior.Strict);
@@ -124,8 +124,8 @@ public sealed class GamePipelineLoaderTests
         context.SetupGet(x => x.Profile)
             .Returns(profile.Object);
 
-        var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
+        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context.Object);
 
         var factory = new Mock<ISystemFactory>(MockBehavior.Strict);
@@ -153,7 +153,7 @@ public sealed class GamePipelineLoaderTests
             factory.Object);
 
         // Act
-        await loader.LoadAsync(gameId, token);
+        await loader.LoadAsync(matchId, token);
 
         // Assert
         calls.Should().Equal(
@@ -173,7 +173,7 @@ public sealed class GamePipelineLoaderTests
         cancellation.Cancel();
 
         var loader = new GamePipelineLoader(
-            Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+            Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<ISystemFactory>(MockBehavior.Strict));
@@ -191,11 +191,11 @@ public sealed class GamePipelineLoaderTests
     public async Task CanPropagateProfileFailureAsync()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
-        var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token).Result)
+        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
             .Throws<InvalidOperationException>();
 
         var loader = new GamePipelineLoader(
@@ -206,7 +206,7 @@ public sealed class GamePipelineLoaderTests
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(gameId, token));
+            loader.LoadAsync(matchId, token));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

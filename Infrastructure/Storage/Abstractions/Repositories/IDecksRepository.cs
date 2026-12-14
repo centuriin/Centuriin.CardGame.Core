@@ -4,7 +4,7 @@ using Centuriin.CardGame.Core.Engine.ECS.Templates;
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
-/// Retrieves card templates for a player's deck in a game type.
+/// Retrieves card templates for a player's deck in a match type.
 /// </summary>
 public interface IDecksRepository
 {
@@ -15,10 +15,10 @@ public interface IDecksRepository
         CancellationToken token);
 
     /// <summary>
-    /// Retrieves the card templates for the specified player's deck and game type.
+    /// Retrieves the card templates for the specified player's deck and match type.
     /// </summary>
     /// <param name="gameTypeId">
-    /// The identifier of the game type.
+    /// The identifier of the match type.
     /// </param>
     /// <param name="playerId">
     /// The external player identifier.

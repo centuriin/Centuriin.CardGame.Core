@@ -27,15 +27,15 @@ public static partial class ApplicationRegistrations
         services
             .AddModules(options.Modules)
             .AddSingleton(
-                typeof(IGameContextAccessor<>),
+                typeof(IMatchContextAccessor<>),
                 typeof(ScopedGameContextAccessor<>))
 
-            .AddSingleton<IGameSessionFactory, ScopedGameSessionFactory>()
-            .AddSingleton<IGameSessionsCache, InMemoryGameSessionsCache>()
+            .AddSingleton<IMatchSessionFactory, ScopedGameSessionFactory>()
+            .AddSingleton<IMatchSessionsCache, InMemoryMatchSessionsCache>()
 
-            .AddScoped<IGameRunner, GameRunner>()
+            .AddScoped<IMatchRunner, MatchRunner>()
 
-            .AddApplicationDispatcher<IGameApplicationEvent>(
+            .AddApplicationDispatcher<IMatchApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies());
 
         return options.IsMaster switch 

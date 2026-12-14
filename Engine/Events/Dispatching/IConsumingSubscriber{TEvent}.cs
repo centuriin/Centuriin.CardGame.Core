@@ -4,13 +4,13 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Events.Dispatching;
 
 /// <summary>
-/// Applies a domain event to mutable game state.
+/// Applies a domain event to mutable match state.
 /// </summary>
 /// <typeparam name="TEvent">
 /// The event type handled by this contract.
 /// </typeparam>
 public interface IConsumingSubscriber<TEvent>
-    where TEvent : IGameEvent
+    where TEvent : IMatchEvent
 {
     /// <summary>
     /// Handles a domain event using the state and capabilities supplied by the dispatcher.
@@ -19,7 +19,7 @@ public interface IConsumingSubscriber<TEvent>
     /// The domain or application event to process.
     /// </param>
     /// <param name="gameState">
-    /// The game state used by the operation.
+    /// The match state used by the operation.
     /// </param>
-    public void OnEvent(TEvent @event, IGameState gameState);
+    public void OnEvent(TEvent @event, IMatchState gameState);
 }

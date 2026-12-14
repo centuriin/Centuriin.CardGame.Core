@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.ECS.Entities;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates entities using the game description and previously initialized entities.
+/// Creates entities using the match description and previously initialized entities.
 /// </summary>
 public interface IEntityInitializer
 {
@@ -13,7 +13,7 @@ public interface IEntityInitializer
     /// Creates the entities contributed by this initialization step.
     /// </summary>
     /// <param name="description">
-    /// The game description containing the type, settings, and players.
+    /// The match description containing the type, settings, and players.
     /// </param>
     /// <param name="context">
     /// The initial state populated by preceding initializers.
@@ -25,7 +25,7 @@ public interface IEntityInitializer
     /// The entities to add to the initial state.
     /// </returns>
     public Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
-        GameDescription description,
+        MatchDescription description,
         IReadOnlyInitialStateContext context,
         CancellationToken token);
 }

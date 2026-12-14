@@ -8,7 +8,7 @@ namespace Centuriin.CardGame.Core.Engine.Tests.Root.State;
 
 public sealed class GameVersionTests
 {
-    [Theory(DisplayName = "Can create a non-negative game version.")]
+    [Theory(DisplayName = "Can create a non-negative match version.")]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(int.MaxValue)]
@@ -16,13 +16,13 @@ public sealed class GameVersionTests
     public void CanBeCreated(int value)
     {
         // Act
-        var version = new GameVersion(value);
+        var version = new MatchVersion(value);
 
         // Assert
         version.Value.Should().Be(value);
     }
 
-    [Theory(DisplayName = "Cannot create a negative game version.")]
+    [Theory(DisplayName = "Cannot create a negative match version.")]
     [InlineData(-1)]
     [InlineData(int.MinValue)]
     [Trait("Category", "Unit")]
@@ -30,18 +30,18 @@ public sealed class GameVersionTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameVersion(value));
+            new MatchVersion(value));
 
         // Assert
         exception.Should().BeOfType<ArgumentOutOfRangeException>();
     }
 
-    [Fact(DisplayName = "Can increment a game version without mutating a copied value.")]
+    [Fact(DisplayName = "Can increment a match version without mutating a copied value.")]
     [Trait("Category", "Unit")]
     public void CanIncrementVersion()
     {
         // Arrange
-        var version = GameVersion.Default;
+        var version = MatchVersion.Default;
 
         var previous = version;
 
@@ -53,12 +53,12 @@ public sealed class GameVersionTests
         version.Value.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Cannot increment beyond the maximum supported game version.")]
+    [Fact(DisplayName = "Cannot increment beyond the maximum supported match version.")]
     [Trait("Category", "Unit")]
     public void CanNotIncrementBeyondMaximumVersion()
     {
         // Arrange
-        var version = new GameVersion(int.MaxValue);
+        var version = new MatchVersion(int.MaxValue);
 
         // Act
         var exception = Record.Exception(() =>
@@ -69,7 +69,7 @@ public sealed class GameVersionTests
         version.Value.Should().Be(int.MaxValue);
     }
 
-    [Theory(DisplayName = "Can compare game versions by their numeric values.")]
+    [Theory(DisplayName = "Can compare match versions by their numeric values.")]
     [InlineData(1, 2, -1)]
     [InlineData(2, 2, 0)]
     [InlineData(3, 2, 1)]
@@ -77,8 +77,8 @@ public sealed class GameVersionTests
     public void CanCompareVersions(int firstValue, int secondValue, int expected)
     {
         // Arrange
-        var first = new GameVersion(firstValue);
-        var second = new GameVersion(secondValue);
+        var first = new MatchVersion(firstValue);
+        var second = new MatchVersion(secondValue);
 
         // Act
         var comparison = first.CompareTo(second);

@@ -7,10 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Resolves a keyed dependency using the game type's profile key.
+/// Resolves a keyed dependency using the match type's profile key.
 /// </summary>
 /// <typeparam name="TDependency">
-/// The game-specific dependency type to resolve.
+/// The match-specific dependency type to resolve.
 /// </typeparam>
 internal sealed class ModuleAccessor<TDependency> : IModulable<TDependency>
     where TDependency : notnull
@@ -22,7 +22,7 @@ internal sealed class ModuleAccessor<TDependency> : IModulable<TDependency>
     /// Initializes a new <see cref="ModuleAccessor{TDependency}"/> instance.
     /// </summary>
     /// <param name="profilesRepository">
-    /// The cache used to resolve game profiles.
+    /// The cache used to resolve match profiles.
     /// </param>
     /// <param name="serviceProvider">
     /// The service provider used to create dependencies.

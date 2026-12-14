@@ -1,7 +1,7 @@
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Declares the entity initializers of a game module in execution order.
+/// Declares the entity initializers of a match module in execution order.
 /// </summary>
 public interface IConfigurableEntityInitializers
 {

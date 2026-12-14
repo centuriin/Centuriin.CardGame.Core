@@ -4,6 +4,6 @@
 /// Specifies how many cards a zone receives during the initial deal.
 /// </summary>
 /// <param name="Count">
-/// The number of cards dealt to the zone at game startup.
+/// The number of cards dealt to the zone at match startup.
 /// </param>
 public sealed record class HasPrimaryCards(int Count) : ComponentBase;

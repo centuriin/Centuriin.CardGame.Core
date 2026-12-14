@@ -5,8 +5,8 @@ using Centuriin.CardGame.Core.Engine.Events.Domain;
 namespace Centuriin.CardGame.Core.Drunkard.Events;
 
 internal sealed record class CardPlayedEvent(
-    GameId GameId,
+    MatchId MatchId,
     EntityId PlayerId,
     EntityId CardId,
     EntityId ZoneId,
-    int Position = 0) : IGameEvent;
+    int Position = 0) : IMatchEvent;

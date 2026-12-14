@@ -29,7 +29,7 @@ internal sealed class TemplatesRepository : ITemplatesRepository
         if (_storage.ContainsKey(gameTypeId))
         {
             throw new InvalidOperationException(
-                $"Templates for game type {gameTypeId.Value} already initialized.");
+                $"Templates for match type {gameTypeId.Value} already initialized.");
         }
 
         _storage[gameTypeId] = templates
@@ -47,7 +47,7 @@ internal sealed class TemplatesRepository : ITemplatesRepository
         if (!_storage.TryGetValue(gameTypeId, out var gameTypeTemplates))
         {
             throw new InvalidOperationException(
-                $"Can't find templates for game type {gameTypeId.Value}.");
+                $"Can't find templates for match type {gameTypeId.Value}.");
         }
 
         var templateType = typeof(TTemplate);

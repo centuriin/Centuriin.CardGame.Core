@@ -12,7 +12,7 @@ namespace Centuriin.CardGame.Core.Engine.Commands;
 public sealed class CommandValidator : ICommandValidator
 {
     private readonly ICoreLogger<CommandValidator> _logger;
-    private readonly IReadOnlyGameState _gameState;
+    private readonly IReadOnlyMatchState _gameState;
     private readonly Dictionary<Type, ImmutableList<ICommandRule>> _validationMap = [];
 
     /// <summary>
@@ -22,11 +22,11 @@ public sealed class CommandValidator : ICommandValidator
     /// The logger used for diagnostics.
     /// </param>
     /// <param name="gameState">
-    /// The game state used by the operation.
+    /// The match state used by the operation.
     /// </param>
     public CommandValidator(
         ICoreLogger<CommandValidator> logger,
-        IReadOnlyGameState gameState)
+        IReadOnlyMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(logger);
         _logger = logger;

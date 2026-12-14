@@ -16,7 +16,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Commands.Validation;
 internal sealed class PlayCardAvailabilityRule : ICommandRule<PlayCardCommand>
 {
     /// <inheritdoc/>
-    public bool Check(PlayCardCommand command, IReadOnlyGameState gameState)
+    public bool Check(PlayCardCommand command, IReadOnlyMatchState gameState)
     {
         var actorPlayerId = gameState.Entities
             .Query<Player>()

@@ -1,15 +1,15 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 
 /// <summary>
-/// Creates game systems and their dependencies.
+/// Creates match systems and their dependencies.
 /// </summary>
 public interface ISystemFactory
 {
     /// <summary>
-    /// Creates an instance of a game system.
+    /// Creates an instance of a match system.
     /// </summary>
     /// <typeparam name="TSystem">
-    /// The game system type to create or configure.
+    /// The match system type to create or configure.
     /// </typeparam>
     /// <returns>
     /// The created instance.

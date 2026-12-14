@@ -53,7 +53,7 @@ public sealed class DefaultSetupTurnFlowSystemTests
             new(new(3))
         ];
 
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         var events = new List<TurnFlowDefinedEvent>();
 
@@ -61,13 +61,13 @@ public sealed class DefaultSetupTurnFlowSystemTests
         entities.Setup(x => x.Query<Player>())
             .Returns(players);
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<TurnFlowDefinedEvent>()))
-            .Callback<IGameEvent>(e => events.Add((TurnFlowDefinedEvent)e));
+            .Callback<IMatchEvent>(e => events.Add((TurnFlowDefinedEvent)e));
 
         var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
         randomProvider.Setup(x => x.Shuffle(
@@ -77,11 +77,11 @@ public sealed class DefaultSetupTurnFlowSystemTests
         var system = new DefaultSetupTurnFlowSystem(randomProvider.Object);
 
         // Act
-        system.OnEvent(new GameStartedEvent(gameId), state.Object, writer.Object);
+        system.OnEvent(new MatchStartedEvent(matchId), state.Object, writer.Object);
 
         // Assert
         events.Should().ContainSingle();
-        events[0].GameId.Should().Be(gameId);
+        events[0].MatchId.Should().Be(matchId);
         events[0].IsCycled.Should().BeTrue();
         events[0].InitialPlayerTurnsOrder.Should().BeEquivalentTo(new EntityId[] { new(1), new(2) });
     }
@@ -97,7 +97,7 @@ public sealed class DefaultSetupTurnFlowSystemTests
         entities.Setup(x => x.Query<Player>())
             .Returns(players);
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
@@ -111,9 +111,9 @@ public sealed class DefaultSetupTurnFlowSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
+                new MatchStartedEvent(new(Guid.NewGuid())),
                 state.Object,
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentException>();
@@ -131,14 +131,14 @@ public sealed class DefaultSetupTurnFlowSystemTests
         var exception = Record.Exception(() =>
             system.OnEvent(
                 null!,
-                Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
+                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict),
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Cannot configure turn order without game state.")]
+    [Fact(DisplayName = "Cannot configure turn order without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutState()
     {
@@ -149,9 +149,9 @@ public sealed class DefaultSetupTurnFlowSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
+                new MatchStartedEvent(new(Guid.NewGuid())),
                 null!,
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -168,8 +168,8 @@ public sealed class DefaultSetupTurnFlowSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
-                Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
+                new MatchStartedEvent(new(Guid.NewGuid())),
+                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict),
                 null!));
 
         // Assert

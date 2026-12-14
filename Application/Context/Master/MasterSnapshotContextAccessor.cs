@@ -11,32 +11,32 @@ namespace Centuriin.CardGame.Core.Application.Context.Master;
 /// Loads entity state from a snapshot or initializes and stores the initial entities.
 /// </summary>
 public sealed class MasterSnapshotContextAccessor :
-    IGameContextAccessor<IGameSnapshotContext>
+    IMatchContextAccessor<IMatchSnapshotContext>
 {
-    private readonly IGameDescriptionRepository _descriptionRepository;
-    private readonly IGameSnapshotsRepository _snapshotsRepository;
-    private readonly IGameInitializer _gameInitializer;
+    private readonly IMatchDescriptionRepository _descriptionRepository;
+    private readonly IMatchSnapshotsRepository _snapshotsRepository;
+    private readonly IMatchInitializer _gameInitializer;
     private readonly ICoreLogger<MasterSnapshotContextAccessor> _logger;
 
     /// <summary>
     /// Initializes a new <see cref="MasterSnapshotContextAccessor"/> instance.
     /// </summary>
     /// <param name="descriptionRepository">
-    /// The repository used to retrieve game descriptions.
+    /// The repository used to retrieve match descriptions.
     /// </param>
     /// <param name="snapshotsRepository">
     /// The repository used to load and store snapshots.
     /// </param>
     /// <param name="gameInitializer">
-    /// The module adapter used to resolve the game initializer.
+    /// The module adapter used to resolve the match initializer.
     /// </param>
     /// <param name="logger">
     /// The logger used for diagnostics.
     /// </param>
     public MasterSnapshotContextAccessor(
-        IGameDescriptionRepository descriptionRepository,
-        IGameSnapshotsRepository snapshotsRepository,
-        IGameInitializer gameInitializer,
+        IMatchDescriptionRepository descriptionRepository,
+        IMatchSnapshotsRepository snapshotsRepository,
+        IMatchInitializer gameInitializer,
         ICoreLogger<MasterSnapshotContextAccessor> logger)
     {
         ArgumentNullException.ThrowIfNull(descriptionRepository);
@@ -53,36 +53,36 @@ public sealed class MasterSnapshotContextAccessor :
     }
 
     /// <inheritdoc/>
-    public async Task<IGameSnapshotContext> GetContextAsync(
-        GameId gameId,
+    public async Task<IMatchSnapshotContext> GetContextAsync(
+        MatchId matchId,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var snapshot = await _snapshotsRepository.FindAsync(gameId, token);
+        var snapshot = await _snapshotsRepository.FindAsync(matchId, token);
 
         if (snapshot is not null)
         {
-            _logger.LogDebug("State context loaded from game snapshot");
+            _logger.LogDebug("State context loaded from match snapshot");
 
             return new Context
             {
-                GameId = gameId,
+                MatchId = matchId,
                 Snapshot = snapshot,
             };
         }
 
-        var description = await _descriptionRepository.FindAsync(gameId, token)
+        var description = await _descriptionRepository.FindAsync(matchId, token)
             ?? throw new InvalidOperationException(
-                $"Can't find game description for game: {gameId.Value}");
+                $"Can't find match description for match: {matchId.Value}");
 
         var context = await _gameInitializer.InitializeAsync(description, token);
 
-        var initialSnapshot = new GameSnapshot(
-            description.GameId,
+        var initialSnapshot = new MatchSnapshot(
+            description.MatchId,
             description.GameTypeId,
-            GameStatus.Created,
-            GameVersion.Default,
+            MatchStatus.Created,
+            MatchVersion.Default,
             context.LastEntityId,
             new([], []),
             context.Entities);
@@ -93,15 +93,15 @@ public sealed class MasterSnapshotContextAccessor :
 
         return new Context
         {
-            GameId = gameId,
+            MatchId = matchId,
             Snapshot = initialSnapshot
         };
     }
 
-    private sealed class Context : IGameSnapshotContext
+    private sealed class Context : IMatchSnapshotContext
     {
-        public required GameId GameId { get; init; }
+        public required MatchId MatchId { get; init; }
 
-        public required IGameSnapshot Snapshot { get; init; }
+        public required IMatchSnapshot Snapshot { get; init; }
     }
 }

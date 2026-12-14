@@ -18,15 +18,15 @@ public sealed class GameEventsBatchTests
     public void CanBeCreated()
     {
         // Arrange
-        var version = new GameVersion(5);
+        var version = new MatchVersion(5);
 
-        IGameEvent[] events = [new GameStartedEvent(new GameId(Guid.NewGuid()))];
+        IMatchEvent[] events = [new MatchStartedEvent(new MatchId(Guid.NewGuid()))];
 
         // Act
-        var batch = new GameEventsBatch(version, events);
+        var batch = new MatchEventsBatch(version, events);
 
         // Assert
-        batch.GameVersion.Should().Be(version);
+        batch.MatchVersion.Should().Be(version);
         batch.Events.Should().Equal(events);
     }
 
@@ -35,11 +35,11 @@ public sealed class GameEventsBatchTests
     public void CanNotBeCreatedWithoutEvents()
     {
         // Arrange
-        var version = new GameVersion(5);
+        var version = new MatchVersion(5);
 
         // Act
         var exception = Record.Exception(() =>
-            new GameEventsBatch(version, null!));
+            new MatchEventsBatch(version, null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -50,16 +50,16 @@ public sealed class GameEventsBatchTests
     public void CanEnumerateEventsInOrder()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        IGameEvent[] events =
+        IMatchEvent[] events =
         [
-            new GameStartedEvent(gameId),
-            new TurnStartedEvent(gameId, new EntityId(1)),
-            new TurnEndedEvent(gameId, new EntityId(1))
+            new MatchStartedEvent(matchId),
+            new TurnStartedEvent(matchId, new EntityId(1)),
+            new TurnEndedEvent(matchId, new EntityId(1))
         ];
 
-        var batch = new GameEventsBatch(new GameVersion(3), events);
+        var batch = new MatchEventsBatch(new MatchVersion(3), events);
 
         // Act
         var result = batch.ToArray();
@@ -73,20 +73,20 @@ public sealed class GameEventsBatchTests
     public void CanEnumerateEventsThroughNonGenericInterface()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        IGameEvent[] events =
+        IMatchEvent[] events =
         [
-            new GameStartedEvent(gameId),
-            new TurnStartedEvent(gameId, new EntityId(1))
+            new MatchStartedEvent(matchId),
+            new TurnStartedEvent(matchId, new EntityId(1))
         ];
 
-        IEnumerable batch = new GameEventsBatch(new GameVersion(2), events);
+        IEnumerable batch = new MatchEventsBatch(new MatchVersion(2), events);
 
-        var result = new List<IGameEvent>();
+        var result = new List<IMatchEvent>();
 
         // Act
-        foreach (IGameEvent @event in batch)
+        foreach (IMatchEvent @event in batch)
         {
             result.Add(@event);
         }
@@ -100,7 +100,7 @@ public sealed class GameEventsBatchTests
     public void CanEnumerateEmptyBatch()
     {
         // Arrange
-        var batch = new GameEventsBatch(GameVersion.Default, []);
+        var batch = new MatchEventsBatch(MatchVersion.Default, []);
 
         // Act
         var result = batch.ToArray();

@@ -14,14 +14,14 @@ namespace Centuriin.CardGame.Core.Drunkard.Systems;
 internal sealed class VictorySystem :
     ISystem,
     IProducingSubscriber<BattleResolvedEvent>,
-    IConsumingSubscriber<GameWonEvent>,
-    IConsumingSubscriber<GameDrawnEvent>
+    IConsumingSubscriber<MatchWonEvent>,
+    IConsumingSubscriber<MatchDrawnEvent>
 {
     /// <inheritdoc/>
     public void OnEvent(
         BattleResolvedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -29,30 +29,30 @@ internal sealed class VictorySystem :
 
         if (!readOnlyGameState.Entities.GetPlayableCards(@event.LoserId).Any())
         {
-            eventBusWriter.Write(new GameWonEvent(@event.GameId, @event.WinnerId));
+            eventBusWriter.Write(new MatchWonEvent(@event.MatchId, @event.WinnerId));
 
             return;
         }
 
         eventBusWriter.Write(
-            new TurnEndedEvent(@event.GameId, readOnlyGameState.TurnAutomat.ActivePlayer));
+            new TurnEndedEvent(@event.MatchId, readOnlyGameState.TurnAutomat.ActivePlayer));
     }
 
     /// <inheritdoc/>
-    public void OnEvent(GameWonEvent @event, IGameState gameState)
+    public void OnEvent(MatchWonEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);
 
-        gameState.ChangeStatus(GameStatus.Finished);
+        gameState.ChangeStatus(MatchStatus.Finished);
     }
 
     /// <inheritdoc/>
-    public void OnEvent(GameDrawnEvent @event, IGameState gameState)
+    public void OnEvent(MatchDrawnEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);
 
-        gameState.ChangeStatus(GameStatus.Finished);
+        gameState.ChangeStatus(MatchStatus.Finished);
     }
 }

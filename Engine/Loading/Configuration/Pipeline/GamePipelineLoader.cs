@@ -6,11 +6,11 @@ using Centuriin.CardGame.Core.Engine.Root;
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 
 /// <summary>
-/// Creates configured game systems and registers their event subscriptions.
+/// Creates configured match systems and registers their event subscriptions.
 /// </summary>
-public sealed class GamePipelineLoader : IGameLoader
+public sealed class GamePipelineLoader : IMatchLoader
 {
-    private readonly IGameContextAccessor<IGameProfileContext> _profileContextAccessor;
+    private readonly IMatchContextAccessor<IGameProfileContext> _profileContextAccessor;
     private readonly IConsumingSubscriberDispatcher _consumingDispatcher;
     private readonly IProducingSubscriberDispatcher _producingDispatcher;
     private readonly ISystemFactory _systemFactory;
@@ -20,7 +20,7 @@ public sealed class GamePipelineLoader : IGameLoader
     /// Initializes a new <see cref="GamePipelineLoader"/> instance.
     /// </summary>
     /// <param name="profileContextAccessor">
-    /// The accessor used to load the game profile.
+    /// The accessor used to load the match profile.
     /// </param>
     /// <param name="consumingDispatcher">
     /// The dispatcher used to invoke state-changing subscribers.
@@ -29,10 +29,10 @@ public sealed class GamePipelineLoader : IGameLoader
     /// The dispatcher used to invoke event-producing subscribers.
     /// </param>
     /// <param name="systemFactory">
-    /// The factory used to create configured game systems.
+    /// The factory used to create configured match systems.
     /// </param>
     public GamePipelineLoader(
-        IGameContextAccessor<IGameProfileContext> profileContextAccessor,
+        IMatchContextAccessor<IGameProfileContext> profileContextAccessor,
         IConsumingSubscriberDispatcher consumingDispatcher,
         IProducingSubscriberDispatcher producingDispatcher,
         ISystemFactory systemFactory)
@@ -51,11 +51,11 @@ public sealed class GamePipelineLoader : IGameLoader
     }
 
     /// <inheritdoc/>
-    public async Task LoadAsync(IGame game, CancellationToken token)
+    public async Task LoadAsync(IMatch match, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var profile = (await _profileContextAccessor.GetContextAsync(game.Id, token))
+        var profile = (await _profileContextAccessor.GetContextAsync(match.Id, token))
             .Profile;
 
         profile.Configure(_configurableGamePipeline);

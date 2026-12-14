@@ -9,12 +9,12 @@ namespace Centuriin.CardGame.Core.Engine;
 public sealed class ExecutedResult : IEngineResult
 {
     /// <inheritdoc/>
-    public GameVersion GameVersion { get; }
+    public MatchVersion MatchVersion { get; }
 
     /// <summary>
     /// Gets the ordered batch of domain events.
     /// </summary>
-    public IGameEventsBatch Batch { get; }
+    public IMatchEventsBatch Batch { get; }
 
     /// <summary>
     /// Initializes a new <see cref="ExecutedResult"/> instance.
@@ -22,11 +22,11 @@ public sealed class ExecutedResult : IEngineResult
     /// <param name="batch">
     /// The ordered batch of domain events.
     /// </param>
-    public ExecutedResult(IGameEventsBatch batch)
+    public ExecutedResult(IMatchEventsBatch batch)
     {
         ArgumentNullException.ThrowIfNull(batch);
         Batch = batch;
 
-        GameVersion = batch.GameVersion;
+        MatchVersion = batch.MatchVersion;
     }
 }

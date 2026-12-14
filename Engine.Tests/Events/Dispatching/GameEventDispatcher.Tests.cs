@@ -20,25 +20,25 @@ public sealed class GameEventDispatcherTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventDispatcher(
-                Mock.Of<IGameState>(MockBehavior.Strict),
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-                Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict)));
+            new MatchEventDispatcher(
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+                Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeNull();
     }
 
-    [Fact(DisplayName = "Cannot be created without game state.")]
+    [Fact(DisplayName = "Cannot be created without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotBeCreatedWithoutGameState()
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventDispatcher(
+            new MatchEventDispatcher(
                 null!,
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-                Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict)));
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+                Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -50,10 +50,10 @@ public sealed class GameEventDispatcherTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventDispatcher(
-                Mock.Of<IGameState>(MockBehavior.Strict),
+            new MatchEventDispatcher(
+                Mock.Of<IMatchState>(MockBehavior.Strict),
                 null!,
-                Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict)));
+                Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -65,9 +65,9 @@ public sealed class GameEventDispatcherTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventDispatcher(
-                Mock.Of<IGameState>(MockBehavior.Strict),
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
+            new MatchEventDispatcher(
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
                 null!));
 
         // Assert
@@ -79,14 +79,14 @@ public sealed class GameEventDispatcherTests
     public void CanNotRegisterNullProducingSubscriber()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            dispatcher.Register((IProducingSubscriber<GameStartedEvent>)null!));
+            dispatcher.Register((IProducingSubscriber<MatchStartedEvent>)null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -97,17 +97,17 @@ public sealed class GameEventDispatcherTests
     public void CanNotRegisterProducingSubscriberAfterDispose()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         dispatcher.Dispose();
 
         // Act
         var exception = Record.Exception(() =>
             dispatcher.Register(
-                Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict)));
+                Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ObjectDisposedException>();
@@ -118,14 +118,14 @@ public sealed class GameEventDispatcherTests
     public void CanNotUnregisterNullProducingSubscriber()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            dispatcher.Unregister((IProducingSubscriber<GameStartedEvent>)null!));
+            dispatcher.Unregister((IProducingSubscriber<MatchStartedEvent>)null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -136,12 +136,12 @@ public sealed class GameEventDispatcherTests
     public void CanNotUnregisterProducingSubscriberAfterDispose()
     {
         // Arrange
-        var subscriber = Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var subscriber = Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
 
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
         dispatcher.Register(subscriber);
 
         dispatcher.Dispose();
@@ -159,15 +159,15 @@ public sealed class GameEventDispatcherTests
     public void CanNotUnregisterUnknownProducingEventType()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
             dispatcher.Unregister(
-                Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict)));
+                Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -178,30 +178,30 @@ public sealed class GameEventDispatcherTests
     public void CanPublishToProducingSubscribersInOrder()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var writer = Mock.Of<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
         var calls = new List<string>();
 
-        var general = new Mock<IProducingSubscriber<IGameEvent>>(MockBehavior.Strict);
+        var general = new Mock<IProducingSubscriber<IMatchEvent>>(MockBehavior.Strict);
         general.Setup(x => x.OnEvent(@event, gameState, writer))
             .Callback(() => calls.Add("general"));
 
-        var first = new Mock<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var first = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         first.Setup(x => x.OnEvent(@event, gameState, writer))
             .Callback(() => calls.Add("first"));
 
-        var second = new Mock<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var second = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         second.Setup(x => x.OnEvent(@event, gameState, writer))
             .Callback(() => calls.Add("second"));
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
             writer,
             logger.Object);
@@ -209,7 +209,7 @@ public sealed class GameEventDispatcherTests
         dispatcher.Register(first.Object);
         dispatcher.Register(Mock.Of<IProducingSubscriber<TurnEndedEvent>>(MockBehavior.Strict));
         dispatcher.Register(second.Object);
-        dispatcher.Register(Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         // Act
         ((IProducingSubscriberDispatcher)dispatcher).Publish(@event);
@@ -223,13 +223,13 @@ public sealed class GameEventDispatcherTests
     public void CanPublishWithoutProducingSubscribers()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
-        dispatcher.Register(Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -244,22 +244,22 @@ public sealed class GameEventDispatcherTests
     public void CanUnregisterProducingSubscriber()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var writer = Mock.Of<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
-        var removed = Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var removed = Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
 
         var calls = 0;
-        var remaining = new Mock<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var remaining = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         remaining.Setup(x => x.OnEvent(@event, gameState, writer)).Callback(() => calls++);
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
             writer,
             logger.Object);
@@ -280,22 +280,22 @@ public sealed class GameEventDispatcherTests
     public void CanRegisterAfterUnregisteringLastProducingSubscriber()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var writer = Mock.Of<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
-        var removed = Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var removed = Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
 
         var calls = 0;
-        var replacement = new Mock<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var replacement = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         replacement.Setup(x => x.OnEvent(@event, gameState, writer)).Callback(() => calls++);
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
             writer,
             logger.Object);
@@ -323,10 +323,10 @@ public sealed class GameEventDispatcherTests
     public void CanNotPublishNullEventToProducingSubscribers()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -341,13 +341,13 @@ public sealed class GameEventDispatcherTests
     public void CanNotPublishToProducingSubscribersAfterDispose()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
-        dispatcher.Register(Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         dispatcher.Dispose();
 
@@ -364,27 +364,27 @@ public sealed class GameEventDispatcherTests
     public void CanPropagateProducingSubscriberFailure()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var writer = Mock.Of<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
         var calls = 0;
-        var first = new Mock<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var first = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         first.Setup(x => x.OnEvent(@event, gameState, writer))
             .Callback(() => calls++)
             .Throws<InvalidOperationException>();
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
             writer,
             logger.Object);
         dispatcher.Register(first.Object);
-        dispatcher.Register(Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -401,18 +401,18 @@ public sealed class GameEventDispatcherTests
     public void CanLogProducingSubscriberDelivery()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var writer = Mock.Of<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict);
 
         var calls = 0;
-        var subscriber = new Mock<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var subscriber = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         subscriber.Setup(x => x.OnEvent(@event, gameState, writer)).Callback(() => calls++);
 
         var logCalls = 0;
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
         logger.Setup(x => x.LogDebug(
                 "System {SystemType} reacts on event {EventType}",
@@ -422,7 +422,7 @@ public sealed class GameEventDispatcherTests
                     (string)args[1] == "GameStartedEvent")))
             .Callback(() => logCalls++);
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
             writer,
             logger.Object);
@@ -441,14 +441,14 @@ public sealed class GameEventDispatcherTests
     public void CanNotRegisterNullConsumingSubscriber()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            dispatcher.Register<GameStartedEvent>((IConsumingSubscriber<GameStartedEvent>)null!));
+            dispatcher.Register<MatchStartedEvent>((IConsumingSubscriber<MatchStartedEvent>)null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -459,17 +459,17 @@ public sealed class GameEventDispatcherTests
     public void CanNotRegisterConsumingSubscriberAfterDispose()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         dispatcher.Dispose();
 
         // Act
         var exception = Record.Exception(() =>
             dispatcher.Register(
-                Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict)));
+                Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ObjectDisposedException>();
@@ -480,14 +480,14 @@ public sealed class GameEventDispatcherTests
     public void CanNotUnregisterNullConsumingSubscriber()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            dispatcher.Unregister<GameStartedEvent>((IConsumingSubscriber<GameStartedEvent>)null!));
+            dispatcher.Unregister<MatchStartedEvent>((IConsumingSubscriber<MatchStartedEvent>)null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -498,12 +498,12 @@ public sealed class GameEventDispatcherTests
     public void CanNotUnregisterConsumingSubscriberAfterDispose()
     {
         // Arrange
-        var subscriber = Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var subscriber = Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
 
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
         dispatcher.Register(subscriber);
 
         dispatcher.Dispose();
@@ -521,15 +521,15 @@ public sealed class GameEventDispatcherTests
     public void CanNotUnregisterUnknownConsumingEventType()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
             dispatcher.Unregister(
-                Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict)));
+                Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -540,36 +540,36 @@ public sealed class GameEventDispatcherTests
     public void CanPublishToConsumingSubscribersInOrder()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
         var calls = new List<string>();
 
-        var general = new Mock<IConsumingSubscriber<IGameEvent>>(MockBehavior.Strict);
+        var general = new Mock<IConsumingSubscriber<IMatchEvent>>(MockBehavior.Strict);
         general.Setup(x => x.OnEvent(@event, gameState))
             .Callback(() => calls.Add("general"));
 
-        var first = new Mock<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var first = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         first.Setup(x => x.OnEvent(@event, gameState))
             .Callback(() => calls.Add("first"));
 
-        var second = new Mock<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var second = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         second.Setup(x => x.OnEvent(@event, gameState))
             .Callback(() => calls.Add("second"));
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
             logger.Object);
         dispatcher.Register(general.Object);
         dispatcher.Register(first.Object);
         dispatcher.Register(Mock.Of<IConsumingSubscriber<TurnEndedEvent>>(MockBehavior.Strict));
         dispatcher.Register(second.Object);
-        dispatcher.Register(Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         // Act
         ((IConsumingSubscriberDispatcher)dispatcher).Publish(@event);
@@ -583,13 +583,13 @@ public sealed class GameEventDispatcherTests
     public void CanPublishWithoutConsumingSubscribers()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
-        dispatcher.Register(Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -604,22 +604,22 @@ public sealed class GameEventDispatcherTests
     public void CanUnregisterConsumingSubscriber()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
-        var removed = Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var removed = Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
 
         var calls = 0;
-        var remaining = new Mock<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var remaining = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         remaining.Setup(x => x.OnEvent(@event, gameState)).Callback(() => calls++);
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
             logger.Object);
         dispatcher.Register(removed);
         dispatcher.Register(remaining.Object);
@@ -638,22 +638,22 @@ public sealed class GameEventDispatcherTests
     public void CanRegisterAfterUnregisteringLastConsumingSubscriber()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
-        var removed = Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var removed = Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
 
         var calls = 0;
-        var replacement = new Mock<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var replacement = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         replacement.Setup(x => x.OnEvent(@event, gameState)).Callback(() => calls++);
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
             logger.Object);
         dispatcher.Register(removed);
 
@@ -679,10 +679,10 @@ public sealed class GameEventDispatcherTests
     public void CanNotPublishNullEventToConsumingSubscribers()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -697,13 +697,13 @@ public sealed class GameEventDispatcherTests
     public void CanNotPublishToConsumingSubscribersAfterDispose()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
-        dispatcher.Register(Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         dispatcher.Dispose();
 
@@ -720,25 +720,25 @@ public sealed class GameEventDispatcherTests
     public void CanPropagateConsumingSubscriberFailure()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(false);
 
         var calls = 0;
-        var first = new Mock<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var first = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         first.Setup(x => x.OnEvent(@event, gameState))
             .Callback(() => calls++)
             .Throws<InvalidOperationException>();
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
             logger.Object);
         dispatcher.Register(first.Object);
-        dispatcher.Register(Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -755,16 +755,16 @@ public sealed class GameEventDispatcherTests
     public void CanLogConsumingSubscriberDelivery()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var gameState = Mock.Of<IGameState>(MockBehavior.Strict);
+        var gameState = Mock.Of<IMatchState>(MockBehavior.Strict);
 
         var calls = 0;
-        var subscriber = new Mock<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict);
+        var subscriber = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
         subscriber.Setup(x => x.OnEvent(@event, gameState)).Callback(() => calls++);
 
         var logCalls = 0;
-        var logger = new Mock<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict);
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
         logger.Setup(x => x.LogDebug(
                 "System {SystemType} applies {EventType}",
@@ -774,9 +774,9 @@ public sealed class GameEventDispatcherTests
                     (string)args[1] == "GameStartedEvent")))
             .Callback(() => logCalls++);
 
-        var dispatcher = new GameEventDispatcher(
+        var dispatcher = new MatchEventDispatcher(
             gameState,
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
             logger.Object);
         dispatcher.Register(subscriber.Object);
 
@@ -793,12 +793,12 @@ public sealed class GameEventDispatcherTests
     public void CanDisposeMoreThanOnce()
     {
         // Arrange
-        var dispatcher = new GameEventDispatcher(
-            Mock.Of<IGameState>(MockBehavior.Strict),
-            Mock.Of<IGameEventBusWriter>(MockBehavior.Strict),
-            Mock.Of<ICoreLogger<GameEventDispatcher>>(MockBehavior.Strict));
-        dispatcher.Register(Mock.Of<IProducingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
-        dispatcher.Register(Mock.Of<IConsumingSubscriber<GameStartedEvent>>(MockBehavior.Strict));
+        var dispatcher = new MatchEventDispatcher(
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            Mock.Of<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
+        dispatcher.Register(Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict));
 
         dispatcher.Dispose();
 

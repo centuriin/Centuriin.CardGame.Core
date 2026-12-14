@@ -16,7 +16,7 @@ public sealed class DefaultTurnFlowSystem :
     IProducingSubscriber<TurnEndedEvent>
 {
     /// <inheritdoc/>
-    public void OnEvent(TurnFlowDefinedEvent @event, IGameState gameState)
+    public void OnEvent(TurnFlowDefinedEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);
@@ -34,8 +34,8 @@ public sealed class DefaultTurnFlowSystem :
     /// <inheritdoc/>
     public void OnEvent(
         TurnFlowDefinedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -43,12 +43,12 @@ public sealed class DefaultTurnFlowSystem :
 
         eventBusWriter.Write(
             new TurnStartedEvent(
-                @event.GameId,
+                @event.MatchId,
                 readOnlyGameState.TurnAutomat.ActivePlayer));
     }
 
     /// <inheritdoc/>
-    public void OnEvent(TurnEndedEvent @event, IGameState gameState)
+    public void OnEvent(TurnEndedEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);
@@ -59,8 +59,8 @@ public sealed class DefaultTurnFlowSystem :
     /// <inheritdoc/>
     public void OnEvent(
         TurnEndedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -68,7 +68,7 @@ public sealed class DefaultTurnFlowSystem :
 
         eventBusWriter.Write(
             new TurnStartedEvent(
-                @event.GameId,
+                @event.MatchId,
                 readOnlyGameState.TurnAutomat.ActivePlayer));
     }
 }

@@ -66,14 +66,14 @@ public sealed class HandRefillSystemTests
             .Returns([newer, older]);
 
         var turns = Mock.Of<IReadOnlyTurnAutomat>(x => x.ActivePlayer == nextPlayer, MockBehavior.Strict);
-        var state = Mock.Of<IReadOnlyGameState>(
+        var state = Mock.Of<IReadOnlyMatchState>(
             x => x.Entities == entities.Object && x.TurnAutomat == turns,
             MockBehavior.Strict);
 
         var refills = new List<HandRefilledEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<HandRefilledEvent>()))
-            .Callback<IGameEvent>(e => refills.Add((HandRefilledEvent)e));
+            .Callback<IMatchEvent>(e => refills.Add((HandRefilledEvent)e));
 
         var system = new HandRefillSystem();
 
@@ -82,7 +82,7 @@ public sealed class HandRefillSystemTests
 
         // Assert
         var expected = refilledHandIds
-            .Select(id => new HandRefilledEvent(ended.GameId, new(id), [older.Id, newer.Id]));
+            .Select(id => new HandRefilledEvent(ended.MatchId, new(id), [older.Id, newer.Id]));
         refills.Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
     }
 
@@ -110,7 +110,7 @@ public sealed class HandRefillSystemTests
         entities.Setup(x => x.Get<Card>(middle.Id))
             .Returns(middle);
 
-        var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var system = new HandRefillSystem();
 

@@ -1,7 +1,7 @@
 namespace Centuriin.CardGame.Core.Application.Modulation;
 
 /// <summary>
-/// Declares ordinary scoped dependencies of a game module.
+/// Declares ordinary scoped dependencies of a match module.
 /// </summary>
 public interface IConfigurableModuleDependencies
 {

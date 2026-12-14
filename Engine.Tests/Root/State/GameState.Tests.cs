@@ -20,14 +20,14 @@ public sealed class GameStateTests
         var automat = Mock.Of<ITurnAutomat>(MockBehavior.Strict);
 
         // Act
-        var state = new GameState(automat);
+        var state = new MatchState(automat);
 
         // Assert
-        state.Status.Should().Be(GameStatus.Created);
+        state.Status.Should().Be(MatchStatus.Created);
         state.Entities.Should().BeEmpty();
         state.TurnAutomat.Should().BeSameAs(automat);
-        ((IReadOnlyGameState)state).TurnAutomat.Should().BeSameAs(automat);
-        ((IReadOnlyGameState)state).Entities.Should().BeSameAs(state.Entities);
+        ((IReadOnlyMatchState)state).TurnAutomat.Should().BeSameAs(automat);
+        ((IReadOnlyMatchState)state).Entities.Should().BeSameAs(state.Entities);
     }
 
     [Fact(DisplayName = "Cannot be created without a turn controller.")]
@@ -36,23 +36,23 @@ public sealed class GameStateTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameState(null!));
+            new MatchState(null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Theory(DisplayName = "Can assign a defined game status.")]
-    [InlineData(GameStatus.None)]
-    [InlineData(GameStatus.Created)]
-    [InlineData(GameStatus.Running)]
-    [InlineData(GameStatus.Finished)]
-    [InlineData(GameStatus.Aborted)]
+    [Theory(DisplayName = "Can assign a defined match status.")]
+    [InlineData(MatchStatus.None)]
+    [InlineData(MatchStatus.Created)]
+    [InlineData(MatchStatus.Running)]
+    [InlineData(MatchStatus.Finished)]
+    [InlineData(MatchStatus.Aborted)]
     [Trait("Category", "Unit")]
-    public void CanChangeStatus(GameStatus status)
+    public void CanChangeStatus(MatchStatus status)
     {
         // Arrange
-        var state = new GameState(Mock.Of<ITurnAutomat>(MockBehavior.Strict));
+        var state = new MatchState(Mock.Of<ITurnAutomat>(MockBehavior.Strict));
 
         // Act
         state.ChangeStatus(status);
@@ -66,14 +66,14 @@ public sealed class GameStateTests
     public void CanNotChangeToUndefinedStatus()
     {
         // Arrange
-        var state = new GameState(Mock.Of<ITurnAutomat>(MockBehavior.Strict));
+        var state = new MatchState(Mock.Of<ITurnAutomat>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            state.ChangeStatus((GameStatus)99));
+            state.ChangeStatus((MatchStatus)99));
 
         // Assert
         exception.Should().BeOfType<InvalidEnumArgumentException>();
-        state.Status.Should().Be(GameStatus.Created);
+        state.Status.Should().Be(MatchStatus.Created);
     }
 }

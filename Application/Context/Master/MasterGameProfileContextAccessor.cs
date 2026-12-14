@@ -6,25 +6,25 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Application.Context.Master;
 
 /// <summary>
-/// Loads the profile associated with a game.
+/// Loads the profile associated with a match.
 /// </summary>
 public sealed class MasterGameProfileContextAccessor :
-    IGameContextAccessor<IGameProfileContext>
+    IMatchContextAccessor<IGameProfileContext>
 {
-    private readonly IGameDescriptionRepository _descriptionRepository;
+    private readonly IMatchDescriptionRepository _descriptionRepository;
     private readonly IGameModulesCache _profilesRepository;
 
     /// <summary>
     /// Initializes a new <see cref="MasterGameProfileContextAccessor"/> instance.
     /// </summary>
     /// <param name="descriptionRepository">
-    /// The repository used to find the game's type.
+    /// The repository used to find the match's type.
     /// </param>
     /// <param name="profilesRepository">
-    /// The cache used to resolve game profiles.
+    /// The cache used to resolve match profiles.
     /// </param>
     public MasterGameProfileContextAccessor(
-        IGameDescriptionRepository descriptionRepository,
+        IMatchDescriptionRepository descriptionRepository,
         IGameModulesCache profilesRepository)
     {
         ArgumentNullException.ThrowIfNull(descriptionRepository);
@@ -36,14 +36,14 @@ public sealed class MasterGameProfileContextAccessor :
 
     /// <inheritdoc/>
     public async Task<IGameProfileContext> GetContextAsync(
-        GameId gameId,
+        MatchId matchId,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var description = await _descriptionRepository.FindAsync(gameId, token)
+        var description = await _descriptionRepository.FindAsync(matchId, token)
             ?? throw new InvalidOperationException(
-                $"Can't find description for game {gameId.Value}.");
+                $"Can't find description for match {matchId.Value}.");
 
         var module = await _profilesRepository.GetModuleAsync(
             description.GameTypeId,
@@ -51,18 +51,18 @@ public sealed class MasterGameProfileContextAccessor :
 
         return new Context
         {
-            GameId = gameId,
+            MatchId = matchId,
             Profile = module.GameProfile
         };
     }
 
     /// <summary>
-    /// Carries the profile selected for a game.
+    /// Carries the profile selected for a match.
     /// </summary>
     private sealed class Context : IGameProfileContext
     {
         /// <inheritdoc/>
-        public required GameId GameId { get; init; }
+        public required MatchId MatchId { get; init; }
 
         /// <inheritdoc/>
         public required IGameProfile Profile { get; init; }

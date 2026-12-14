@@ -45,12 +45,12 @@ public sealed class VictorySystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns(cards);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new VictorySystem();
 
@@ -58,7 +58,7 @@ public sealed class VictorySystemTests
         system.OnEvent(battle, state, writer.Object);
 
         // Assert
-        events.Should().Equal(new GameWonEvent(battle.GameId, winner));
+        events.Should().Equal(new MatchWonEvent(battle.MatchId, winner));
     }
 
     [Theory(DisplayName = "Ends the active turn when the loser still has cards.")]
@@ -86,14 +86,14 @@ public sealed class VictorySystemTests
             .Returns([card]);
 
         var turns = Mock.Of<IReadOnlyTurnAutomat>(x => x.ActivePlayer == loser, MockBehavior.Strict);
-        var state = Mock.Of<IReadOnlyGameState>(
+        var state = Mock.Of<IReadOnlyMatchState>(
             x => x.Entities == entities.Object && x.TurnAutomat == turns,
             MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new VictorySystem();
 
@@ -101,19 +101,19 @@ public sealed class VictorySystemTests
         system.OnEvent(battle, state, writer.Object);
 
         // Assert
-        events.Should().Equal(new TurnEndedEvent(battle.GameId, loser));
+        events.Should().Equal(new TurnEndedEvent(battle.MatchId, loser));
     }
 
-    [Fact(DisplayName = "Finishes the game on victory.")]
+    [Fact(DisplayName = "Finishes the match on victory.")]
     [Trait("Category", "Unit")]
     public void CanFinishGame()
     {
         // Arrange
-        var won = new GameWonEvent(new(Guid.NewGuid()), new(1));
+        var won = new MatchWonEvent(new(Guid.NewGuid()), new(1));
 
         var statusChanges = 0;
-        var state = new Mock<IGameState>(MockBehavior.Strict);
-        state.Setup(x => x.ChangeStatus(GameStatus.Finished))
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Finished))
             .Callback(() => statusChanges++);
 
         var system = new VictorySystem();
@@ -125,16 +125,16 @@ public sealed class VictorySystemTests
         statusChanges.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Finishes the game on a draw.")]
+    [Fact(DisplayName = "Finishes the match on a draw.")]
     [Trait("Category", "Unit")]
     public void CanFinishDraw()
     {
         // Arrange
-        var draw = new GameDrawnEvent(new(Guid.NewGuid()));
+        var draw = new MatchDrawnEvent(new(Guid.NewGuid()));
 
         var statusChanges = 0;
-        var state = new Mock<IGameState>(MockBehavior.Strict);
-        state.Setup(x => x.ChangeStatus(GameStatus.Finished))
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Finished))
             .Callback(() => statusChanges++);
 
         var system = new VictorySystem();

@@ -53,12 +53,12 @@ public sealed class BattleSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns([card]);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new BattleSystem();
 
@@ -66,7 +66,7 @@ public sealed class BattleSystemTests
         system.OnEvent(played, state, writer.Object);
 
         // Assert
-        events.Should().Equal(new TurnEndedEvent(played.GameId, first.Id));
+        events.Should().Equal(new TurnEndedEvent(played.MatchId, first.Id));
     }
 
     [Theory(DisplayName = "Awards both cards to the higher rank.")]
@@ -126,12 +126,12 @@ public sealed class BattleSystemTests
             .Returns([secondTable, firstDiscard, firstTable, secondDiscard, otherSlot]);
         entities.Setup(x => x.Query<Card>())
             .Returns([closing, otherCard, opening, firstDiscardedCard, secondDiscardedCard]);
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new BattleSystem();
 
@@ -143,6 +143,6 @@ public sealed class BattleSystemTests
             ? (first.Id, second.Id, firstDiscard.Id)
             : (second.Id, first.Id, secondDiscard.Id);
         events.Should().Equal(
-            new BattleResolvedEvent(played.GameId, opening.Id, closing.Id, winner, loser, discardId, FirstPosition: 10));
+            new BattleResolvedEvent(played.MatchId, opening.Id, closing.Id, winner, loser, discardId, FirstPosition: 10));
     }
 }

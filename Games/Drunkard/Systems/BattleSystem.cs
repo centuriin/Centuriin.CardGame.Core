@@ -25,8 +25,8 @@ internal sealed class BattleSystem :
     /// <inheritdoc/>
     public void OnEvent(
         CardPlayedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -59,7 +59,7 @@ internal sealed class BattleSystem :
 
         if (openingCards.Length < closingCards.Length)
         {
-            eventBusWriter.Write(new TurnEndedEvent(@event.GameId, @event.PlayerId));
+            eventBusWriter.Write(new TurnEndedEvent(@event.MatchId, @event.PlayerId));
 
             return;
         }
@@ -72,7 +72,7 @@ internal sealed class BattleSystem :
 
         if (openingRank == closingRank)
         {
-            eventBusWriter.Write(new BattleDisputedEvent(@event.GameId, openingCard.Id, closingCard.Id));
+            eventBusWriter.Write(new BattleDisputedEvent(@event.MatchId, openingCard.Id, closingCard.Id));
 
             return;
         }
@@ -84,7 +84,7 @@ internal sealed class BattleSystem :
         eventBusWriter.Write(
             BattleResolvedEventFactory.Create(
                 entities,
-                @event.GameId,
+                @event.MatchId,
                 openingCard.Id,
                 closingCard.Id,
                 winnerId,

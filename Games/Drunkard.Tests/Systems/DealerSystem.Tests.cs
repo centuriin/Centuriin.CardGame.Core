@@ -31,7 +31,7 @@ public sealed class DealerSystemTests
     public void CanDealEntireDeck(int deckSize, int[] startingCardCounts)
     {
         // Arrange
-        var started = new GameStartedEvent(new(Guid.NewGuid()));
+        var started = new MatchStartedEvent(new(Guid.NewGuid()));
         var participant = new PlayerRoleComponent(PlayerRole.Participant);
 
         var first = new Player(new(1), [participant]);
@@ -59,16 +59,16 @@ public sealed class DealerSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns(cards);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var random = new Mock<IRandomProvider>(MockBehavior.Strict);
         random.Setup(x => x.Shuffle(It.IsAny<IEnumerable<EntityId>>()))
             .Returns((IEnumerable<EntityId> ids) => ids.Reverse());
 
         var deals = new List<CardDealtEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
-            .Callback<IGameEvent>(e => deals.Add((CardDealtEvent)e));
+            .Callback<IMatchEvent>(e => deals.Add((CardDealtEvent)e));
 
         var system = new DealerSystem(random.Object);
 
@@ -76,7 +76,7 @@ public sealed class DealerSystemTests
         system.OnEvent(started, state, writer.Object);
 
         // Assert
-        deals.Should().OnlyContain(deal => deal.GameId == started.GameId);
+        deals.Should().OnlyContain(deal => deal.MatchId == started.MatchId);
         deals.Select(deal => deal.CardId).Should().Equal(cards.Reverse().Select(card => card.Id));
 
         var destinations = Enumerable.Range(0, deckSize / 2)
@@ -107,7 +107,7 @@ public sealed class DealerSystemTests
         entities.Setup(x => x.Get<Card>(card.Id))
             .Returns(card);
 
-        var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
         var random = Mock.Of<IRandomProvider>(MockBehavior.Strict);
 
         var system = new DealerSystem(random);

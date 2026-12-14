@@ -10,7 +10,7 @@ public abstract class EntityBase
     private ComponentsCollection _components = new();
 
     /// <summary>
-    /// Gets the identifier of this entity within its game.
+    /// Gets the identifier of this entity within its match.
     /// </summary>
     public EntityId Id { get; }
 

@@ -7,14 +7,14 @@ namespace Centuriin.CardGame.Core.Drunkard.Commands;
 /// <summary>
 /// Requests a card play by a Drunkard participant.
 /// </summary>
-/// <param name="GameId">
-/// The identifier of the associated game.
+/// <param name="MatchId">
+/// The identifier of the associated match.
 /// </param>
 /// <param name="Actor">
 /// The identifier of the player making the request.
 /// </param>
-public sealed record class PlayCardCommand(GameId GameId, PlayerId Actor) : ICommand
+public sealed record class PlayCardCommand(MatchId MatchId, PlayerId Actor) : ICommand
 {
     /// <inheritdoc/>
-    public IGameEvent YieldGameEvent() => new PlayCardEvent(GameId, Actor);
+    public IMatchEvent YieldGameEvent() => new PlayCardEvent(MatchId, Actor);
 }

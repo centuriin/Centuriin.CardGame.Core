@@ -15,7 +15,7 @@ namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 /// </summary>
 public sealed class DefaultDealerSystem :
     ISystem,
-    IProducingSubscriber<GameStartedEvent>
+    IProducingSubscriber<MatchStartedEvent>
 {
     private readonly IRandomProvider _randomProvider;
 
@@ -36,9 +36,9 @@ public sealed class DefaultDealerSystem :
 
     /// <inheritdoc/>
     public void OnEvent(
-        GameStartedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        MatchStartedEvent @event,
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -69,7 +69,7 @@ public sealed class DefaultDealerSystem :
                 var pickedCardId = deckQueue.Dequeue();
 
                 var childEvent = new CardDealtEvent(
-                    @event.GameId,
+                    @event.MatchId,
                     pickedCardId,
                     zone.Id);
 

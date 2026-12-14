@@ -64,12 +64,12 @@ public sealed class DisputeSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns([opening, closing, remaining]);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new DisputeSystem();
 
@@ -80,7 +80,7 @@ public sealed class DisputeSystemTests
         var (winner, loser) = openingWins ? (first, second) : (second, first);
         events.Should().Equal(
             new BattleResolvedEvent(
-                disputed.GameId,
+                disputed.MatchId,
                 opening.Id,
                 closing.Id,
                 winner,

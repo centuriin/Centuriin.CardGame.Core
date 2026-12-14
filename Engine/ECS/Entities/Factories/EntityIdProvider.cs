@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 
 /// <summary>
-/// Allocates sequential entity identifiers within a game.
+/// Allocates sequential entity identifiers within a match.
 /// </summary>
 public sealed class EntityIdProvider : IEntityIdProvider
 {

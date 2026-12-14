@@ -25,11 +25,11 @@ internal sealed class DefaultProfile : IGameProfile
 
         _ = configurableGamePipeline
             .Add<DefaultSetupTurnFlowSystem>()
-                .ForEvent<GameStartedEvent>()
+                .ForEvent<MatchStartedEvent>()
                 .Pipeline
 
             .Add<DefaultDealerSystem>()
-                .ForEvent<GameStartedEvent>()
+                .ForEvent<MatchStartedEvent>()
                 .Pipeline
 
             .Add<DefaultTurnFlowSystem>()

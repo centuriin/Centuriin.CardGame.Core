@@ -16,15 +16,15 @@ public sealed class TurnFlowDefinedEventTests
     public void CanBeCreated(bool isCycled)
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         EntityId[] players = [new(3), new(1), new(2)];
 
         // Act
-        var @event = new TurnFlowDefinedEvent(gameId, players, isCycled);
+        var @event = new TurnFlowDefinedEvent(matchId, players, isCycled);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
+        @event.MatchId.Should().Be(matchId);
         @event.InitialPlayerTurnsOrder.Should().Equal(players);
         @event.IsCycled.Should().Be(isCycled);
     }
@@ -34,11 +34,11 @@ public sealed class TurnFlowDefinedEventTests
     public void CanNotBeCreatedWithoutInitialPlayerTurnsOrder()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowDefinedEvent(gameId, null!, true));
+            new TurnFlowDefinedEvent(matchId, null!, true));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -49,11 +49,11 @@ public sealed class TurnFlowDefinedEventTests
     public void CanNotBeCreatedWithEmptyInitialPlayerTurnsOrder()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         // Act
         var exception = Record.Exception(() =>
-            new TurnFlowDefinedEvent(gameId, [], false));
+            new TurnFlowDefinedEvent(matchId, [], false));
 
         // Assert
         exception.Should().BeOfType<ArgumentException>();
@@ -64,12 +64,12 @@ public sealed class TurnFlowDefinedEventTests
     public void CanBeCreatedWithSinglePlayer()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         EntityId[] players = [new(1)];
 
         // Act
-        var @event = new TurnFlowDefinedEvent(gameId, players, false);
+        var @event = new TurnFlowDefinedEvent(matchId, players, false);
 
         // Assert
         @event.InitialPlayerTurnsOrder.Should().Equal(players);

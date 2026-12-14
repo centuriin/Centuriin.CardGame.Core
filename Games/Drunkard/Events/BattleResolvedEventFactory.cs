@@ -12,7 +12,7 @@ internal static class BattleResolvedEventFactory
 {
     internal static BattleResolvedEvent Create(
         IReadOnlyEntitiesCollection entities,
-        GameId gameId,
+        MatchId matchId,
         EntityId openingCardId,
         EntityId closingCardId,
         EntityId winnerId,
@@ -33,7 +33,7 @@ internal static class BattleResolvedEventFactory
             .Max();
 
         return new BattleResolvedEvent(
-            gameId,
+            matchId,
             openingCardId,
             closingCardId,
             winnerId,

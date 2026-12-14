@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 
 /// <summary>
-/// Selects the events handled by a configured game system.
+/// Selects the events handled by a configured match system.
 /// </summary>
 public interface IConfigurableSystem
 {
@@ -22,5 +22,5 @@ public interface IConfigurableSystem
     /// This system configuration for further subscriptions.
     /// </returns>
     public IConfigurableSystem ForEvent<TEvent>()
-        where TEvent : IGameEvent;
+        where TEvent : IMatchEvent;
 }

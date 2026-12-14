@@ -7,20 +7,20 @@ namespace Centuriin.CardGame.Core.Console;
 
 internal sealed class MatchState
 {
-    private readonly GameId _gameId;
-    private readonly GameStatus _status;
-    private readonly GameVersion _version;
+    private readonly MatchId _gameId;
+    private readonly MatchStatus _status;
+    private readonly MatchVersion _version;
     private readonly bool _isCycled;
     private readonly EntityId? _activePlayer;
     private readonly TurnOrder _turnOrder;
     private readonly EntityBase[] _entities;
 
-    public MatchState(IGameSession session)
+    public MatchState(IMatchSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
         var state = session.State;
-        _gameId = session.GameId;
+        _gameId = session.MatchId;
         _status = state.Status;
         _version = session.Version;
 

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Creates game systems through the current service provider.
+/// Creates match systems through the current service provider.
 /// </summary>
 internal sealed class SystemFactory : ISystemFactory
 {

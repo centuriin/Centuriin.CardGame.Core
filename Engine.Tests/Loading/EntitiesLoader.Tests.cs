@@ -21,15 +21,15 @@ public sealed class EntitiesLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new EntitiesLoader(
-                Mock.Of<IGameState>(MockBehavior.Strict),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
-                Mock.Of<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict)));
+                Mock.Of<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeNull();
     }
 
-    [Fact(DisplayName = "Cannot be created without game state.")]
+    [Fact(DisplayName = "Cannot be created without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotBeCreatedWithoutGameState()
     {
@@ -38,7 +38,7 @@ public sealed class EntitiesLoaderTests
             new EntitiesLoader(
                 null!,
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
-                Mock.Of<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict)));
+                Mock.Of<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -51,9 +51,9 @@ public sealed class EntitiesLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new EntitiesLoader(
-                Mock.Of<IGameState>(MockBehavior.Strict),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
                 null!,
-                Mock.Of<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict)));
+                Mock.Of<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -66,7 +66,7 @@ public sealed class EntitiesLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new EntitiesLoader(
-                Mock.Of<IGameState>(MockBehavior.Strict),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
                 null!));
 
@@ -80,7 +80,7 @@ public sealed class EntitiesLoaderTests
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         var entities = Mock.Of<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
 
@@ -90,8 +90,8 @@ public sealed class EntitiesLoaderTests
         context.SetupGet(x => x.LastEntityId)
             .Returns(new EntityId(42));
 
-        var accessor = new Mock<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
+        var accessor = new Mock<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context.Object);
 
         var calls = new List<string>();
@@ -99,7 +99,7 @@ public sealed class EntitiesLoaderTests
         destination.Setup(x => x.Add(entities))
             .Callback(() => calls.Add("entities"));
 
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(destination.Object);
 
@@ -113,7 +113,7 @@ public sealed class EntitiesLoaderTests
             accessor.Object);
 
         // Act
-        await loader.LoadAsync(gameId, token);
+        await loader.LoadAsync(matchId, token);
 
         // Assert
         calls.Should().Equal("entities", "identifier");
@@ -128,9 +128,9 @@ public sealed class EntitiesLoaderTests
         cancellation.Cancel();
 
         var loader = new EntitiesLoader(
-            Mock.Of<IGameState>(MockBehavior.Strict),
+            Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
-            Mock.Of<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict));
+            Mock.Of<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict));
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
@@ -145,21 +145,21 @@ public sealed class EntitiesLoaderTests
     public async Task CanPropagateContextFailureAsync()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
-        var accessor = new Mock<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token).Result)
+        var accessor = new Mock<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
             .Throws<InvalidOperationException>();
 
         var loader = new EntitiesLoader(
-            Mock.Of<IGameState>(MockBehavior.Strict),
+            Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             accessor.Object);
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(gameId, token));
+            loader.LoadAsync(matchId, token));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -170,7 +170,7 @@ public sealed class EntitiesLoaderTests
     public async Task CanPropagateEntityLoadingFailureAsync()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
         var entities = Mock.Of<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
@@ -179,15 +179,15 @@ public sealed class EntitiesLoaderTests
         context.SetupGet(x => x.Entities)
             .Returns(entities);
 
-        var accessor = new Mock<IGameContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
+        var accessor = new Mock<IMatchContextAccessor<IReadOnlyInitialStateContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context.Object);
 
         var destination = new Mock<IEntitiesCollection>(MockBehavior.Strict);
         destination.Setup(x => x.Add(entities))
             .Throws<InvalidOperationException>();
 
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(destination.Object);
 
@@ -198,7 +198,7 @@ public sealed class EntitiesLoaderTests
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(gameId, token));
+            loader.LoadAsync(matchId, token));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

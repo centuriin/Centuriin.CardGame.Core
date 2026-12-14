@@ -25,9 +25,9 @@ var builder = GameHost.CreateBuilder(opt =>
 
 builder.Services
     .AddSingleton<ConsoleMatchJournal>()
-    .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp =>
+    .AddSingleton<IApplicationHandler<MatchRunningEvent>>(sp =>
         sp.GetRequiredService<ConsoleMatchJournal>())
-    .AddSingleton<IApplicationHandler<NewGameEventsBatchCreatedEvent>>(sp =>
+    .AddSingleton<IApplicationHandler<NewMatchEventsBatchCreatedEvent>>(sp =>
         sp.GetRequiredService<ConsoleMatchJournal>());
 
 using var host = builder.Build();
@@ -38,10 +38,10 @@ try
 {
     using var scope = host.Services.CreateScope();
 
-    var descriptionsCreator = scope.ServiceProvider.GetRequiredService<IGameDescriptionsCreator>();
-    var gameRunner = scope.ServiceProvider.GetRequiredService<IGameRunner>();
-    var sessions = scope.ServiceProvider.GetRequiredService<IGameSessionsCache>();
-    var eventsRepository = scope.ServiceProvider.GetRequiredService<IGameEventsRepository>();
+    var descriptionsCreator = scope.ServiceProvider.GetRequiredService<IMatchDescriptionsCreator>();
+    var gameRunner = scope.ServiceProvider.GetRequiredService<IMatchRunner>();
+    var sessions = scope.ServiceProvider.GetRequiredService<IMatchSessionsCache>();
+    var eventsRepository = scope.ServiceProvider.GetRequiredService<IMatchEventsRepository>();
 
     var description = await descriptionsCreator.CreateAsync(
         new(1),
@@ -51,22 +51,22 @@ try
 
     var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
 
-    MatchState originalState;
+    Centuriin.CardGame.Core.Console.MatchState originalState;
     var acceptedCommands = 0;
 
     try
     {
-        while (acceptedCommands < commandLimit && session.State.Status is GameStatus.Running)
+        while (acceptedCommands < commandLimit && session.State.Status is MatchStatus.Running)
         {
             await PlayCardAsync(session);
             acceptedCommands++;
         }
 
-        originalState = new MatchState(session);
+        originalState = new Centuriin.CardGame.Core.Console.MatchState(session);
     }
     finally
     {
-        await sessions.RemoveByGameIdAsync(session.GameId, CancellationToken.None);
+        await sessions.RemoveByGameIdAsync(session.MatchId, CancellationToken.None);
     }
 
     Console.WriteLine($"Accepted commands before restoration: {acceptedCommands}.");
@@ -75,14 +75,14 @@ try
 
     try
     {
-        if (!originalState.HasSameValues(new MatchState(restored)))
+        if (!originalState.HasSameValues(new Centuriin.CardGame.Core.Console.MatchState(restored)))
         {
             throw new InvalidOperationException("Restored match state differs from the original state.");
         }
 
         var history = await eventsRepository.ReadAfterAsync(
-            restored.GameId,
-            GameVersion.Default,
+            restored.MatchId,
+            MatchVersion.Default,
             CancellationToken.None);
 
         if (history.Count != acceptedCommands + 1)
@@ -92,24 +92,24 @@ try
 
         Console.WriteLine($"Restored match state matches the original at version {restored.Version.Value} ({restored.State.Status}).");
 
-        if (!Console.IsInputRedirected && restored.State.Status is GameStatus.Running)
+        if (!Console.IsInputRedirected && restored.State.Status is MatchStatus.Running)
         {
             Console.WriteLine("Press any key to play a card, or Esc to exit.");
 
-            while (restored.State.Status is GameStatus.Running && Console.ReadKey(intercept: true).Key != ConsoleKey.Escape)
+            while (restored.State.Status is MatchStatus.Running && Console.ReadKey(intercept: true).Key != ConsoleKey.Escape)
             {
                 await PlayCardAsync(restored);
             }
         }
 
-        if (restored.State.Status is GameStatus.Finished)
+        if (restored.State.Status is MatchStatus.Finished)
         {
             await PrintOutcomeAsync(restored, eventsRepository);
         }
     }
     finally
     {
-        await sessions.RemoveByGameIdAsync(restored.GameId, CancellationToken.None);
+        await sessions.RemoveByGameIdAsync(restored.MatchId, CancellationToken.None);
     }
 }
 finally
@@ -119,7 +119,7 @@ finally
 
 return 0;
 
-static async Task PlayCardAsync(IGameSession session)
+static async Task PlayCardAsync(IMatchSession session)
 {
     var previousVersion = session.Version;
     var state = session.State;
@@ -127,7 +127,7 @@ static async Task PlayCardAsync(IGameSession session)
     var playerId = player.Get<PlayerIdentifierComponent>().PlayerId;
 
     await session.ExecuteAsync(
-        new Drunkard.Commands.PlayCardCommand(session.GameId, playerId),
+        new Drunkard.Commands.PlayCardCommand(session.MatchId, playerId),
         CancellationToken.None);
 
     if (session.Version == previousVersion)
@@ -136,27 +136,27 @@ static async Task PlayCardAsync(IGameSession session)
     }
 }
 
-static async Task PrintOutcomeAsync(IGameSession session, IGameEventsRepository eventsRepository)
+static async Task PrintOutcomeAsync(IMatchSession session, IMatchEventsRepository eventsRepository)
 {
     var history = await eventsRepository.ReadAfterAsync(
-        session.GameId,
+        session.MatchId,
         new(session.Version.Value - 1),
         CancellationToken.None);
 
     var finalBatch = history.Single();
     var outcome = finalBatch.Events.LastOrDefault(
-        gameEvent => gameEvent is Drunkard.Events.GameWonEvent or Drunkard.Events.GameDrawnEvent);
+        gameEvent => gameEvent is Drunkard.Events.MatchWonEvent or Drunkard.Events.MatchDrawnEvent);
 
     switch (outcome)
     {
-        case Drunkard.Events.GameWonEvent won:
+        case Drunkard.Events.MatchWonEvent won:
             var winner = session.State.Entities.Get<Player>(won.WinnerId);
             var winnerId = winner.Get<PlayerIdentifierComponent>().PlayerId;
 
             Console.WriteLine($"Match winner {winnerId.Value} (entity {won.WinnerId.Value}).");
             break;
 
-        case Drunkard.Events.GameDrawnEvent:
+        case Drunkard.Events.MatchDrawnEvent:
             Console.WriteLine("Match ended in a draw.");
             break;
 

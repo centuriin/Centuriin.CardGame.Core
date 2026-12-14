@@ -15,7 +15,7 @@ public sealed class GameEventBusTests
     public void CanNotReadFromEmptyBus()
     {
         // Arrange
-        var bus = new GameEventBus();
+        var bus = new MatchEventBus();
 
         // Act
         var result = bus.TryRead(out var @event);
@@ -30,11 +30,11 @@ public sealed class GameEventBusTests
     public void CanReadEventsInOrder()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
-        var first = new GameStartedEvent(gameId);
-        var second = new TurnStartedEvent(gameId, new EntityId(1));
+        var matchId = new MatchId(Guid.NewGuid());
+        var first = new MatchStartedEvent(matchId);
+        var second = new TurnStartedEvent(matchId, new EntityId(1));
 
-        var bus = new GameEventBus();
+        var bus = new MatchEventBus();
         bus.Write(first);
         bus.Write(second);
 
@@ -58,9 +58,9 @@ public sealed class GameEventBusTests
     public void CanWriteSameEventMoreThanOnce()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
-        var bus = new GameEventBus();
+        var bus = new MatchEventBus();
 
         // Act
         bus.Write(@event);

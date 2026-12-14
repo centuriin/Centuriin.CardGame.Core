@@ -57,7 +57,7 @@ public sealed class ConfigurableGamePipelineTests
         var pipeline = new ConfigurableGamePipeline();
         pipeline.Add<DefaultSetupTurnFlowSystem>();
         pipeline.Add<DefaultDealerSystem>()
-            .ForEvent<GameStartedEvent>();
+            .ForEvent<MatchStartedEvent>();
         pipeline.Add<DefaultTurnFlowSystem>();
 
         // Act
@@ -135,7 +135,7 @@ public sealed class ConfigurableGamePipelineTests
         registrations.Should().Equal("consume", "produce");
     }
 
-    [Fact(DisplayName = "Can load the default game systems in the intended order.")]
+    [Fact(DisplayName = "Can load the default match systems in the intended order.")]
     [Trait("Category", "Unit")]
     public void CanUseDefaultProfile()
     {
@@ -180,12 +180,12 @@ public sealed class ConfigurableGamePipelineTests
         var pipeline = new ConfigurableGamePipeline();
 
         var system = pipeline.Add<DefaultDealerSystem>()
-            .ForEvent<GameStartedEvent>();
+            .ForEvent<MatchStartedEvent>();
 
         // Act
         var exception = Record.Exception(() =>
             system
-                .ForEvent<GameStartedEvent>());
+                .ForEvent<MatchStartedEvent>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -308,7 +308,7 @@ public sealed class ConfigurableGamePipelineTests
         // Act
         var exception = Record.Exception(() =>
             system
-                .ForEvent<GameStartedEvent>());
+                .ForEvent<MatchStartedEvent>());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

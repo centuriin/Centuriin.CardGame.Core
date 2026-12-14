@@ -13,13 +13,13 @@ public sealed class GameStartedEventTests
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         // Act
-        var @event = new GameStartedEvent(gameId);
+        var @event = new MatchStartedEvent(matchId);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
+        @event.MatchId.Should().Be(matchId);
     }
 }
 

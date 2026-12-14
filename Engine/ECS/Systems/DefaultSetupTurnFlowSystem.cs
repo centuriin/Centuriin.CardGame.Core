@@ -8,11 +8,11 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.ECS.Systems;
 
 /// <summary>
-/// Produces a randomly ordered cyclic sequence of participant turns at game startup.
+/// Produces a randomly ordered cyclic sequence of participant turns at match startup.
 /// </summary>
 public sealed class DefaultSetupTurnFlowSystem :
     ISystem,
-    IProducingSubscriber<GameStartedEvent>
+    IProducingSubscriber<MatchStartedEvent>
 {
     private readonly IRandomProvider _randomProvider;
 
@@ -33,9 +33,9 @@ public sealed class DefaultSetupTurnFlowSystem :
 
     /// <inheritdoc/>
     public void OnEvent(
-        GameStartedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        MatchStartedEvent @event,
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -52,7 +52,7 @@ public sealed class DefaultSetupTurnFlowSystem :
 
         eventBusWriter.Write(
             new TurnFlowDefinedEvent(
-                @event.GameId,
+                @event.MatchId,
                 orderedPlayerIds,
                 isCycled: true));
     }

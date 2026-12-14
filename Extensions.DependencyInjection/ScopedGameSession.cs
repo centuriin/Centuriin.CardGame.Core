@@ -7,28 +7,28 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
-// Todo: maybe need to create other DI collection for game 
+// Todo: maybe need to create other DI collection for match 
 /// <summary>
-/// Owns a game session and the dependency injection scope used by that session.
+/// Owns a match session and the dependency injection scope used by that session.
 /// </summary>
-internal sealed class ScopedGameSession : IGameSession
+internal sealed class ScopedGameSession : IMatchSession
 {
     private bool _isDisposed;
 
     private readonly AsyncServiceScope _scope;
-    private readonly IGameSession _session;
+    private readonly IMatchSession _session;
 
     /// <inheritdoc/>
-    public GameId GameId => _session.GameId;
+    public MatchId MatchId => _session.MatchId;
 
     /// <inheritdoc/>
     public GameTypeId GameTypeId => _session.GameTypeId;
 
     /// <inheritdoc/>
-    public IReadOnlyGameState State => _session.State;
+    public IReadOnlyMatchState State => _session.State;
 
     /// <inheritdoc/>
-    public GameVersion Version => _session.Version;
+    public MatchVersion Version => _session.Version;
 
     /// <summary>
     /// Initializes a new <see cref="ScopedGameSession"/> instance.
@@ -37,9 +37,9 @@ internal sealed class ScopedGameSession : IGameSession
     /// The dependency injection scope owned by the session.
     /// </param>
     /// <param name="session">
-    /// The game session associated with the operation.
+    /// The match session associated with the operation.
     /// </param>
-    public ScopedGameSession(AsyncServiceScope scope, IGameSession session)
+    public ScopedGameSession(AsyncServiceScope scope, IMatchSession session)
     {
         _scope = scope;
 

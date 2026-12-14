@@ -52,7 +52,7 @@ public sealed class PlayCardAvailabilityRuleTests
         entities.Setup(x => x.Query<Card>())
             .Returns([card]);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var rule = new PlayCardAvailabilityRule();
 

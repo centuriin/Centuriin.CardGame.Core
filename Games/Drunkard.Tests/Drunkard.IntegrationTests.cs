@@ -65,7 +65,7 @@ public sealed class DrunkardIntegrationTests
 
         // Assert
         result.Should().BeOfType<RejectedResult>();
-        result.GameVersion.Should().Be(version);
+        result.MatchVersion.Should().Be(version);
         match.Version.Should().Be(version);
         match.State.TurnAutomat.ActivePlayer.Should().Be(TestMatch.PlayerA);
         match.GetCards(TestMatch.PlayerB, TestZone.Hand).Select(card => card.Id)
@@ -227,7 +227,7 @@ public sealed class DrunkardIntegrationTests
         replica.State.Entities.Query<Card>().Select(card => card.Id).Should().BeEquivalentTo(expectedBank);
 
         replica.State.TurnAutomat.ActivePlayer.Should().Be(second);
-        replica.State.Status.Should().Be(GameStatus.Finished);
+        replica.State.Status.Should().Be(MatchStatus.Finished);
         replica.Version.Should().Be(match.Version);
     }
 
@@ -285,15 +285,15 @@ public sealed class DrunkardIntegrationTests
             .Which.Should().Be(new TurnStartedEvent(match.Id, first));
 
         var refill = dispute.OfType<HandRefilledEvent>().Should().ContainSingle().Which;
-        refill.GameId.Should().Be(match.Id);
+        refill.MatchId.Should().Be(match.Id);
         refill.HandId.Should().Be(secondHand);
         refill.CardIds.Should().Equal(queen, ace);
 
         match.CommandsPlayed.Should().Be(checkpoint.Commands);
         AssertZones(match, checkpoint.ExpectedZones);
         AssertZones(match, checkpoint.ExpectedZones, replica.State);
-        match.State.Status.Should().Be(GameStatus.Running);
-        replica.State.Status.Should().Be(GameStatus.Running);
+        match.State.Status.Should().Be(MatchStatus.Running);
+        replica.State.Status.Should().Be(MatchStatus.Running);
         match.State.TurnAutomat.ActivePlayer.Should().Be(first);
         replica.State.TurnAutomat.ActivePlayer.Should().Be(first);
 
@@ -323,7 +323,7 @@ public sealed class DrunkardIntegrationTests
 
         AssertOutcome(match, scenario, win);
         AssertZones(match, scenario.ExpectedZones, replica.State);
-        replica.State.Status.Should().Be(GameStatus.Finished);
+        replica.State.Status.Should().Be(MatchStatus.Finished);
         replica.Version.Should().Be(match.Version);
     }
 
@@ -355,7 +355,7 @@ public sealed class DrunkardIntegrationTests
             new CardPlayedEvent(match.Id, second, closingCard, secondTable, 1),
             new BattleDisputedEvent(match.Id, openingCard, closingCard),
             new BattleResolvedEvent(match.Id, openingCard, closingCard, first, second, discard, 0),
-            new GameWonEvent(match.Id, first));
+            new MatchWonEvent(match.Id, first));
 
         AssertOutcome(match, scenario, win);
         match.State.Entities.Query<Card>().Should().OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == first);
@@ -403,11 +403,11 @@ public sealed class DrunkardIntegrationTests
             new PlayCardEvent(match.Id, match.GetActorId(second)),
             new CardPlayedEvent(match.Id, second, closingCard, match.GetZoneId(second, TestZone.Table)),
             new BattleDisputedEvent(match.Id, openingCard, closingCard),
-            new GameDrawnEvent(match.Id));
+            new MatchDrawnEvent(match.Id));
 
         AssertOutcome(match, scenario, draw);
         AssertZones(match, scenario.ExpectedZones, replica.State);
-        replica.State.Status.Should().Be(GameStatus.Finished);
+        replica.State.Status.Should().Be(MatchStatus.Finished);
         replica.Version.Should().Be(match.Version);
     }
 
@@ -451,7 +451,7 @@ public sealed class DrunkardIntegrationTests
             new PlayCardEvent(match.Id, match.GetActorId(second)),
             new CardPlayedEvent(match.Id, second, closingCard, secondTable),
             new BattleResolvedEvent(match.Id, openingCard, closingCard, TestMatch.PlayerB, TestMatch.PlayerA, discard, 0),
-            new GameWonEvent(match.Id, TestMatch.PlayerB));
+            new MatchWonEvent(match.Id, TestMatch.PlayerB));
 
         AssertOutcome(match, scenario, win);
         match.State.Entities.Query<Card>()
@@ -477,7 +477,7 @@ public sealed class DrunkardIntegrationTests
         TestContext.Current.TestOutputHelper?.WriteLine(exception?.ToString() ?? string.Empty);
 
         match.CommandsPlayed.Should().Be(limit);
-        match.State.Status.Should().Be(GameStatus.Running);
+        match.State.Status.Should().Be(MatchStatus.Running);
         match.State.TurnAutomat.ActivePlayer.Should().Be(TestMatch.PlayerA);
     }
 
@@ -497,8 +497,8 @@ public sealed class DrunkardIntegrationTests
 
         // Assert
         first.Id.Should().NotBe(second.Id);
-        second.Version.Should().Be(second.Startup.GameVersion);
-        second.State.Status.Should().Be(GameStatus.Running);
+        second.Version.Should().Be(second.Startup.MatchVersion);
+        second.State.Status.Should().Be(MatchStatus.Running);
         second.State.TurnAutomat.ActivePlayer.Should().Be(TestMatch.PlayerA);
         AssertCards(
             second.GetCards(TestMatch.PlayerA, TestZone.Hand),
@@ -520,22 +520,22 @@ public sealed class DrunkardIntegrationTests
         AssertOutcome(second, scenario, secondRun[^1]);
     }
 
-    private static void AssertOutcome(TestMatch match, TestScenario scenario, IGameEventsBatch finalBatch)
+    private static void AssertOutcome(TestMatch match, TestScenario scenario, IMatchEventsBatch finalBatch)
     {
         match.CommandsPlayed.Should().Be(scenario.ExpectedCommands);
-        match.State.Status.Should().Be(GameStatus.Finished);
+        match.State.Status.Should().Be(MatchStatus.Finished);
 
         if (scenario.ExpectedOutcome is TestOutcome.Won)
         {
             var winner = TestMatch.PlayerIdFor(scenario.ExpectedWinner!.Value);
-            finalBatch.OfType<GameWonEvent>().Should().ContainSingle()
-                .Which.Should().Be(new GameWonEvent(match.Id, winner));
-            finalBatch.OfType<GameDrawnEvent>().Should().BeEmpty();
+            finalBatch.OfType<MatchWonEvent>().Should().ContainSingle()
+                .Which.Should().Be(new MatchWonEvent(match.Id, winner));
+            finalBatch.OfType<MatchDrawnEvent>().Should().BeEmpty();
         }
         else
         {
-            finalBatch.OfType<GameDrawnEvent>().Should().ContainSingle().Which.Should().Be(new GameDrawnEvent(match.Id));
-            finalBatch.OfType<GameWonEvent>().Should().BeEmpty();
+            finalBatch.OfType<MatchDrawnEvent>().Should().ContainSingle().Which.Should().Be(new MatchDrawnEvent(match.Id));
+            finalBatch.OfType<MatchWonEvent>().Should().BeEmpty();
         }
 
         AssertZones(match, scenario.ExpectedZones);
@@ -544,7 +544,7 @@ public sealed class DrunkardIntegrationTests
     private static void AssertZones(
         TestMatch match,
         IEnumerable<ExpectedZone> zones,
-        IReadOnlyGameState? state = null)
+        IReadOnlyMatchState? state = null)
     {
         foreach (var zone in zones)
         {
@@ -568,20 +568,20 @@ public sealed class DrunkardIntegrationTests
         actual.Should().Equal(expected.Select((card, index) => (card, firstPosition + index, owner)));
     }
 
-    private static IGameEventsBatch CreateLegacyBatch(IGameEventsBatch batch)
+    private static IMatchEventsBatch CreateLegacyBatch(IMatchEventsBatch batch)
     {
         var events = batch.Events
             .Where(@event => @event is not BattleDisputedEvent)
             .ToArray();
 
-        return new LegacyBatch(batch.GameVersion, events);
+        return new LegacyBatch(batch.MatchVersion, events);
     }
 
     private sealed record LegacyBatch(
-        GameVersion GameVersion,
-        IReadOnlyList<IGameEvent> Events) : IGameEventsBatch
+        MatchVersion MatchVersion,
+        IReadOnlyList<IMatchEvent> Events) : IMatchEventsBatch
     {
-        public IEnumerator<IGameEvent> GetEnumerator() => Events.GetEnumerator();
+        public IEnumerator<IMatchEvent> GetEnumerator() => Events.GetEnumerator();
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }

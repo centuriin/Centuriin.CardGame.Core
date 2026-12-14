@@ -47,7 +47,7 @@ public sealed class DefaultDealerSystemTests
     public void CanDealFromOwnerAndSharedDecks()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
         Card[] cards = [
             new(new(1), [new OwnerComponent(new(10))]),
@@ -69,13 +69,13 @@ public sealed class DefaultDealerSystemTests
         entities.Setup(x => x.Query<Zone>())
             .Returns(zones);
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
-            .Callback<IGameEvent>(e => events.Add((CardDealtEvent)e));
+            .Callback<IMatchEvent>(e => events.Add((CardDealtEvent)e));
 
         var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
         randomProvider.Setup(x => x.Shuffle(
@@ -85,11 +85,11 @@ public sealed class DefaultDealerSystemTests
         var system = new DefaultDealerSystem(randomProvider.Object);
 
         // Act
-        system.OnEvent(new GameStartedEvent(gameId), state.Object, writer.Object);
+        system.OnEvent(new MatchStartedEvent(matchId), state.Object, writer.Object);
 
         // Assert
         events.Should().HaveCount(4);
-        events.Should().OnlyContain(e => e.GameId == gameId);
+        events.Should().OnlyContain(e => e.MatchId == matchId);
         events.Where(e => e.NewZoneId == new EntityId(20)).Select(e => e.CardId)
             .Should().BeEquivalentTo(new EntityId[] { new(1), new(2) });
         events.Where(e => e.NewZoneId == new EntityId(21)).Select(e => e.CardId)
@@ -124,13 +124,13 @@ public sealed class DefaultDealerSystemTests
         entities.Setup(x => x.Query<Zone>())
             .Returns(zones);
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()))
-            .Callback<IGameEvent>(e => events.Add((CardDealtEvent)e));
+            .Callback<IMatchEvent>(e => events.Add((CardDealtEvent)e));
 
         var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
         randomProvider.Setup(x => x.Shuffle(
@@ -140,7 +140,7 @@ public sealed class DefaultDealerSystemTests
         var system = new DefaultDealerSystem(randomProvider.Object);
 
         // Act
-        system.OnEvent(new GameStartedEvent(new(Guid.NewGuid())), state.Object, writer.Object);
+        system.OnEvent(new MatchStartedEvent(new(Guid.NewGuid())), state.Object, writer.Object);
 
         // Assert
         events.Select(e => e.CardId).Should().OnlyHaveUniqueItems().And.HaveCount(4);
@@ -162,7 +162,7 @@ public sealed class DefaultDealerSystemTests
         entities.Setup(x => x.Query<Zone>())
             .Returns(zones);
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
@@ -176,9 +176,9 @@ public sealed class DefaultDealerSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
+                new MatchStartedEvent(new(Guid.NewGuid())),
                 state.Object,
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeNull();
@@ -199,11 +199,11 @@ public sealed class DefaultDealerSystemTests
         entities.Setup(x => x.Query<Zone>())
             .Returns(zones);
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
         writer.Setup(x => x.Write(It.IsAny<CardDealtEvent>()));
 
         var randomProvider = new Mock<IRandomProvider>(MockBehavior.Strict);
@@ -216,7 +216,7 @@ public sealed class DefaultDealerSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
+                new MatchStartedEvent(new(Guid.NewGuid())),
                 state.Object,
                 writer.Object));
 
@@ -236,14 +236,14 @@ public sealed class DefaultDealerSystemTests
         var exception = Record.Exception(() =>
             system.OnEvent(
                 null!,
-                Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
+                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict),
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Cannot deal cards without game state.")]
+    [Fact(DisplayName = "Cannot deal cards without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotHandleWithoutState()
     {
@@ -254,9 +254,9 @@ public sealed class DefaultDealerSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
+                new MatchStartedEvent(new(Guid.NewGuid())),
                 null!,
-                Mock.Of<IGameEventBusWriter>(MockBehavior.Strict)));
+                Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -273,8 +273,8 @@ public sealed class DefaultDealerSystemTests
         // Act
         var exception = Record.Exception(() =>
             system.OnEvent(
-                new GameStartedEvent(new(Guid.NewGuid())),
-                Mock.Of<IReadOnlyGameState>(MockBehavior.Strict),
+                new MatchStartedEvent(new(Guid.NewGuid())),
+                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict),
                 null!));
 
         // Assert

@@ -30,7 +30,7 @@ internal sealed class TestMatch : IDisposable
 
     private readonly ServiceProvider _services;
     private readonly IServiceScope _scope;
-    private readonly IGame _game;
+    private readonly IMatch _game;
     private readonly string _scenarioName;
     private IServiceScope? _replayScope;
 
@@ -40,28 +40,28 @@ internal sealed class TestMatch : IDisposable
 
     public static EntityId PlayerB { get; } = new(2);
 
-    public GameId Id => _game.Id;
+    public MatchId Id => _game.Id;
 
-    public GameVersion Version => _game.Version;
+    public MatchVersion Version => _game.Version;
 
-    public int CommandsPlayed => Version.Value - Startup.GameVersion.Value;
+    public int CommandsPlayed => Version.Value - Startup.MatchVersion.Value;
 
-    public IReadOnlyGameState State => _game.State;
+    public IReadOnlyMatchState State => _game.State;
 
-    public IGameEventsBatch Startup { get; }
+    public IMatchEventsBatch Startup { get; }
 
     private TestMatch(
         ServiceProvider services,
         IServiceScope scope,
-        IGame game,
+        IMatch match,
         string scenarioName)
     {
         _services = services;
         _scope = scope;
-        _game = game;
+        _game = match;
         _scenarioName = scenarioName;
 
-        Startup = ((ExecutedResult)game.Start()).Batch;
+        Startup = ((ExecutedResult)match.Start()).Batch;
     }
 
     public static EntityId PlayerIdFor(TestPlayer player) =>
@@ -72,7 +72,7 @@ internal sealed class TestMatch : IDisposable
 
     public IEngineResult PlayAs(EntityId playerId) => _game.Execute(new PlayCardCommand(Id, GetActorId(playerId)));
 
-    public IGameEventsBatch PlayNext()
+    public IMatchEventsBatch PlayNext()
     {
         var activePlayer = State.TurnAutomat.ActivePlayer;
         var result = PlayAs(activePlayer);
@@ -87,20 +87,20 @@ internal sealed class TestMatch : IDisposable
         return executed.Batch;
     }
 
-    public IReadOnlyList<IGameEventsBatch> RunUntilFinished(int commandLimit)
+    public IReadOnlyList<IMatchEventsBatch> RunUntilFinished(int commandLimit)
     {
-        var batches = new List<IGameEventsBatch>();
-        while (State.Status is GameStatus.Running && batches.Count < commandLimit)
+        var batches = new List<IMatchEventsBatch>();
+        while (State.Status is MatchStatus.Running && batches.Count < commandLimit)
         {
             batches.Add(PlayNext());
         }
 
-        if (State.Status is GameStatus.Running)
+        if (State.Status is MatchStatus.Running)
         {
             var recent = batches
                 .TakeLast(RECENT_COMMANDS)
                 .Select(
-                    batch => $"v{batch.GameVersion.Value}: {string.Join(", ", batch.Events.Select(@event => @event.GetType().Name))}");
+                    batch => $"v{batch.MatchVersion.Value}: {string.Join(", ", batch.Events.Select(@event => @event.GetType().Name))}");
             var events = batches.Count == 0 ? "none" : string.Join(" | ", recent);
 
             throw new InvalidOperationException(
@@ -113,7 +113,7 @@ internal sealed class TestMatch : IDisposable
 
     public EntityId GetZoneId(EntityId playerId, TestZone zone) => GetZoneId(State, playerId, zone);
 
-    public IEnumerable<Card> GetCards(EntityId playerId, TestZone zone, IReadOnlyGameState? state = null)
+    public IEnumerable<Card> GetCards(EntityId playerId, TestZone zone, IReadOnlyMatchState? state = null)
     {
         var gameState = state ?? State;
         var zoneId = GetZoneId(gameState, playerId, zone);
@@ -124,7 +124,7 @@ internal sealed class TestMatch : IDisposable
             .OrderBy(card => card.Get<PositionComponent>().Position);
     }
 
-    public async Task<ReplicaGame> StartReplayAsync(CancellationToken token)
+    public async Task<ReplicaMatch> StartReplayAsync(CancellationToken token)
     {
         if (_replayScope is not null)
         {
@@ -137,7 +137,7 @@ internal sealed class TestMatch : IDisposable
             var services = scope.ServiceProvider;
             await LoadAsync(services, Id, token);
 
-            var replica = ActivatorUtilities.CreateInstance<ReplicaGame>(services, Id);
+            var replica = ActivatorUtilities.CreateInstance<ReplicaMatch>(services, Id);
             _ = replica.Start();
             replica.Apply(Startup);
 
@@ -159,7 +159,7 @@ internal sealed class TestMatch : IDisposable
         _services.Dispose();
     }
 
-    private static EntityId GetZoneId(IReadOnlyGameState state, EntityId playerId, TestZone zone)
+    private static EntityId GetZoneId(IReadOnlyMatchState state, EntityId playerId, TestZone zone)
     {
         var zones = state.Entities
             .Query<Zone>()
@@ -176,12 +176,12 @@ internal sealed class TestMatch : IDisposable
 
     private static async Task LoadAsync(
         IServiceProvider services,
-        GameId gameId,
+        MatchId matchId,
         CancellationToken token)
     {
-        foreach (var loader in services.GetServices<IGameLoader>())
+        foreach (var loader in services.GetServices<IMatchLoader>())
         {
-            await loader.LoadAsync(gameId, token);
+            await loader.LoadAsync(matchId, token);
         }
     }
 
@@ -220,9 +220,9 @@ internal sealed class TestMatch : IDisposable
 
             var services = new ServiceCollection()
                 .AddCardGameEngine()
-                .AddSingleton<IGameContextAccessor<IGameProfileContext>>(
+                .AddSingleton<IMatchContextAccessor<IGameProfileContext>>(
                     new ProfileContextAccessor())
-                .AddSingleton<IGameContextAccessor<IReadOnlyInitialStateContext>>(
+                .AddSingleton<IMatchContextAccessor<IReadOnlyInitialStateContext>>(
                     new InitialStateAccessor(scenario, deck))
                 .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
                 .AddSingleton<IRandomProvider>(new TestRandomProvider(shuffleOrder))
@@ -233,13 +233,13 @@ internal sealed class TestMatch : IDisposable
             try
             {
                 var scopedServices = scope.ServiceProvider;
-                var gameId = new GameId(Guid.CreateVersion7());
+                var matchId = new MatchId(Guid.CreateVersion7());
 
-                await LoadAsync(scopedServices, gameId, token);
+                await LoadAsync(scopedServices, matchId, token);
 
-                var game = scopedServices.GetRequiredService<IGameFactory>().CreateMaster(gameId);
+                var match = scopedServices.GetRequiredService<IMatchFactory>().CreateMaster(matchId);
 
-                return new TestMatch(services, scope, game, scenario?.Name ?? "Fixed deal");
+                return new TestMatch(services, scope, match, scenario?.Name ?? "Fixed deal");
             }
             catch
             {
@@ -251,19 +251,19 @@ internal sealed class TestMatch : IDisposable
     }
 
     private sealed class ProfileContextAccessor :
-        IGameContextAccessor<IGameProfileContext>
+        IMatchContextAccessor<IGameProfileContext>
     {
         private readonly IGameProfile _profile = new GameModule().GameProfile;
 
-        public Task<IGameProfileContext> GetContextAsync(GameId gameId, CancellationToken token) =>
-            Task.FromResult<IGameProfileContext>(new ProfileContext(gameId, _profile));
+        public Task<IGameProfileContext> GetContextAsync(MatchId matchId, CancellationToken token) =>
+            Task.FromResult<IGameProfileContext>(new ProfileContext(matchId, _profile));
 
-        private sealed record ProfileContext(GameId GameId, IGameProfile Profile) :
+        private sealed record ProfileContext(MatchId MatchId, IGameProfile Profile) :
             IGameProfileContext;
     }
 
     private sealed class InitialStateAccessor :
-        IGameContextAccessor<IReadOnlyInitialStateContext>
+        IMatchContextAccessor<IReadOnlyInitialStateContext>
     {
         private readonly TestScenario? _scenario;
         private readonly ImmutableArray<TestCard> _deck;
@@ -276,7 +276,7 @@ internal sealed class TestMatch : IDisposable
             _deck = deck;
         }
 
-        public Task<IReadOnlyInitialStateContext> GetContextAsync(GameId gameId, CancellationToken token)
+        public Task<IReadOnlyInitialStateContext> GetContextAsync(MatchId matchId, CancellationToken token)
         {
             var entities = new TestGameStateBuilder()
                 .WithPlayer(EntityId.Default, PlayerRole.Bank, PlayerId.System)
@@ -293,11 +293,11 @@ internal sealed class TestMatch : IDisposable
 
             var lastId = entities.Max(entity => entity.Id);
 
-            return Task.FromResult<IReadOnlyInitialStateContext>(new InitialStateContext(gameId, lastId, entities));
+            return Task.FromResult<IReadOnlyInitialStateContext>(new InitialStateContext(matchId, lastId, entities));
         }
 
         private sealed record InitialStateContext(
-            GameId GameId,
+            MatchId MatchId,
             EntityId LastEntityId,
             IReadOnlyEntitiesCollection Entities) : IReadOnlyInitialStateContext;
     }

@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine;
 namespace Centuriin.CardGame.Core.Drunkard;
 
 /// <summary>
-/// Stores the deck selection for a Drunkard game.
+/// Stores the deck selection for a Drunkard match.
 /// </summary>
 public sealed class GameSettings : IGameSettings
 {

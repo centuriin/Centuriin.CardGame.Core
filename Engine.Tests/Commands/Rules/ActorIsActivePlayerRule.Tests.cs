@@ -41,7 +41,7 @@ public sealed class ActorIsActivePlayerRuleTests
         automat.SetupGet(x => x.ActivePlayer)
             .Returns(new EntityId(actorIsActive ? 1 : 2));
 
-        var state = new Mock<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
         state.SetupGet(x => x.TurnAutomat)
@@ -56,7 +56,7 @@ public sealed class ActorIsActivePlayerRuleTests
         result.Should().Be(actorIsActive);
     }
 
-    [Fact(DisplayName = "Cannot check the active player without game state.")]
+    [Fact(DisplayName = "Cannot check the active player without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotCheckWithoutGameState()
     {

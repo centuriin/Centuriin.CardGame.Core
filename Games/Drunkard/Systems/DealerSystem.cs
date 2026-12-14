@@ -20,7 +20,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Systems;
 /// </summary>
 internal sealed class DealerSystem :
     ISystem,
-    IProducingSubscriber<GameStartedEvent>,
+    IProducingSubscriber<MatchStartedEvent>,
     IConsumingSubscriber<CardDealtEvent>
 {
     private readonly IRandomProvider _randomProvider;
@@ -42,9 +42,9 @@ internal sealed class DealerSystem :
 
     /// <inheritdoc/>
     public void OnEvent(
-        GameStartedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        MatchStartedEvent @event,
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -79,7 +79,7 @@ internal sealed class DealerSystem :
             var (zoneId, position) = nextDeals.Dequeue();
 
             var dealt = new CardDealtEvent(
-                @event.GameId,
+                @event.MatchId,
                 cardId,
                 zoneId,
                 position);
@@ -90,7 +90,7 @@ internal sealed class DealerSystem :
     }
 
     /// <inheritdoc/>
-    public void OnEvent(CardDealtEvent @event, IGameState gameState)
+    public void OnEvent(CardDealtEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);

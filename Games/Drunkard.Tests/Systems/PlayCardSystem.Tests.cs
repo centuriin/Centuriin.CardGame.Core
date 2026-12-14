@@ -77,12 +77,12 @@ public sealed class PlayCardSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns(cards);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new PlayCardSystem();
 
@@ -90,7 +90,7 @@ public sealed class PlayCardSystemTests
         system.OnEvent(play, state, writer.Object);
 
         // Assert
-        events.Should().Equal(new CardPlayedEvent(play.GameId, new(playerId), new(topCardId), new(tableId), position));
+        events.Should().Equal(new CardPlayedEvent(play.MatchId, new(playerId), new(topCardId), new(tableId), position));
     }
 
     [Fact(DisplayName = "Plays the last card in hand.")]
@@ -122,12 +122,12 @@ public sealed class PlayCardSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns([card]);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
-        var events = new List<IGameEvent>();
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(events.Add);
+        var events = new List<IMatchEvent>();
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(events.Add);
 
         var system = new PlayCardSystem();
 
@@ -135,7 +135,7 @@ public sealed class PlayCardSystemTests
         system.OnEvent(play, state, writer.Object);
 
         // Assert
-        events.Should().Equal(new CardPlayedEvent(play.GameId, player.Id, card.Id, table.Id));
+        events.Should().Equal(new CardPlayedEvent(play.MatchId, player.Id, card.Id, table.Id));
     }
 
     [Fact(DisplayName = "A play event with an empty hand fails even if the discard contains a card.")]
@@ -162,11 +162,11 @@ public sealed class PlayCardSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns([discarded]);
 
-        var state = Mock.Of<IReadOnlyGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var writes = 0;
-        var writer = new Mock<IGameEventBusWriter>(MockBehavior.Strict);
-        writer.Setup(x => x.Write(It.IsAny<IGameEvent>()))
+        var writer = new Mock<IMatchEventBusWriter>(MockBehavior.Strict);
+        writer.Setup(x => x.Write(It.IsAny<IMatchEvent>()))
             .Callback(() => writes++);
 
         var system = new PlayCardSystem();
@@ -204,7 +204,7 @@ public sealed class PlayCardSystemTests
         entities.Setup(x => x.Get<Card>(card.Id))
             .Returns(card);
 
-        var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var system = new PlayCardSystem();
 

@@ -43,7 +43,7 @@ public sealed class DefaultDecksInitializer : IEntityInitializer
 
     /// <inheritdoc/>
     public async Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
-        GameDescription description,
+        MatchDescription description,
         IReadOnlyInitialStateContext context,
         CancellationToken token)
     {

@@ -10,7 +10,7 @@ namespace Centuriin.CardGame.Core.Engine.Commands.Rules;
 public sealed class ActorIsActivePlayerRule : ICommandRule<ICommand>
 {
     /// <inheritdoc/>
-    public bool Check(ICommand command, IReadOnlyGameState gameState)
+    public bool Check(ICommand command, IReadOnlyMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(gameState);
 

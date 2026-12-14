@@ -6,7 +6,7 @@ namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 public interface IStartupProfile
 {
     /// <summary>
-    /// Enumerate game templates.
+    /// Enumerate match templates.
     /// </summary>
     public IEnumerable<TemplateBase> GetTemplates();
 

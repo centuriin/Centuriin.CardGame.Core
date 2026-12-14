@@ -13,7 +13,7 @@ public interface IProducingSubscriberDispatcher
     /// <param name="event">
     /// The domain or application event to process.
     /// </param>
-    public void Publish(IGameEvent @event);
+    public void Publish(IMatchEvent @event);
 
     /// <summary>
     /// Adds an event subscriber to the dispatcher.
@@ -25,7 +25,7 @@ public interface IProducingSubscriberDispatcher
     /// The event subscriber to register or remove.
     /// </param>
     public void Register<TEvent>(IProducingSubscriber<TEvent> subscriber)
-        where TEvent : IGameEvent;
+        where TEvent : IMatchEvent;
 
     /// <summary>
     /// Removes an event subscriber from the dispatcher.
@@ -37,5 +37,5 @@ public interface IProducingSubscriberDispatcher
     /// The event subscriber to register or remove.
     /// </param>
     public void Unregister<TEvent>(IProducingSubscriber<TEvent> subscriber)
-        where TEvent : IGameEvent;
+        where TEvent : IMatchEvent;
 }

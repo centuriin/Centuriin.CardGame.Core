@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 namespace Centuriin.CardGame.Core.Application.Modulation;
 
 /// <summary>
-/// Describes a game module and declares its dependencies.
+/// Describes a match module and declares its dependencies.
 /// </summary>
 public interface IGameModule
 {

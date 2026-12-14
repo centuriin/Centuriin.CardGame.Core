@@ -18,7 +18,7 @@ internal sealed class BattleAwardSystem :
     IConsumingSubscriber<BattleResolvedEvent>
 {
     /// <inheritdoc/>
-    public void OnEvent(BattleResolvedEvent @event, IGameState gameState)
+    public void OnEvent(BattleResolvedEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);

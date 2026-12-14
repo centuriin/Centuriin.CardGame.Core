@@ -14,16 +14,16 @@ public sealed class CardDealtEventTests
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var cardId = new EntityId(1);
         var zoneId = new EntityId(2);
         var position = 2;
 
         // Act
-        var @event = new CardDealtEvent(gameId, cardId, zoneId, position);
+        var @event = new CardDealtEvent(matchId, cardId, zoneId, position);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
+        @event.MatchId.Should().Be(matchId);
         @event.CardId.Should().Be(cardId);
         @event.NewZoneId.Should().Be(zoneId);
         @event.Position.Should().Be(position);
@@ -34,15 +34,15 @@ public sealed class CardDealtEventTests
     public void CanBeCreatedWithoutPosition()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var cardId = new EntityId(1);
         var zoneId = new EntityId(2);
 
         // Act
-        var @event = new CardDealtEvent(gameId, cardId, zoneId);
+        var @event = new CardDealtEvent(matchId, cardId, zoneId);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
+        @event.MatchId.Should().Be(matchId);
         @event.CardId.Should().Be(cardId);
         @event.NewZoneId.Should().Be(zoneId);
         @event.Position.Should().Be(0);

@@ -15,7 +15,7 @@ public enum PlayerRole
     /// </summary>
     Bank = 1 << 0,
     /// <summary>
-    /// A player participating in the game.
+    /// A player participating in the match.
     /// </summary>
     Participant = 1 << 1
 }

@@ -19,8 +19,8 @@ public sealed class GameEventCoordinatorTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventCoordinator(
-                Mock.Of<IGameEventBus>(MockBehavior.Strict),
+            new MatchEventCoordinator(
+                Mock.Of<IMatchEventBus>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict)));
 
@@ -34,7 +34,7 @@ public sealed class GameEventCoordinatorTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventCoordinator(
+            new MatchEventCoordinator(
                 null!,
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict)));
@@ -49,8 +49,8 @@ public sealed class GameEventCoordinatorTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventCoordinator(
-                Mock.Of<IGameEventBus>(MockBehavior.Strict),
+            new MatchEventCoordinator(
+                Mock.Of<IMatchEventBus>(MockBehavior.Strict),
                 null!,
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict)));
 
@@ -64,8 +64,8 @@ public sealed class GameEventCoordinatorTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new GameEventCoordinator(
-                Mock.Of<IGameEventBus>(MockBehavior.Strict),
+            new MatchEventCoordinator(
+                Mock.Of<IMatchEventBus>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 null!));
 
@@ -78,14 +78,14 @@ public sealed class GameEventCoordinatorTests
     public void CanApplyEvent()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
         var publishCalls = 0;
         var consuming = new Mock<IConsumingSubscriberDispatcher>(MockBehavior.Strict);
         consuming.Setup(x => x.Publish(@event)).Callback(() => publishCalls++);
 
-        var coordinator = new GameEventCoordinator(
-            Mock.Of<IGameEventBus>(MockBehavior.Strict),
+        var coordinator = new MatchEventCoordinator(
+            Mock.Of<IMatchEventBus>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             consuming.Object);
 
@@ -101,8 +101,8 @@ public sealed class GameEventCoordinatorTests
     public void CanNotApplyNullEvent()
     {
         // Arrange
-        var coordinator = new GameEventCoordinator(
-            Mock.Of<IGameEventBus>(MockBehavior.Strict),
+        var coordinator = new MatchEventCoordinator(
+            Mock.Of<IMatchEventBus>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict));
 
@@ -119,7 +119,7 @@ public sealed class GameEventCoordinatorTests
     public void CanProduceInitialEvent()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
         var calls = new List<string>();
 
@@ -131,12 +131,12 @@ public sealed class GameEventCoordinatorTests
         producing.Setup(x => x.Publish(@event))
             .Callback(() => calls.Add("produce"));
 
-        var bus = new Mock<IGameEventBus>(MockBehavior.Strict);
-        bus.Setup(x => x.TryRead(out It.Ref<IGameEvent>.IsAny))
+        var bus = new Mock<IMatchEventBus>(MockBehavior.Strict);
+        bus.Setup(x => x.TryRead(out It.Ref<IMatchEvent>.IsAny))
             .Callback(() => calls.Add("read"))
             .Returns(false);
 
-        var coordinator = new GameEventCoordinator(
+        var coordinator = new MatchEventCoordinator(
             bus.Object,
             producing.Object,
             consuming.Object);
@@ -155,21 +155,21 @@ public sealed class GameEventCoordinatorTests
     public void CanProduceEventChainInOrder()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        var initial = new GameStartedEvent(gameId);
-        var first = new TurnStartedEvent(gameId, new EntityId(1));
-        var second = new TurnStartedEvent(gameId, new EntityId(2));
-        var successor = new TurnEndedEvent(gameId, new EntityId(1));
+        var initial = new MatchStartedEvent(matchId);
+        var first = new TurnStartedEvent(matchId, new EntityId(1));
+        var second = new TurnStartedEvent(matchId, new EntityId(2));
+        var successor = new TurnEndedEvent(matchId, new EntityId(1));
 
-        IGameEvent[] queuedEvents = [first, second, successor];
+        IMatchEvent[] queuedEvents = [first, second, successor];
 
-        var calls = new List<(string Action, IGameEvent? Event)>();
+        var calls = new List<(string Action, IMatchEvent? Event)>();
 
         var readCalls = 0;
-        var bus = new Mock<IGameEventBus>(MockBehavior.Strict);
-        bus.Setup(x => x.TryRead(out It.Ref<IGameEvent>.IsAny))
-            .Returns((out IGameEvent next) =>
+        var bus = new Mock<IMatchEventBus>(MockBehavior.Strict);
+        bus.Setup(x => x.TryRead(out It.Ref<IMatchEvent>.IsAny))
+            .Returns((out IMatchEvent next) =>
             {
                 var index = readCalls++;
                 next = index < queuedEvents.Length ? queuedEvents[index] : null!;
@@ -179,14 +179,14 @@ public sealed class GameEventCoordinatorTests
             });
 
         var consuming = new Mock<IConsumingSubscriberDispatcher>(MockBehavior.Strict);
-        consuming.Setup(x => x.Publish(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(@event => calls.Add(("consume", @event)));
+        consuming.Setup(x => x.Publish(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(@event => calls.Add(("consume", @event)));
 
         var producing = new Mock<IProducingSubscriberDispatcher>(MockBehavior.Strict);
-        producing.Setup(x => x.Publish(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(@event => calls.Add(("produce", @event)));
+        producing.Setup(x => x.Publish(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(@event => calls.Add(("produce", @event)));
 
-        var coordinator = new GameEventCoordinator(
+        var coordinator = new MatchEventCoordinator(
             bus.Object,
             producing.Object,
             consuming.Object);
@@ -211,16 +211,16 @@ public sealed class GameEventCoordinatorTests
     public void CanProduceWithPendingEvents()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        var initial = new GameStartedEvent(gameId);
+        var initial = new MatchStartedEvent(matchId);
 
-        var pending = new TurnStartedEvent(gameId, new EntityId(1));
+        var pending = new TurnStartedEvent(matchId, new EntityId(1));
 
         var readCalls = 0;
-        var bus = new Mock<IGameEventBus>(MockBehavior.Strict);
-        bus.Setup(x => x.TryRead(out It.Ref<IGameEvent>.IsAny))
-            .Returns((out IGameEvent next) =>
+        var bus = new Mock<IMatchEventBus>(MockBehavior.Strict);
+        bus.Setup(x => x.TryRead(out It.Ref<IMatchEvent>.IsAny))
+            .Returns((out IMatchEvent next) =>
             {
                 readCalls++;
                 next = readCalls == 1 ? pending : null!;
@@ -230,15 +230,15 @@ public sealed class GameEventCoordinatorTests
 
         var consumingCalls = 0;
         var consuming = new Mock<IConsumingSubscriberDispatcher>(MockBehavior.Strict);
-        consuming.Setup(x => x.Publish(It.IsAny<IGameEvent>()))
+        consuming.Setup(x => x.Publish(It.IsAny<IMatchEvent>()))
             .Callback(() => consumingCalls++);
 
         var producingCalls = 0;
         var producing = new Mock<IProducingSubscriberDispatcher>(MockBehavior.Strict);
-        producing.Setup(x => x.Publish(It.IsAny<IGameEvent>()))
+        producing.Setup(x => x.Publish(It.IsAny<IMatchEvent>()))
             .Callback(() => producingCalls++);
 
-        var coordinator = new GameEventCoordinator(
+        var coordinator = new MatchEventCoordinator(
             bus.Object,
             producing.Object,
             consuming.Object);
@@ -260,8 +260,8 @@ public sealed class GameEventCoordinatorTests
     public void CanNotProduceNullEvent()
     {
         // Arrange
-        var coordinator = new GameEventCoordinator(
-            Mock.Of<IGameEventBus>(MockBehavior.Strict),
+        var coordinator = new MatchEventCoordinator(
+            Mock.Of<IMatchEventBus>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict));
 
@@ -278,14 +278,14 @@ public sealed class GameEventCoordinatorTests
     public void CanPropagateApplyFailure()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
         var consuming = new Mock<IConsumingSubscriberDispatcher>(MockBehavior.Strict);
         consuming.Setup(x => x.Publish(@event))
             .Throws<InvalidOperationException>();
 
-        var coordinator = new GameEventCoordinator(
-            Mock.Of<IGameEventBus>(MockBehavior.Strict),
+        var coordinator = new MatchEventCoordinator(
+            Mock.Of<IMatchEventBus>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             consuming.Object);
 
@@ -302,14 +302,14 @@ public sealed class GameEventCoordinatorTests
     public void CanNotProduceWhenConsumingFails()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
         var consuming = new Mock<IConsumingSubscriberDispatcher>(MockBehavior.Strict);
         consuming.Setup(x => x.Publish(@event))
             .Throws<InvalidOperationException>();
 
-        var coordinator = new GameEventCoordinator(
-            Mock.Of<IGameEventBus>(MockBehavior.Strict),
+        var coordinator = new MatchEventCoordinator(
+            Mock.Of<IMatchEventBus>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             consuming.Object);
 
@@ -326,7 +326,7 @@ public sealed class GameEventCoordinatorTests
     public void CanNotContinueWhenProducingFails()
     {
         // Arrange
-        var @event = new GameStartedEvent(new GameId(Guid.NewGuid()));
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
 
         var consumingCalls = 0;
         var consuming = new Mock<IConsumingSubscriberDispatcher>(MockBehavior.Strict);
@@ -337,8 +337,8 @@ public sealed class GameEventCoordinatorTests
         producing.Setup(x => x.Publish(@event))
             .Throws<InvalidOperationException>();
 
-        var coordinator = new GameEventCoordinator(
-            Mock.Of<IGameEventBus>(MockBehavior.Strict),
+        var coordinator = new MatchEventCoordinator(
+            Mock.Of<IMatchEventBus>(MockBehavior.Strict),
             producing.Object,
             consuming.Object);
 

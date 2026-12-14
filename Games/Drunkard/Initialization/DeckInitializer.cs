@@ -45,7 +45,7 @@ internal sealed class DeckInitializer : IEntityInitializer
 
     /// <inheritdoc/>
     public async Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
-        GameDescription description,
+        MatchDescription description,
         IReadOnlyInitialStateContext context,
         CancellationToken token)
     {
@@ -57,7 +57,7 @@ internal sealed class DeckInitializer : IEntityInitializer
         if (description.GameSettings is not GameSettings settings)
         {
             throw new ArgumentException(
-                "Drunkard game settings are required.",
+                "Drunkard match settings are required.",
                 nameof(description));
         }
 

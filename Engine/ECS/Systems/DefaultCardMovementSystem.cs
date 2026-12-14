@@ -15,7 +15,7 @@ public sealed class DefaultCardMovementSystem :
     IConsumingSubscriber<CardDealtEvent>
 {
     /// <inheritdoc/>
-    public void OnEvent(CardDealtEvent @event, IGameState gameState)
+    public void OnEvent(CardDealtEvent @event, IMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(gameState);

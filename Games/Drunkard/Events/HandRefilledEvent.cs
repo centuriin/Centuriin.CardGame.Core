@@ -7,8 +7,8 @@ namespace Centuriin.CardGame.Core.Drunkard.Events;
 /// <summary>
 /// Records the cards moved from a participant's discard to their hand.
 /// </summary>
-/// <param name="GameId">
-/// The identifier of the associated game.
+/// <param name="MatchId">
+/// The identifier of the associated match.
 /// </param>
 /// <param name="HandId">
 /// The destination hand.
@@ -17,6 +17,6 @@ namespace Centuriin.CardGame.Core.Drunkard.Events;
 /// The card identifiers in order from the earliest discard to the latest.
 /// </param>
 internal sealed record class HandRefilledEvent(
-    GameId GameId,
+    MatchId MatchId,
     EntityId HandId,
-    IReadOnlyCollection<EntityId> CardIds) : IGameEvent;
+    IReadOnlyCollection<EntityId> CardIds) : IMatchEvent;

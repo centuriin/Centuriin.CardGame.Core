@@ -7,8 +7,8 @@ namespace Centuriin.CardGame.Core.Drunkard.Events;
 /// <summary>
 /// Records a battle pair whose cards have equal ranks.
 /// </summary>
-/// <param name="GameId">
-/// The identifier of the associated game.
+/// <param name="MatchId">
+/// The identifier of the associated match.
 /// </param>
 /// <param name="OpeningCardId">
 /// The first card played in the pair.
@@ -17,6 +17,6 @@ namespace Centuriin.CardGame.Core.Drunkard.Events;
 /// The second card played in the pair.
 /// </param>
 public sealed record class BattleDisputedEvent(
-    GameId GameId,
+    MatchId MatchId,
     EntityId OpeningCardId,
-    EntityId ClosingCardId) : IGameEvent;
+    EntityId ClosingCardId) : IMatchEvent;

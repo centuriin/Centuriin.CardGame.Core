@@ -15,10 +15,10 @@ public interface ITemplatesRepository
         CancellationToken token);
 
     /// <summary>
-    /// Retrieves the templates associated with a game type.
+    /// Retrieves the templates associated with a match type.
     /// </summary>
     /// <param name="gameTypeId">
-    /// The identifier of the game type.
+    /// The identifier of the match type.
     /// </param>
     /// <param name="token">
     /// The cancellation token for the operation.

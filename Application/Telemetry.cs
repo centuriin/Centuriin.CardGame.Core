@@ -6,7 +6,7 @@ using Centuriin.CardGame.Core.Engine.Commands;
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Provides activity instrumentation for sessions, game startup, and commands.
+/// Provides activity instrumentation for sessions, match startup, and commands.
 /// </summary>
 public static class Telemetry
 {
@@ -19,15 +19,15 @@ public static class Telemetry
         new ActivitySource(ACTIVITY_SOURCE_NAME);
 
     /// <summary>
-    /// Starts an activity that measures the lifetime of a game session.
+    /// Starts an activity that measures the lifetime of a match session.
     /// </summary>
     /// <param name="session">
-    /// The game session associated with the operation.
+    /// The match session associated with the operation.
     /// </param>
     /// <returns>
     /// The started activity, or <see langword="null"/> when no listener records it.
     /// </returns>
-    internal static Activity? StartGameSessionActivity(IGameSession session)
+    internal static Activity? StartGameSessionActivity(IMatchSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -35,7 +35,7 @@ public static class Telemetry
             "GameSession",
             ActivityKind.Internal);
 
-        activity?.SetTag("game.id", session.GameId.Value);
+        activity?.SetTag("match.id", session.MatchId.Value);
 
         return activity;
     }
@@ -62,17 +62,17 @@ public static class Telemetry
             parentContext: context);
 
         activity?.SetTag("command.type", command.GetType().Name);
-        activity?.SetTag("game.id", command.GameId.Value);
+        activity?.SetTag("match.id", command.MatchId.Value);
         activity?.SetTag("actor.id", command.Actor.Value);
 
         return activity;
     }
 
     /// <summary>
-    /// Starts an activity for game startup using the session's trace context.
+    /// Starts an activity for match startup using the session's trace context.
     /// </summary>
-    /// <param name="gameId">
-    /// The identifier of the game.
+    /// <param name="matchId">
+    /// The identifier of the match.
     /// </param>
     /// <param name="context">
     /// The parent activity context used for tracing.
@@ -81,7 +81,7 @@ public static class Telemetry
     /// The started activity, or <see langword="null"/> when no listener records it.
     /// </returns>
     internal static IDisposable? StartGameActivity(
-        GameId gameId,
+        MatchId matchId,
         ActivityContext context)
     {
         var activity = Source.StartActivity(
@@ -89,7 +89,7 @@ public static class Telemetry
             ActivityKind.Internal,
             parentContext: context);
 
-        activity?.SetTag("game.id", gameId.Value);
+        activity?.SetTag("match.id", matchId.Value);
 
         return activity;
     }

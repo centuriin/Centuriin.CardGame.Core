@@ -73,7 +73,7 @@ public sealed class BattleAwardSystemTests
         entities.Setup(x => x.Query<Card>())
             .Returns(cards);
 
-        var state = Mock.Of<IGameState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = Mock.Of<IMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
 
         var system = new BattleAwardSystem();
 

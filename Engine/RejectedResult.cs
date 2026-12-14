@@ -3,9 +3,9 @@
 namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Indicates that command validation failed without advancing the game version.
+/// Indicates that command validation failed without advancing the match version.
 /// </summary>
-/// <param name="GameVersion">
-/// The version associated with the game operation.
+/// <param name="MatchVersion">
+/// The version associated with the match operation.
 /// </param>
-public sealed record class RejectedResult(GameVersion GameVersion) : IEngineResult;
+public sealed record class RejectedResult(MatchVersion MatchVersion) : IEngineResult;

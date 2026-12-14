@@ -7,14 +7,14 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 namespace Centuriin.CardGame.Core.Application.Context.Master;
 
 public sealed class MasterRestorationContextAccessor :
-    IGameContextAccessor<IRestorationContext>
+    IMatchContextAccessor<IRestorationContext>
 {
-    private readonly IGameEventsRepository _eventsRepository;
-    private readonly IGameSessionsCache _sessionsCache;
+    private readonly IMatchEventsRepository _eventsRepository;
+    private readonly IMatchSessionsCache _sessionsCache;
 
     public MasterRestorationContextAccessor(
-        IGameEventsRepository eventsRepository,
-        IGameSessionsCache sessionsCache)
+        IMatchEventsRepository eventsRepository,
+        IMatchSessionsCache sessionsCache)
     {
         ArgumentNullException.ThrowIfNull(eventsRepository);
         _eventsRepository = eventsRepository;
@@ -25,27 +25,27 @@ public sealed class MasterRestorationContextAccessor :
 
     /// <inheritdoc/>
     public async Task<IRestorationContext> GetContextAsync(
-        GameId gameId,
+        MatchId matchId,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var session = await _sessionsCache.FindAsync(gameId, token);
-        var version = session?.Version ?? GameVersion.Default;
+        var session = await _sessionsCache.FindAsync(matchId, token);
+        var version = session?.Version ?? MatchVersion.Default;
 
-        var batches = await _eventsRepository.ReadAfterAsync(gameId, version, token);
+        var batches = await _eventsRepository.ReadAfterAsync(matchId, version, token);
 
         return new Context
         {
-            GameId = gameId,
+            MatchId = matchId,
             Batches = batches
         };
     }
 
     private sealed record Context() : IRestorationContext
     {
-        public required GameId GameId { get; init; }
+        public required MatchId MatchId { get; init; }
 
-        public required IReadOnlyList<IGameEventsBatch> Batches { get; init; }
+        public required IReadOnlyList<IMatchEventsBatch> Batches { get; init; }
     }
 }

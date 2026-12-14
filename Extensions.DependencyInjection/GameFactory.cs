@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Creates game instances through the game-scoped service provider.
+/// Creates match instances through the match-scoped service provider.
 /// </summary>
-internal sealed class GameFactory : IGameFactory
+internal sealed class GameFactory : IMatchFactory
 {
     private readonly IServiceProvider _serviceProvider;
 
@@ -25,10 +25,10 @@ internal sealed class GameFactory : IGameFactory
     }
 
     /// <inheritdoc/>
-    public IGame Create<TGame>(GameId gameId, GameTypeId typeId)
-        where TGame : IGame
+    public IMatch Create<TGame>(MatchId matchId, GameTypeId typeId)
+        where TGame : IMatch
         => ActivatorUtilities.CreateInstance<TGame>(
             _serviceProvider,
-            gameId,
+            matchId,
             typeId);
 }

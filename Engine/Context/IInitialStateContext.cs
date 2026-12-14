@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.Context;
 
 /// <summary>
-/// Provides mutable entities during game initialization.
+/// Provides mutable entities during match initialization.
 /// </summary>
 public interface IInitialStateContext : IReadOnlyInitialStateContext
 {

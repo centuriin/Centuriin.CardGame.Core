@@ -42,7 +42,7 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
 
     /// <inheritdoc/>
     public async Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
-        GameDescription description,
+        MatchDescription description,
         IReadOnlyInitialStateContext context,
         CancellationToken token)
     {

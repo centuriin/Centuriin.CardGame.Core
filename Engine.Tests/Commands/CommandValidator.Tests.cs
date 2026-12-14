@@ -23,7 +23,7 @@ public sealed class CommandValidatorTests
         var exception = Record.Exception(() =>
             new CommandValidator(
                 Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
-                Mock.Of<IReadOnlyGameState>(MockBehavior.Strict)));
+                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeNull();
@@ -37,13 +37,13 @@ public sealed class CommandValidatorTests
         var exception = Record.Exception(() =>
             new CommandValidator(
                 null!,
-                Mock.Of<IReadOnlyGameState>(MockBehavior.Strict)));
+                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Cannot be created without game state.")]
+    [Fact(DisplayName = "Cannot be created without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotBeCreatedWithoutGameState()
     {
@@ -62,7 +62,7 @@ public sealed class CommandValidatorTests
     public void CanValidateRulesInOrder()
     {
         // Arrange
-        var state = Mock.Of<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict);
 
         var command = Mock.Of<ICommand>(MockBehavior.Strict);
 
@@ -99,7 +99,7 @@ public sealed class CommandValidatorTests
     public void CanStopAtFirstFailingRule()
     {
         // Arrange
-        var state = Mock.Of<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict);
 
         var command = Mock.Of<ICommand>(MockBehavior.Strict);
 
@@ -145,7 +145,7 @@ public sealed class CommandValidatorTests
 
         var validator = new CommandValidator(
             logger.Object,
-            Mock.Of<IReadOnlyGameState>(MockBehavior.Strict));
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
         validator.AddValidation(command.GetType(), []);
 
         // Act
@@ -164,7 +164,7 @@ public sealed class CommandValidatorTests
 
         var validator = new CommandValidator(
             Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
-            Mock.Of<IReadOnlyGameState>(MockBehavior.Strict));
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -181,7 +181,7 @@ public sealed class CommandValidatorTests
         // Arrange
         var validator = new CommandValidator(
             Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
-            Mock.Of<IReadOnlyGameState>(MockBehavior.Strict));
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -198,7 +198,7 @@ public sealed class CommandValidatorTests
         // Arrange
         var validator = new CommandValidator(
             Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
-            Mock.Of<IReadOnlyGameState>(MockBehavior.Strict));
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -215,7 +215,7 @@ public sealed class CommandValidatorTests
         // Arrange
         var validator = new CommandValidator(
             Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
-            Mock.Of<IReadOnlyGameState>(MockBehavior.Strict));
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
@@ -238,7 +238,7 @@ public sealed class CommandValidatorTests
 
         var validator = new CommandValidator(
             logger.Object,
-            Mock.Of<IReadOnlyGameState>(MockBehavior.Strict));
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
         validator.AddValidation(command.GetType(), ImmutableList<ICommandRule>.Empty);
 
         // Act
@@ -258,7 +258,7 @@ public sealed class CommandValidatorTests
     public void CanPropagateRuleFailure()
     {
         // Arrange
-        var state = Mock.Of<IReadOnlyGameState>(MockBehavior.Strict);
+        var state = Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict);
 
         var command = Mock.Of<ICommand>(MockBehavior.Strict);
 

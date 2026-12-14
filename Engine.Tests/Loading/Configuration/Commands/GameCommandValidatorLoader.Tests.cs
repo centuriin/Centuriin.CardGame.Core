@@ -23,7 +23,7 @@ public sealed class GameCommandValidatorLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
@@ -53,7 +53,7 @@ public sealed class GameCommandValidatorLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
@@ -68,7 +68,7 @@ public sealed class GameCommandValidatorLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
                 null!));
 
@@ -81,7 +81,7 @@ public sealed class GameCommandValidatorLoaderTests
     public async Task CanLoadCommandValidationsAsync()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
         var expectedRule = Mock.Of<ICommandRule<ICommand>>(MockBehavior.Strict);
@@ -98,8 +98,8 @@ public sealed class GameCommandValidatorLoaderTests
         context.SetupGet(x => x.Profile)
             .Returns(profile.Object);
 
-        var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token))
+        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context.Object);
 
         var factoryCalls = 0;
@@ -124,7 +124,7 @@ public sealed class GameCommandValidatorLoaderTests
             validator.Object);
 
         // Act
-        await loader.LoadAsync(gameId, token);
+        await loader.LoadAsync(matchId, token);
 
         // Assert
         registrationCalls.Should().Be(1);
@@ -141,7 +141,7 @@ public sealed class GameCommandValidatorLoaderTests
         cancellation.Cancel();
 
         var loader = new GameCommandValidatorLoader(
-            Mock.Of<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+            Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
             Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
@@ -158,11 +158,11 @@ public sealed class GameCommandValidatorLoaderTests
     public async Task CanPropagateProfileFailureAsync()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
-        var accessor = new Mock<IGameContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(gameId, token).Result)
+        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
             .Throws<InvalidOperationException>();
 
         var loader = new GameCommandValidatorLoader(
@@ -172,7 +172,7 @@ public sealed class GameCommandValidatorLoaderTests
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(gameId, token));
+            loader.LoadAsync(matchId, token));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

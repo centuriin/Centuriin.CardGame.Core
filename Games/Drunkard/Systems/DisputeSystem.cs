@@ -19,8 +19,8 @@ internal sealed class DisputeSystem :
     /// <inheritdoc/>
     public void OnEvent(
         BattleDisputedEvent @event,
-        IReadOnlyGameState readOnlyGameState,
-        IGameEventBusWriter eventBusWriter)
+        IReadOnlyMatchState readOnlyGameState,
+        IMatchEventBusWriter eventBusWriter)
     {
         ArgumentNullException.ThrowIfNull(@event);
         ArgumentNullException.ThrowIfNull(readOnlyGameState);
@@ -38,14 +38,14 @@ internal sealed class DisputeSystem :
 
         if (openingCanPlay && closingCanPlay)
         {
-            eventBusWriter.Write(new TurnEndedEvent(@event.GameId, closingPlayerId));
+            eventBusWriter.Write(new TurnEndedEvent(@event.MatchId, closingPlayerId));
 
             return;
         }
 
         if (!openingCanPlay && !closingCanPlay)
         {
-            eventBusWriter.Write(new GameDrawnEvent(@event.GameId));
+            eventBusWriter.Write(new MatchDrawnEvent(@event.MatchId));
 
             return;
         }
@@ -57,7 +57,7 @@ internal sealed class DisputeSystem :
         eventBusWriter.Write(
             BattleResolvedEventFactory.Create(
                 entities,
-                @event.GameId,
+                @event.MatchId,
                 @event.OpeningCardId,
                 @event.ClosingCardId,
                 winnerId,

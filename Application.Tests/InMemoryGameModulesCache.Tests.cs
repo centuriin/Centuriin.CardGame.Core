@@ -11,7 +11,7 @@ namespace Centuriin.CardGame.Core.Application.Tests;
 
 public sealed class InMemoryGameModulesCacheTests
 {
-    [Fact(DisplayName = "Cannot create a module cache without game type mappings.")]
+    [Fact(DisplayName = "Cannot create a module cache without match type mappings.")]
     [Trait("Category", "Unit")]
     public void CanNotCreateWithoutModules()
     {
@@ -23,7 +23,7 @@ public sealed class InMemoryGameModulesCacheTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Theory(DisplayName = "Can resolve a module using the host's game type mapping.")]
+    [Theory(DisplayName = "Can resolve a module using the host's match type mapping.")]
     [InlineData(1)]
     [InlineData(501)]
     [Trait("Category", "Unit")]
@@ -44,7 +44,7 @@ public sealed class InMemoryGameModulesCacheTests
         result.Should().BeSameAs(module);
     }
 
-    [Fact(DisplayName = "Can map several game types to the same module.")]
+    [Fact(DisplayName = "Can map several match types to the same module.")]
     [Trait("Category", "Unit")]
     public async Task CanMapSeveralGameTypesToModuleAsync()
     {
@@ -67,7 +67,7 @@ public sealed class InMemoryGameModulesCacheTests
         second.Should().BeSameAs(module);
     }
 
-    [Fact(DisplayName = "Can resolve different modules for different game types.")]
+    [Fact(DisplayName = "Can resolve different modules for different match types.")]
     [Trait("Category", "Unit")]
     public async Task CanResolveDifferentModulesAsync()
     {
@@ -92,7 +92,7 @@ public sealed class InMemoryGameModulesCacheTests
         second.Should().BeSameAs(secondModule);
     }
 
-    [Fact(DisplayName = "Cannot resolve an unregistered game type.")]
+    [Fact(DisplayName = "Cannot resolve an unregistered match type.")]
     [Trait("Category", "Unit")]
     public async Task CanNotResolveUnregisteredGameTypeAsync()
     {

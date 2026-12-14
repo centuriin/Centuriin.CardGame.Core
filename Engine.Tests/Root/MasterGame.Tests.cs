@@ -15,27 +15,27 @@ namespace Centuriin.CardGame.Core.Engine.Tests.Root;
 
 public sealed class MasterGameTests
 {
-    [Fact(DisplayName = "Can be created with the supplied identity and game state.")]
+    [Fact(DisplayName = "Can be created with the supplied identity and match state.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        var state = Mock.Of<IGameState>(MockBehavior.Strict);
+        var state = Mock.Of<IMatchState>(MockBehavior.Strict);
 
         // Act
-        var game = new MasterGame(
-            gameId,
+        var match = new MasterMatch(
+            matchId,
             state,
-            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
-            Mock.Of<IGameEventProducer>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Assert
-        game.Id.Should().Be(gameId);
-        game.State.Should().BeSameAs(state);
-        game.Version.Should().Be(GameVersion.Default);
+        match.Id.Should().Be(matchId);
+        match.State.Should().BeSameAs(state);
+        match.Version.Should().Be(MatchVersion.Default);
     }
 
     [Fact(DisplayName = "Cannot be created without an event producer.")]
@@ -44,10 +44,10 @@ public sealed class MasterGameTests
     {
         // Act
         var exception = Record.Exception(() =>
-            new MasterGame(
+            new MasterMatch(
                 new(Guid.NewGuid()),
-                Mock.Of<IGameState>(MockBehavior.Strict),
-                Mock.Of<IGameEventApplier>(MockBehavior.Strict),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
@@ -55,76 +55,76 @@ public sealed class MasterGameTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Can start an authoritative game and return its initial event batch at version one.")]
+    [Fact(DisplayName = "Can start an authoritative match and return its initial event batch at version one.")]
     [Trait("Category", "Unit")]
     public void CanStartGame()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        IGameEvent[] events = [new GameStartedEvent(gameId), new TurnStartedEvent(gameId, new(1))];
+        IMatchEvent[] events = [new MatchStartedEvent(matchId), new TurnStartedEvent(matchId, new(1))];
 
         var statusChangeCalls = 0;
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
-            .Returns(GameStatus.Created);
-        state.Setup(x => x.ChangeStatus(GameStatus.Running))
+            .Returns(MatchStatus.Created);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Running))
             .Callback(() => statusChangeCalls++);
 
         var produceCalls = 0;
-        var producer = new Mock<IGameEventProducer>(MockBehavior.Strict);
-        producer.Setup(x => x.Produce(It.Is<GameStartedEvent>(e => e.GameId == gameId)))
+        var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
+        producer.Setup(x => x.Produce(It.Is<MatchStartedEvent>(e => e.MatchId == matchId)))
             .Callback(() => produceCalls++)
             .Returns(events);
 
-        var game = new MasterGame(
-            gameId,
+        var match = new MasterMatch(
+            matchId,
             state.Object,
-            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        var result = game.Start();
+        var result = match.Start();
 
         // Assert
         var executed = result.Should().BeOfType<ExecutedResult>().Subject;
         executed.Batch.Events.Should().Equal(events);
-        executed.GameVersion.Should().Be(new GameVersion(1));
-        game.Version.Should().Be(executed.GameVersion);
+        executed.MatchVersion.Should().Be(new MatchVersion(1));
+        match.Version.Should().Be(executed.MatchVersion);
         statusChangeCalls.Should().Be(1);
         produceCalls.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Can restore a created authoritative game from its recorded start batch.")]
+    [Fact(DisplayName = "Can restore a created authoritative match from its recorded start batch.")]
     [Trait("Category", "Unit")]
     public void CanApplyRecordedStart()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        IGameEvent[] events = [new GameStartedEvent(gameId), new TurnStartedEvent(gameId, new(1))];
-        var batch = new GameEventsBatch(new GameVersion(1), events);
+        IMatchEvent[] events = [new MatchStartedEvent(matchId), new TurnStartedEvent(matchId, new(1))];
+        var batch = new MatchEventsBatch(new MatchVersion(1), events);
 
-        var applied = new List<IGameEvent>();
-        var applier = new Mock<IGameEventApplier>(MockBehavior.Strict);
-        applier.Setup(x => x.Apply(It.IsAny<IGameEvent>()))
-            .Callback<IGameEvent>(applied.Add);
+        var applied = new List<IMatchEvent>();
+        var applier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
+        applier.Setup(x => x.Apply(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(applied.Add);
 
-        var game = new MasterGame(
-            gameId,
-            new GameState(new TurnAutomat()),
+        var match = new MasterMatch(
+            matchId,
+            new MatchState(new TurnAutomat()),
             applier.Object,
-            Mock.Of<IGameEventProducer>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        game.Apply(batch);
+        match.Apply(batch);
 
         // Assert
-        game.State.Status.Should().Be(GameStatus.Running);
+        match.State.Status.Should().Be(MatchStatus.Running);
         applied.Should().Equal(events);
-        game.Version.Should().Be(batch.GameVersion);
+        match.Version.Should().Be(batch.MatchVersion);
     }
 
     [Fact(DisplayName = "Can validate an accepted command before producing its events and advancing one version.")]
@@ -132,19 +132,19 @@ public sealed class MasterGameTests
     public void CanExecuteCommand()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        var commandEvent = new TurnEndedEvent(gameId, new EntityId(1));
+        var commandEvent = new TurnEndedEvent(matchId, new EntityId(1));
 
         var calls = new List<string>();
 
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
-            .Returns(GameStatus.Running);
+            .Returns(MatchStatus.Running);
 
         var command = new Mock<ICommand>(MockBehavior.Strict);
-        command.SetupGet(x => x.GameId)
-            .Returns(gameId);
+        command.SetupGet(x => x.MatchId)
+            .Returns(matchId);
         command.Setup(x => x.YieldGameEvent())
             .Callback(() => calls.Add("command"))
             .Returns(commandEvent);
@@ -154,29 +154,29 @@ public sealed class MasterGameTests
             .Callback(() => calls.Add("validate"))
             .Returns(true);
 
-        var producer = new Mock<IGameEventProducer>(MockBehavior.Strict);
+        var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
         producer.Setup(x => x.Produce(commandEvent))
             .Callback(() => calls.Add("produce"))
             .Returns([commandEvent]);
 
-        var initialBatch = new GameEventsBatch(new GameVersion(1), []);
+        var initialBatch = new MatchEventsBatch(new MatchVersion(1), []);
 
-        var game = new MasterGame(
-            gameId,
+        var match = new MasterMatch(
+            matchId,
             state.Object,
-            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             validator.Object);
-        game.Apply(initialBatch);
+        match.Apply(initialBatch);
 
         // Act
-        var result = game.Execute(command.Object);
+        var result = match.Execute(command.Object);
 
         // Assert
         var executed = result.Should().BeOfType<ExecutedResult>().Subject;
         executed.Batch.Events.Should().Equal(commandEvent);
-        executed.GameVersion.Should().Be(new GameVersion(2));
-        game.Version.Should().Be(executed.GameVersion);
+        executed.MatchVersion.Should().Be(new MatchVersion(2));
+        match.Version.Should().Be(executed.MatchVersion);
         calls.Should().Equal("validate", "command", "produce");
     }
 
@@ -185,15 +185,15 @@ public sealed class MasterGameTests
     public void CanRejectCommand()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
 
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
-            .Returns(GameStatus.Running);
+            .Returns(MatchStatus.Running);
 
         var command = new Mock<ICommand>(MockBehavior.Strict);
-        command.SetupGet(x => x.GameId)
-            .Returns(gameId);
+        command.SetupGet(x => x.MatchId)
+            .Returns(matchId);
 
         var validationCalls = 0;
         var validator = new Mock<ICommandValidator>(MockBehavior.Strict);
@@ -201,51 +201,51 @@ public sealed class MasterGameTests
             .Callback(() => validationCalls++)
             .Returns(false);
 
-        var initialBatch = new GameEventsBatch(new GameVersion(1), []);
+        var initialBatch = new MatchEventsBatch(new MatchVersion(1), []);
 
-        var game = new MasterGame(
-            gameId,
+        var match = new MasterMatch(
+            matchId,
             state.Object,
-            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
-            Mock.Of<IGameEventProducer>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             validator.Object);
-        game.Apply(initialBatch);
+        match.Apply(initialBatch);
 
         // Act
-        var result = game.Execute(command.Object);
+        var result = match.Execute(command.Object);
 
         // Assert
-        result.Should().BeOfType<RejectedResult>().Which.GameVersion.Should().Be(new GameVersion(1));
-        game.Version.Should().Be(new GameVersion(1));
+        result.Should().BeOfType<RejectedResult>().Which.MatchVersion.Should().Be(new MatchVersion(1));
+        match.Version.Should().Be(new MatchVersion(1));
         validationCalls.Should().Be(1);
     }
 
-    [Theory(DisplayName = "Cannot start an authoritative game outside the created state.")]
-    [InlineData(GameStatus.Running)]
-    [InlineData(GameStatus.Finished)]
-    [InlineData(GameStatus.Aborted)]
+    [Theory(DisplayName = "Cannot start an authoritative match outside the created state.")]
+    [InlineData(MatchStatus.Running)]
+    [InlineData(MatchStatus.Finished)]
+    [InlineData(MatchStatus.Aborted)]
     [Trait("Category", "Unit")]
-    public void CanNotStartOutsideCreatedState(GameStatus status)
+    public void CanNotStartOutsideCreatedState(MatchStatus status)
     {
         // Arrange
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(status);
 
-        var game = new MasterGame(
+        var match = new MasterMatch(
             new(Guid.NewGuid()),
             state.Object,
-            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
-            Mock.Of<IGameEventProducer>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            game.Start());
+            match.Start());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
-        game.Version.Should().Be(GameVersion.Default);
+        match.Version.Should().Be(MatchVersion.Default);
     }
 
     [Fact(DisplayName = "Can propagate an event producer failure to the caller.")]
@@ -253,25 +253,25 @@ public sealed class MasterGameTests
     public void CanPropagateProducerFailure()
     {
         // Arrange
-        var state = new Mock<IGameState>(MockBehavior.Strict);
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
-            .Returns(GameStatus.Created);
-        state.Setup(x => x.ChangeStatus(GameStatus.Running));
+            .Returns(MatchStatus.Created);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Running));
 
-        var producer = new Mock<IGameEventProducer>(MockBehavior.Strict);
-        producer.Setup(x => x.Produce(It.IsAny<GameStartedEvent>()))
+        var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
+        producer.Setup(x => x.Produce(It.IsAny<MatchStartedEvent>()))
             .Throws<InvalidOperationException>();
 
-        var game = new MasterGame(
+        var match = new MasterMatch(
             new(Guid.NewGuid()),
             state.Object,
-            Mock.Of<IGameEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
         var exception = Record.Exception(() =>
-            game.Start());
+            match.Start());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

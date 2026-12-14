@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 
 /// <summary>
-/// Configures the order of game systems and their event subscriptions.
+/// Configures the order of match systems and their event subscriptions.
 /// </summary>
 public interface IConfigurableGamePipeline
 {
@@ -19,7 +19,7 @@ public interface IConfigurableGamePipeline
     /// Appends a new system to the end of the pipeline.
     /// </summary>
     /// <typeparam name="TSystem">
-    /// The game system type to create or configure.
+    /// The match system type to create or configure.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.
@@ -34,7 +34,7 @@ public interface IConfigurableGamePipeline
     /// The existing system after which the new system is inserted.
     /// </typeparam>
     /// <typeparam name="TSystem">
-    /// The game system type to create or configure.
+    /// The match system type to create or configure.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.
@@ -50,7 +50,7 @@ public interface IConfigurableGamePipeline
     /// The existing system before which the new system is inserted.
     /// </typeparam>
     /// <typeparam name="TSystem">
-    /// The game system type to create or configure.
+    /// The match system type to create or configure.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.
@@ -66,7 +66,7 @@ public interface IConfigurableGamePipeline
     /// The existing system to replace.
     /// </typeparam>
     /// <typeparam name="TSystem">
-    /// The game system type to create or configure.
+    /// The match system type to create or configure.
     /// </typeparam>
     /// <returns>
     /// The configuration of the newly added system.

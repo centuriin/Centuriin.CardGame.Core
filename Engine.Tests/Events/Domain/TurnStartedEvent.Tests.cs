@@ -14,14 +14,14 @@ public sealed class TurnStartedEventTests
     public void CanBeCreated()
     {
         // Arrange
-        var gameId = new GameId(Guid.NewGuid());
+        var matchId = new MatchId(Guid.NewGuid());
         var playerId = new EntityId(3);
 
         // Act
-        var @event = new TurnStartedEvent(gameId, playerId);
+        var @event = new TurnStartedEvent(matchId, playerId);
 
         // Assert
-        @event.GameId.Should().Be(gameId);
+        @event.MatchId.Should().Be(matchId);
         @event.PlayerId.Should().Be(playerId);
     }
 }

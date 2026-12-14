@@ -37,7 +37,7 @@ internal sealed class DecksRepository : IDecksRepository
         if (!_decks.TryGetValue((gameTypeId, playerId), out var deck))
         {
             throw new InvalidOperationException(
-                $"Deck for game type {gameTypeId.Value}" +
+                $"Deck for match type {gameTypeId.Value}" +
                 $" and player id {playerId.Value} not found.");
         }
 

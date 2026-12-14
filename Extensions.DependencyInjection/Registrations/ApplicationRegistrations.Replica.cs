@@ -17,11 +17,11 @@ public static partial class ApplicationRegistrations
 
         return services
             .AddKeyedScoped<
-                IGameSessionFactory,
-                GameSessionFactory<ReplicaGame>>("scoped")
+                IMatchSessionFactory,
+                MatchSessionFactory<ReplicaMatch>>("scoped")
 
             .AddKeyedScoped(
-                typeof(IGameContextAccessor<>),
+                typeof(IMatchContextAccessor<>),
                 "scoped",
                 typeof(ReplicaContextAccessor<>));
     }

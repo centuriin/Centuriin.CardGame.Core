@@ -22,8 +22,8 @@ public static class Registration
         services
             .AddSingleton<ITemplatesRepository, TemplatesRepository>()
             .AddSingleton<IDecksRepository, DecksRepository>()
-            .AddSingleton<IGameDescriptionRepository, GameDescriptionRepository>()
-            .AddSingleton<IGameSnapshotsRepository, GameSnapshotsRepository>()
-            .AddSingleton<IGameEventsRepository, GameEventsRepository>()
-            .AddSingleton<IGameRepository, GameRepository>();
+            .AddSingleton<IMatchDescriptionRepository, MatchDescriptionRepository>()
+            .AddSingleton<IMatchSnapshotsRepository, MatchSnapshotsRepository>()
+            .AddSingleton<IMatchEventsRepository, MatchEventsRepository>()
+            .AddSingleton<IMatchRepository, MatchRepository>();
 }

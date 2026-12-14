@@ -8,7 +8,7 @@ using Centuriin.CardGame.Core.Engine.ECS.Templates;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates participant entities and the system player from a game description.
+/// Creates participant entities and the system player from a match description.
 /// </summary>
 public sealed class DefaultPlayersInitializer : IEntityInitializer
 {
@@ -28,7 +28,7 @@ public sealed class DefaultPlayersInitializer : IEntityInitializer
 
     /// <inheritdoc/>
     public Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
-        GameDescription description,
+        MatchDescription description,
         IReadOnlyInitialStateContext context,
         CancellationToken token)
     {

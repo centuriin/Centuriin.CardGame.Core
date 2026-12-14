@@ -21,12 +21,12 @@ public static partial class ApplicationRegistrations
             .AddContexts()
 
             .AddKeyedScoped<
-                IGameSessionFactory,
-                GameSessionFactory<MasterGame>>("scoped")
+                IMatchSessionFactory,
+                MatchSessionFactory<MasterMatch>>("scoped")
 
-            .AddScoped<IGameDescriptionsCreator, GameDescriptionsCreator>()
+            .AddScoped<IMatchDescriptionsCreator, MatchDescriptionsCreator>()
 
-            .AddScoped<IGameInitializer, GameInitializer>();
+            .AddScoped<IMatchInitializer, MatchInitializer>();
     }
 
     private static IServiceCollection AddStartups(this IServiceCollection services) =>
@@ -39,14 +39,14 @@ public static partial class ApplicationRegistrations
     private static IServiceCollection AddContexts(this IServiceCollection services) =>
         services
             .AddKeyedScoped<
-                IGameContextAccessor<IGameSnapshotContext>,
+                IMatchContextAccessor<IMatchSnapshotContext>,
                 MasterSnapshotContextAccessor>("scoped")
 
             .AddKeyedScoped<
-                IGameContextAccessor<IGameProfileContext>,
+                IMatchContextAccessor<IGameProfileContext>,
                 MasterGameProfileContextAccessor>("scoped")
 
             .AddKeyedScoped<
-                IGameContextAccessor<IRestorationContext>,
+                IMatchContextAccessor<IRestorationContext>,
                 MasterRestorationContextAccessor>("scoped");
 }

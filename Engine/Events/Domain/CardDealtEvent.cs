@@ -5,8 +5,8 @@ namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 /// <summary>
 /// Records the card and destination zone selected by a dealing system.
 /// </summary>
-/// <param name="GameId">
-/// The identifier of the associated game.
+/// <param name="MatchId">
+/// The identifier of the associated match.
 /// </param>
 /// <param name="CardId">
 /// The identifier of the dealt card.
@@ -18,7 +18,7 @@ namespace Centuriin.CardGame.Core.Engine.Events.Domain;
 /// The position assigned to the card in the destination zone.
 /// </param>
 public sealed record class CardDealtEvent(
-    GameId GameId,
+    MatchId MatchId,
     EntityId CardId,
     EntityId NewZoneId,
-    int Position = 0) : IGameEvent;
+    int Position = 0) : IMatchEvent;
