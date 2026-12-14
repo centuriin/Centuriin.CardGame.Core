@@ -1,8 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-using Centuriin.CardGame.Core.Engine.Root.State;
-
-namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
 /// Stores batches of domain events.

@@ -1,7 +1,4 @@
 using Centuriin.CardGame.Core.Application;
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Console;
 

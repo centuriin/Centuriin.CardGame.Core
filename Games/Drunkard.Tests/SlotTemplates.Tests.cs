@@ -1,5 +1,3 @@
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
-
 using FluentAssertions;
 
 using Xunit;

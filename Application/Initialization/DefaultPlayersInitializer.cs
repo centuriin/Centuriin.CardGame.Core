@@ -1,11 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
-
-namespace Centuriin.CardGame.Core.Application.Initialization;
+﻿namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
 /// Creates player entities in match-description order.

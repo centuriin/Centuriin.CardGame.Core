@@ -1,6 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-
-namespace Centuriin.CardGame.Core.Application;
+﻿namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
 /// Creates and runs match sessions.

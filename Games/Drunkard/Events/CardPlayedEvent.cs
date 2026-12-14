@@ -1,7 +1,3 @@
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-
 namespace Centuriin.CardGame.Core.Drunkard.Events;
 
 /// <summary>

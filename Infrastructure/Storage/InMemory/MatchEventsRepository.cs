@@ -1,8 +1,5 @@
 using System.Collections.Concurrent;
 
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-using Centuriin.CardGame.Core.Engine.Root.State;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;

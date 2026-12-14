@@ -1,7 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
-
-namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
 /// Stores and retrieves entity templates by match type.
@@ -24,7 +21,7 @@ public interface ITemplatesRepository
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
     public Task<bool> HasTemplatesAsync(
-        GameTypeId gameTypeId, 
+        GameTypeId gameTypeId,
         CancellationToken token);
 
     /// <summary>

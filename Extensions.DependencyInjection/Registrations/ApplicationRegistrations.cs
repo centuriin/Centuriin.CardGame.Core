@@ -3,8 +3,6 @@
 using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Application.Events;
 using Centuriin.CardGame.Core.Application.Modulation;
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Context;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -56,8 +54,8 @@ public static partial class ApplicationRegistrations
             .AddApplicationDispatcher<IMatchApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies());
 
-        return options.IsMaster switch 
-        { 
+        return options.IsMaster switch
+        {
             true => services.ConfigureAsMaster(),
             false => services.ConfigureAsReplica()
         };
@@ -109,7 +107,7 @@ public static partial class ApplicationRegistrations
 
         return services
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
-            .AddSingleton<IGameModulesCache>(sp => 
+            .AddSingleton<IGameModulesCache>(sp =>
                 new InMemoryGameModulesCache(modules));
     }
 }

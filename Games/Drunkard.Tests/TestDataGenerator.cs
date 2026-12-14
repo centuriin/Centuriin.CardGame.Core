@@ -1,8 +1,5 @@
 using System.Collections.Immutable;
 
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
-
 namespace Centuriin.CardGame.Core.Drunkard.Tests;
 
 public static class TestDataGenerator

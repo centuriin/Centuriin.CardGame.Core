@@ -1,7 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.Loading.Configuration;
-using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application.Context.Master;
 

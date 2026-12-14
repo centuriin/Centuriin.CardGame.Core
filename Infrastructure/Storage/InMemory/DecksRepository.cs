@@ -1,7 +1,5 @@
 ﻿using System.Collections.Concurrent;
 
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
@@ -46,8 +44,8 @@ internal sealed class DecksRepository : IDecksRepository
 
     /// <inheritdoc/>
     public Task<bool> HasDeckAsync(
-        GameTypeId gameTypeId, 
-        PlayerId playerId, 
+        GameTypeId gameTypeId,
+        PlayerId playerId,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

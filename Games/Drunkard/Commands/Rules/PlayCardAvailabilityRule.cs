@@ -1,14 +1,4 @@
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Commands.Rules;
-using Centuriin.CardGame.Core.Engine.ECS.Components;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
-using Centuriin.CardGame.Core.Engine.Root.State;
-
-namespace Centuriin.CardGame.Core.Drunkard.Commands.Validation;
+namespace Centuriin.CardGame.Core.Drunkard.Commands.Rules;
 
 /// <summary>
 /// Checks for a card the actor owns in their hand.

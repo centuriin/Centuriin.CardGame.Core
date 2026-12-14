@@ -2,8 +2,6 @@
 using Centuriin.CardGame.Core.Application.Context.Master;
 using Centuriin.CardGame.Core.Application.Initialization;
 using Centuriin.CardGame.Core.Application.Modulation.Startup;
-using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.Root;
 
 using Microsoft.Extensions.DependencyInjection;
 

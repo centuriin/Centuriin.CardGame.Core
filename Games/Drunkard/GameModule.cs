@@ -2,7 +2,6 @@
 using Centuriin.CardGame.Core.Application.Modulation;
 using Centuriin.CardGame.Core.Application.Modulation.Startup;
 using Centuriin.CardGame.Core.Drunkard.Initialization;
-using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 
 namespace Centuriin.CardGame.Core.Drunkard;
 

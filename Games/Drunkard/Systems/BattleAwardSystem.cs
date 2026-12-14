@@ -1,20 +1,12 @@
 using Centuriin.CardGame.Core.Drunkard.Events;
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Components;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
-using Centuriin.CardGame.Core.Engine.ECS.Systems;
-using Centuriin.CardGame.Core.Engine.Events.Dispatching;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Drunkard.Systems;
 
 /// <summary>
 /// Awards battle cards to the winner's discard in play order.
 /// </summary>
-internal sealed class BattleAwardSystem : 
-    ISystem, 
+internal sealed class BattleAwardSystem :
+    ISystem,
     IConsumingSubscriber<BattleResolvedEvent>
 {
     /// <inheritdoc/>

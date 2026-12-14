@@ -1,9 +1,4 @@
 ﻿using Centuriin.CardGame.Core.Application.Modulation;
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
@@ -29,7 +24,7 @@ public sealed class MatchInitializer : IMatchInitializer
     /// <see langword="null"/>.
     /// </exception>
     public MatchInitializer(
-        IModulable<IEntityInitializer> modulable, 
+        IModulable<IEntityInitializer> modulable,
         IEntityIdProvider entityIds)
     {
         ArgumentNullException.ThrowIfNull(modulable);

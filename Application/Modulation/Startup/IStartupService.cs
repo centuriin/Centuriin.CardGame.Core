@@ -1,6 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-
-namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
+﻿namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 
 /// <summary>
 /// Initializes one kind of data for a registered match type.
@@ -26,7 +24,7 @@ public interface IStartupService
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
     public Task StartupAsync(
-        GameTypeId gameTypeId, 
-        IStartupProfile profile, 
+        GameTypeId gameTypeId,
+        IStartupProfile profile,
         CancellationToken token);
 }

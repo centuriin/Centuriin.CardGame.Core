@@ -1,8 +1,5 @@
 ﻿using System.Diagnostics;
 
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Commands;
-
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>

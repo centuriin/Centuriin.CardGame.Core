@@ -1,4 +1,4 @@
-namespace Centuriin.CardGame.Core.Engine.Events.Domain;
+namespace Centuriin.CardGame.Core.Drunkard.Events;
 
 /// <summary>
 /// Requests a card play by a player.

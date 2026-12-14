@@ -1,16 +1,5 @@
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
-using Centuriin.CardGame.Core.Engine.ECS.Components;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
-using Centuriin.CardGame.Core.Engine.Events;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 using FluentAssertions;
 
@@ -34,14 +23,14 @@ public sealed class PlayCardSystemTests
 
         var firstActor = new PlayerIdentifierComponent(new(Guid.NewGuid()));
         var secondActor = new PlayerIdentifierComponent(new(Guid.NewGuid()));
-        
-        var actor = playerId == first.Value 
-            ? firstActor.PlayerId 
+
+        var actor = playerId == first.Value
+            ? firstActor.PlayerId
             : secondActor.PlayerId;
-        
+
         var play = new PlayCardEvent(new(Guid.NewGuid()), actor);
 
-        Player[] players = 
+        Player[] players =
         [
             new(first, [firstActor]),
             new(second, [secondActor])
@@ -60,7 +49,7 @@ public sealed class PlayCardSystemTests
 
         var firstHandZone = new ZoneComponent(firstHand.Id);
         var secondHandZone = new ZoneComponent(secondHand.Id);
-        Card[] cards = 
+        Card[] cards =
         [
             new(new(20), [firstHandZone, new PositionComponent(7)]),
             new(new(21), [firstHandZone, new PositionComponent(3)]),
@@ -103,12 +92,12 @@ public sealed class PlayCardSystemTests
 
         var owner = new OwnerComponent(player.Id);
         var hand = new Zone(
-            new(10), 
+            new(10),
             [new ZoneRoleComponent(ZoneRole.Hand), owner]);
         var table = new Zone(
-            new(11), 
+            new(11),
             [
-                new ZoneRoleComponent(ZoneRole.Slot), 
+                new ZoneRoleComponent(ZoneRole.Slot),
                 new TemplateComponent(SlotTemplates.Table), owner
             ]);
 
@@ -190,7 +179,7 @@ public sealed class PlayCardSystemTests
         var player = new EntityId(1);
         var table = TestEntityFactory.CreateZone(new(11), [new OwnerComponent(player)]);
         var card = TestEntityFactory.CreateCard(
-            new(20), 
+            new(20),
             [
                 new ZoneComponent(new(10)),
                 new OwnerComponent(new(2)),

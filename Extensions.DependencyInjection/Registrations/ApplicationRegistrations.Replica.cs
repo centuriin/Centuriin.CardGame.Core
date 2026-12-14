@@ -1,7 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Application;
 using Centuriin.CardGame.Core.Application.Context.Replica;
-using Centuriin.CardGame.Core.Engine.Context;
-using Centuriin.CardGame.Core.Engine.Root;
 
 using Microsoft.Extensions.DependencyInjection;
 

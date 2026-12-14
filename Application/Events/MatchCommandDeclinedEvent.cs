@@ -1,8 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Commands;
-using Centuriin.CardGame.Core.Engine.Root.State;
-
-namespace Centuriin.CardGame.Core.Application.Events;
+﻿namespace Centuriin.CardGame.Core.Application.Events;
 
 /// <summary>
 /// Reports a command rejection at the unchanged match version.

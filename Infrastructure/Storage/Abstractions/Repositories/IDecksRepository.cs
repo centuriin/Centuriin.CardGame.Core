@@ -1,7 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
-
-namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
 /// Stores and retrieves player decks by match type.

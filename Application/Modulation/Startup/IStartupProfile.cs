@@ -1,7 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Templates;
-
-namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
+﻿namespace Centuriin.CardGame.Core.Application.Modulation.Startup;
 
 /// <summary>
 /// Supplies startup templates and player decks.

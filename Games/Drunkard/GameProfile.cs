@@ -1,13 +1,7 @@
 using Centuriin.CardGame.Core.Drunkard.Commands;
-using Centuriin.CardGame.Core.Drunkard.Commands.Validation;
+using Centuriin.CardGame.Core.Drunkard.Commands.Rules;
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
-using Centuriin.CardGame.Core.Engine.Commands.Rules;
-using Centuriin.CardGame.Core.Engine.ECS.Systems;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-using Centuriin.CardGame.Core.Engine.Loading.Configuration;
-using Centuriin.CardGame.Core.Engine.Loading.Configuration.Commands;
-using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
 
 namespace Centuriin.CardGame.Core.Drunkard;
 

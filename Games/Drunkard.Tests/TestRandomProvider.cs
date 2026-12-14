@@ -1,6 +1,3 @@
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-
 namespace Centuriin.CardGame.Core.Drunkard.Tests;
 
 internal sealed class TestRandomProvider : IRandomProvider

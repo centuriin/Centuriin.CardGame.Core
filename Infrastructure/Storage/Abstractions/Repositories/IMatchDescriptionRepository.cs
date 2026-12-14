@@ -1,6 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine;
-
-namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 /// <summary>
 /// Stores and retrieves match descriptions.

@@ -1,6 +1,4 @@
-﻿using Centuriin.CardGame.Core.Engine.ECS.Systems;
-
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 

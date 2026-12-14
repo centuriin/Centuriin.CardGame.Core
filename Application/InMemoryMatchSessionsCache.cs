@@ -1,7 +1,5 @@
 ﻿using System.Collections.Concurrent;
 
-using Centuriin.CardGame.Core.Engine;
-
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>

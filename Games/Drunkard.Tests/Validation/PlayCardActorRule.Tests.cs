@@ -1,10 +1,4 @@
 using Centuriin.CardGame.Core.Drunkard.Commands;
-using Centuriin.CardGame.Core.Engine;
-using Centuriin.CardGame.Core.Engine.Commands.Rules;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 using FluentAssertions;
 

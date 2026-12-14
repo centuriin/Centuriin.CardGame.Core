@@ -1,16 +1,5 @@
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
-using Centuriin.CardGame.Core.Engine.ECS.Components;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Components.Zones;
-using Centuriin.CardGame.Core.Engine.ECS.Entities;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Cards;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
-using Centuriin.CardGame.Core.Engine.ECS.Entities.Zones;
-using Centuriin.CardGame.Core.Engine.Events;
-using Centuriin.CardGame.Core.Engine.Events.Domain;
-using Centuriin.CardGame.Core.Engine.Root.State;
 
 using FluentAssertions;
 
@@ -37,10 +26,10 @@ public sealed class BattleSystemTests
         var secondTable = new Zone(new(11), [slot, table, new OwnerComponent(second.Id)]);
 
         var card = new Card(
-            new(20), 
+            new(20),
             [
-                new ZoneComponent(firstTable.Id), 
-                new RankComponent(CardRank.Ace), 
+                new ZoneComponent(firstTable.Id),
+                new RankComponent(CardRank.Ace),
                 new PositionComponent(0)
             ]);
         var played = new CardPlayedEvent(new(Guid.NewGuid()), first.Id, card.Id, firstTable.Id);
@@ -93,28 +82,28 @@ public sealed class BattleSystemTests
         var otherSlot = new Zone(new(14), [slot, new TemplateComponent(new(60)), firstOwner]);
 
         var opening = new Card(
-            new(20), 
+            new(20),
             [
-                new ZoneComponent(firstTable.Id), 
-                new RankComponent(openingRank), 
+                new ZoneComponent(firstTable.Id),
+                new RankComponent(openingRank),
                 new PositionComponent(0)
             ]);
         var closing = new Card(
-            new(21), 
+            new(21),
             [
-                new ZoneComponent(secondTable.Id), 
-                new RankComponent(closingRank), 
+                new ZoneComponent(secondTable.Id),
+                new RankComponent(closingRank),
                 new PositionComponent(0)
             ]);
         var otherCard = new Card(
-            new(22), 
+            new(22),
             [new ZoneComponent(otherSlot.Id), new RankComponent(CardRank.Ace)]);
 
         var firstDiscardedCard = new Card(
-            new(23), 
+            new(23),
             [new ZoneComponent(firstDiscard.Id), new PositionComponent(9)]);
         var secondDiscardedCard = new Card(
-            new(24), 
+            new(24),
             [new ZoneComponent(secondDiscard.Id), new PositionComponent(9)]);
 
         var played = new CardPlayedEvent(new(Guid.NewGuid()), second.Id, closing.Id, secondTable.Id);
