@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.Observability.Logging;
 
 /// <summary>
-/// Writes engine diagnostic messages without depending on a logging framework.
+/// Logs engine diagnostics.
 /// </summary>
 public interface ICoreLogger
 {
@@ -12,8 +12,7 @@ public interface ICoreLogger
     /// The severity of the diagnostic message.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the severity is enabled; otherwise,
-    /// <see langword="false"/>.
+    /// <see langword="true"/> when the severity is enabled.
     /// </returns>
     public bool IsEnabled(LogLevel logLevel);
 

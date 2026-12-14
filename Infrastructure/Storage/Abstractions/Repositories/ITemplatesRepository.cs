@@ -18,8 +18,7 @@ public interface ITemplatesRepository
     /// The cancellation token.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> if templates have been initialized, otherwise
-    /// <see langword="false"/>.
+    /// <see langword="true"/> if templates have been initialized.
     /// </returns>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.

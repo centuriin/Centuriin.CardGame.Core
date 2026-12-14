@@ -27,7 +27,7 @@ public interface IConfigurableCommandValidation<TCommand>
     /// This command validation configuration.
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// The configuration is frozen or the rule is already registered for this command.
+    /// Configuration is frozen or the command already has this rule.
     /// </exception>
     public IConfigurableCommandValidation<TCommand> AddRule<TRule>()
         where TRule : ICommandRule<TCommand>;

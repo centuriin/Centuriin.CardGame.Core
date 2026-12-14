@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Entities;
 
 /// <summary>
-/// Provides entity lookup and enumeration without exposing editing operations.
+/// Provides read-only entity lookup and enumeration.
 /// </summary>
 public interface IReadOnlyEntitiesCollection : IEnumerable<EntityBase>
 {

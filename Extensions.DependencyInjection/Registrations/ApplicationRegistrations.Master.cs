@@ -12,7 +12,7 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 public static partial class ApplicationRegistrations
 {
     /// <summary>
-    /// Registers authoritative sessions, match initialization, and startup services.
+    /// Registers authoritative sessions, initialization, and startup services.
     /// </summary>
     /// <param name="services">
     /// The target service collection.

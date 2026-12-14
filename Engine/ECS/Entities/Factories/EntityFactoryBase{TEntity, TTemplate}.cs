@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 
 /// <summary>
-/// Creates entities with sequential identifiers from a collection of templates.
+/// Creates entities with sequential identifiers from templates.
 /// </summary>
 /// <typeparam name="TEntity">
 /// The entity type.

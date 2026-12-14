@@ -6,7 +6,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Root;
 
 /// <summary>
-/// Validates commands for external execution and applies authoritative event batches.
+/// Validates commands for external execution and replays events.
 /// </summary>
 public sealed class ReplicaMatch : MatchBase
 {

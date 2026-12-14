@@ -42,7 +42,7 @@ public readonly struct EditableEntity<TEntity>
     /// <inheritdoc cref="EntityBase.Has{T}"/>
     public bool Has<T>() where T : ComponentBase => _entity.Has<T>();
 
-    /// <inheritdoc cref="ComponentsCollection.Set"/>
+    /// <inheritdoc cref="EntityBase.Set"/>
     /// <returns>
     /// This wrapper for further component edits.
     /// </returns>
@@ -55,7 +55,7 @@ public readonly struct EditableEntity<TEntity>
         return this;
     }
 
-    /// <inheritdoc cref="ComponentsCollection.Remove{T}"/>
+    /// <inheritdoc cref="EntityBase.Remove{T}"/>
     /// <returns>
     /// This wrapper for further component edits.
     /// </returns>

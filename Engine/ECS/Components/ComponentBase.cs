@@ -12,7 +12,7 @@ public abstract record class ComponentBase
     /// A copy of the concrete component.
     /// </returns>
     /// <remarks>
-    /// Copy mutable references in the record copy constructor or override this method.
+    /// Copy mutable state in the copy constructor or override this method.
     /// </remarks>
     public virtual ComponentBase Copy() => this with { };
 }

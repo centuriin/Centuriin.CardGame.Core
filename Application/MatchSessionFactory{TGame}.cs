@@ -30,10 +30,10 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     /// The loaders applied to each created match.
     /// </param>
     /// <param name="contextAccessor">
-    /// The accessor used by created sessions to load their restoration context.
+    /// The restoration context accessor for new sessions.
     /// </param>
     /// <param name="_dispatcher">
-    /// The dispatcher used by created sessions to publish application notifications.
+    /// The notification dispatcher for new sessions.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="gameFactory"/>, <paramref name="loaders"/>,

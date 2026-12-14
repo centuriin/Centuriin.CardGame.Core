@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.Observability.Logging;
 
 /// <summary>
-/// Writes engine diagnostic messages without depending on a logging framework.
+/// Logs engine diagnostics.
 /// </summary>
 /// <typeparam name="T">
 /// The logging category type.

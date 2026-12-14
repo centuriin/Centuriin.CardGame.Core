@@ -7,7 +7,7 @@ using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 namespace Centuriin.CardGame.Core.Drunkard;
 
 /// <summary>
-/// Configures dependencies, initialization, and the engine profile of Drunkard.
+/// Configures Drunkard dependencies, initialization, and game rules.
 /// </summary>
 public sealed class GameModule : IGameModule
 {

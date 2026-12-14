@@ -11,7 +11,7 @@ public interface ITurnAutomat : IReadOnlyTurnAutomat
     /// Restores the repeating cycle and the remaining queue.
     /// </summary>
     /// <param name="order">
-    /// The saved cycle and queue. Both arrays must be initialized.
+    /// The initialized turn cycle and queue.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="order"/> is <see langword="null"/>.

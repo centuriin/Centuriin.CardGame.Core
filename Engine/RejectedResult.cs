@@ -3,7 +3,7 @@
 namespace Centuriin.CardGame.Core.Engine;
 
 /// <summary>
-/// Indicates that command validation failed without advancing the match version.
+/// Reports validation failure at the unchanged match version.
 /// </summary>
 /// <param name="MatchVersion">
 /// The operation's match version.

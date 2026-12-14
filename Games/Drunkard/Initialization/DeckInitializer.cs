@@ -49,8 +49,7 @@ internal sealed class DeckInitializer : IEntityInitializer
 
     /// <inheritdoc/>
     /// <exception cref="InvalidOperationException">
-    /// The deck type is unsupported, the deck zone or rank data is invalid, or the deck
-    /// is missing.
+    /// The deck is missing or unsupported, or its zone or rank data is invalid.
     /// </exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="description"/> does not contain Drunkard settings.

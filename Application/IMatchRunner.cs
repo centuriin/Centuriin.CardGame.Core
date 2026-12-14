@@ -8,8 +8,7 @@ namespace Centuriin.CardGame.Core.Application;
 public interface IMatchRunner
 {
     /// <summary>
-    /// Creates, restores, and caches a session, starting it if still
-    /// <see cref="MatchStatus.Created"/>.
+    /// Restores and caches a new session, starting the match if needed.
     /// </summary>
     /// <param name="description">
     /// The match description.

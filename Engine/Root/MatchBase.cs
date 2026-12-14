@@ -7,7 +7,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Root;
 
 /// <summary>
-/// Validates lifecycle, identifiers, and versions before delegating match operations.
+/// Validates match state, identifiers, and versions.
 /// </summary>
 public abstract class MatchBase : IMatch
 {

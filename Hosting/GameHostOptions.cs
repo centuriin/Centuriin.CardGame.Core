@@ -31,8 +31,7 @@ internal sealed class GameHostOptions
     /// Checks for storage registration and at least one module.
     /// </summary>
     /// <returns>
-    /// <see langword="true"/> if the host has the required configuration.
-    /// Otherwise, <see langword="false"/>.
+    /// <see langword="true"/> if all required settings are present.
     /// </returns>
     public bool IsValid()
     {

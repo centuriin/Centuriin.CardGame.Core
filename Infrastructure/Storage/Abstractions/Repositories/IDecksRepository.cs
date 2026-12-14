@@ -74,8 +74,7 @@ public interface IDecksRepository
     /// The cancellation token.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> if the deck is stored, otherwise
-    /// <see langword="false"/>.
+    /// <see langword="true"/> if the deck is stored.
     /// </returns>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.

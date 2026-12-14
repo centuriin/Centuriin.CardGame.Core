@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.Root.State;
 namespace Centuriin.CardGame.Core.Engine.Events.Dispatching;
 
 /// <summary>
-/// Delivers domain events to registered state-changing and event-producing subscribers.
+/// Dispatches domain events to consumers and producers.
 /// </summary>
 public sealed class MatchEventDispatcher : 
     IProducingSubscriberDispatcher, 

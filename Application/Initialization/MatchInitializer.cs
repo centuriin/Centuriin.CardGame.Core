@@ -19,11 +19,10 @@ public sealed class MatchInitializer : IMatchInitializer
     /// Creates a <see cref="MatchInitializer"/>.
     /// </summary>
     /// <param name="modulable">
-    /// The accessor used to resolve the module's entity initializers in execution order.
+    /// Resolves the module's entity initializers in execution order.
     /// </param>
     /// <param name="entityIds">
-    /// The allocator shared with the module's entity factories in the initialization
-    /// scope.
+    /// The identifier allocator shared with the module's entity factories.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="modulable"/> or <paramref name="entityIds"/> is

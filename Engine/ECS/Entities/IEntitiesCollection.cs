@@ -1,7 +1,7 @@
 ﻿namespace Centuriin.CardGame.Core.Engine.ECS.Entities;
 
 /// <summary>
-/// Provides entity lookup, enumeration, addition, removal, and component editing.
+/// Supports entity lookup, enumeration, and editing.
 /// </summary>
 public interface IEntitiesCollection : IReadOnlyEntitiesCollection
 {

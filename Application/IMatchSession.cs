@@ -8,8 +8,7 @@ namespace Centuriin.CardGame.Core.Application;
 /// Runs match lifecycle operations and commands.
 /// </summary>
 /// <remarks>
-/// Serialize operations and state or version reads for each session. Dispose it when
-/// finished or remove it through <see cref="IMatchSessionsCache.RemoveByGameIdAsync"/>.
+/// Serialize all session access. Dispose the session or remove it from the cache.
 /// </remarks>
 public interface IMatchSession : IDisposable, IAsyncDisposable
 {
@@ -43,7 +42,7 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The session has been disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The match is outside the created state or returns an unsupported startup result.
+    /// The match is not in the created state or the startup result is unsupported.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -66,8 +65,8 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The session has been disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The command targets another match, the match is outside the running state,
-    /// validation rules are missing, or the match returns an unsupported result.
+    /// The command targets another match, the match is not running,
+    /// validation rules are missing, or the result is unsupported.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -81,15 +80,14 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The cancellation token.
     /// </param>
     /// <exception cref="InvalidOperationException">
-    /// An event belongs to another match, a batch skips or repeats a version, or replay
-    /// from version zero begins with an event other than a match start.
+    /// An event targets another match, a version is skipped or repeated,
+    /// or replay from version zero lacks an initial start event.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
     /// The session has been disposed.
     /// </exception>
     /// <remarks>
-    /// Publishes one restoration notification after replaying batches. An empty replay
-    /// leaves the session untouched.
+    /// Publishes one restoration notification only if batches were replayed.
     /// </remarks>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.

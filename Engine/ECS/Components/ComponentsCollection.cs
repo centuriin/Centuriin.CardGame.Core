@@ -85,8 +85,7 @@ public sealed class ComponentsCollection : IEnumerable<ComponentBase>
     /// Concrete type of component.
     /// </typeparam>
     /// <returns>
-    /// <see langword="true"/> when the component exists; otherwise,
-    /// <see langword="false"/>.
+    /// <see langword="true"/> when the component exists.
     /// </returns>
     public bool Has<T>() where T : ComponentBase =>
         _components.ContainsKey(typeof(T));

@@ -18,8 +18,7 @@ public interface ICommandRule
     /// The match state.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the command passes validation; otherwise,
-    /// <see langword="false"/>.
+    /// <see langword="true"/> when the command passes validation.
     /// </returns>
     public bool Check(ICommand command, IReadOnlyMatchState gameState);
 }

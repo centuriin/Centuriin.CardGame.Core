@@ -14,7 +14,7 @@ internal sealed class ConfigurableGamePipeline : IConfigurableGamePipeline
     private readonly LinkedList<ConfigurableSystem> _steps = new();
 
     /// <summary>
-    /// Prevents further configuration and returns the ordered system configurations.
+    /// Freezes the pipeline configuration.
     /// </summary>
     /// <returns>
     /// The completed configurations in their configured order.

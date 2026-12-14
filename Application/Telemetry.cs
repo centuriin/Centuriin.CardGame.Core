@@ -6,7 +6,7 @@ using Centuriin.CardGame.Core.Engine.Commands;
 namespace Centuriin.CardGame.Core.Application;
 
 /// <summary>
-/// Provides activity instrumentation for sessions, match startup, and commands.
+/// Traces sessions, match startup, and commands.
 /// </summary>
 public static class Telemetry
 {

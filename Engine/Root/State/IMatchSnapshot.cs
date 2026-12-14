@@ -36,8 +36,7 @@ public interface IMatchSnapshot
     /// Gets the saved turn cycle and queue.
     /// </summary>
     /// <remarks>
-    /// Both arrays must be initialized. Match rules govern whether the queue may be empty
-    /// during play.
+    /// Both arrays must be initialized, even when rules allow an empty queue.
     /// </remarks>
     public TurnOrder Turns { get; }
 

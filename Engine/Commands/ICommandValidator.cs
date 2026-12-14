@@ -16,8 +16,7 @@ public interface ICommandValidator
     /// The command to process.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the command passes validation; otherwise,
-    /// <see langword="false"/>.
+    /// <see langword="true"/> when the command passes validation.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.

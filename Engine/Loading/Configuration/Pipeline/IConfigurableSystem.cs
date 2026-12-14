@@ -22,8 +22,7 @@ public interface IConfigurableSystem
     /// This system configuration for further subscriptions.
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// The configuration is frozen, the event type is registered, or the system does not
-    /// handle it.
+    /// Configuration is frozen or the event type is already registered or unhandled.
     /// </exception>
     public IConfigurableSystem ForEvent<TEvent>()
         where TEvent : IMatchEvent;

@@ -57,7 +57,6 @@ internal sealed class MatchState
     /// </param>
     /// <returns>
     /// <see langword="true"/> if all captured values match.
-    /// Otherwise, <see langword="false"/>.
     /// </returns>
     public bool HasSameValues(MatchState other) =>
         _gameId == other._gameId

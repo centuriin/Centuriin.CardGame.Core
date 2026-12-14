@@ -23,8 +23,7 @@ public static partial class ApplicationRegistrations
     /// The target service collection.
     /// </param>
     /// <param name="setupBuilder">
-    /// The options callback, or <see langword="null"/> to use replica mode
-    /// with no game modules.
+    /// The options callback, or <see langword="null"/> for a replica without modules.
     /// </param>
     /// <returns>
     /// The configured service collection.

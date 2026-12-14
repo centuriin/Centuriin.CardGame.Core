@@ -5,7 +5,7 @@ using Centuriin.CardGame.Core.Engine.ECS.Entities;
 namespace Centuriin.CardGame.Core.Application.Initialization;
 
 /// <summary>
-/// Creates entities using the match description and previously initialized entities.
+/// Creates entities from the match description and existing entities.
 /// </summary>
 public interface IEntityInitializer
 {

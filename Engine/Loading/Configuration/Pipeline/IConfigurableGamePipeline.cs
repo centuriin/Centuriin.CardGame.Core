@@ -46,8 +46,8 @@ public interface IConfigurableGamePipeline
     /// The configuration of the newly added system.
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// The configuration is frozen, the new type is registered, or the preceding type is
-    /// missing.
+    /// Configuration is frozen, the new type is registered,
+    /// or the preceding system is missing.
     /// </exception>
     public IConfigurableSystem AddAfter<TPrecedingSystem, TSystem>()
         where TPrecedingSystem : ISystem
@@ -66,8 +66,7 @@ public interface IConfigurableGamePipeline
     /// The configuration of the newly added system.
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// The configuration is frozen, the new type is registered, or the following type is
-    /// missing.
+    /// Configuration is frozen, the new type is registered, or its successor is missing.
     /// </exception>
     public IConfigurableSystem AddBefore<TFollowingSystem, TSystem>()
         where TFollowingSystem : ISystem
@@ -86,8 +85,7 @@ public interface IConfigurableGamePipeline
     /// The configuration of the newly added system.
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// The configuration is frozen, the new type is registered, or the replaced type is
-    /// missing.
+    /// Configuration is frozen, the new type is registered, or the old type is missing.
     /// </exception>
     public IConfigurableSystem Replace<TReplaceableSystem, TSystem>()
         where TReplaceableSystem : ISystem

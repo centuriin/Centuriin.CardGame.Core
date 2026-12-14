@@ -25,8 +25,7 @@ internal sealed class PlayCardSystem :
 {
     /// <inheritdoc/>
     /// <exception cref="InvalidOperationException">
-    /// The player or their required zones cannot be selected uniquely, or the hand is
-    /// empty.
+    /// The player or a required zone is missing or ambiguous, or the hand is empty.
     /// </exception>
     public void OnEvent(
         PlayCardEvent @event,
