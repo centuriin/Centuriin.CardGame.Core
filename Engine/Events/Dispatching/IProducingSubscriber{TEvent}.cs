@@ -24,6 +24,10 @@ public interface IProducingSubscriber<TEvent>
     /// <param name="eventBusWriter">
     /// The queue writer for successor events.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/>, <paramref name="readOnlyGameState"/>, or
+    /// <paramref name="eventBusWriter"/> is <see langword="null"/>.
+    /// </exception>
     public void OnEvent(
         TEvent @event,
         IReadOnlyMatchState readOnlyGameState,

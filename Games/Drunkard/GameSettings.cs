@@ -20,6 +20,9 @@ public sealed class GameSettings : IGameSettings
     /// <param name="deckType">
     /// The standard deck size to use.
     /// </param>
+    /// <exception cref="InvalidEnumArgumentException">
+    /// <paramref name="deckType"/> is not a supported deck type.
+    /// </exception>
     public GameSettings(DeckType deckType)
     {
         if (!Enum.IsDefined(deckType) || deckType == default)

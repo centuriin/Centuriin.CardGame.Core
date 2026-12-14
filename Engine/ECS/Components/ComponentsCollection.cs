@@ -25,6 +25,12 @@ public sealed class ComponentsCollection : IEnumerable<ComponentBase>
     /// <param name="components">
     /// The initial components.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="components"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Multiple components have the same concrete type.
+    /// </exception>
     public ComponentsCollection(
         IEnumerable<ComponentBase> components)
     {
@@ -38,6 +44,9 @@ public sealed class ComponentsCollection : IEnumerable<ComponentBase>
     /// <param name="components">
     /// The components to add or replace.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="components"/> is <see langword="null"/>.
+    /// </exception>
     public void Set(params IEnumerable<ComponentBase> components)
     {
         ArgumentNullException.ThrowIfNull(components);

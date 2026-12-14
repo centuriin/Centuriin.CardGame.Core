@@ -16,5 +16,8 @@ public interface IMatchLoader
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task LoadAsync(IMatch match, CancellationToken token);
 }

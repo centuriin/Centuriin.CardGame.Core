@@ -21,6 +21,9 @@ public readonly record struct MatchVersion : IComparable<MatchVersion>
     /// <param name="value">
     /// The non-negative numeric version.
     /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="value"/> is negative.
+    /// </exception>
     public MatchVersion(int value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
@@ -39,6 +42,9 @@ public readonly record struct MatchVersion : IComparable<MatchVersion>
     /// <returns>
     /// The next version.
     /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="version"/> is at the maximum numeric version.
+    /// </exception>
     public static MatchVersion operator ++(MatchVersion version) =>
         new(version.Value + 1);
 

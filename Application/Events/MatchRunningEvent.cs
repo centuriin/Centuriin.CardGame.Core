@@ -29,6 +29,9 @@ public sealed class MatchRunningEvent : IMatchApplicationEvent
     /// <param name="initialEventsBatch">
     /// The events produced during match startup.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialEventsBatch"/> is <see langword="null"/>.
+    /// </exception>
     public MatchRunningEvent(
         MatchId matchId,
         IMatchEventsBatch initialEventsBatch)

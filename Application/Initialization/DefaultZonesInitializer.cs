@@ -29,6 +29,10 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
     /// <param name="factory">
     /// The zone factory.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="templatesRepository"/> or <paramref name="factory"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public DefaultZonesInitializer(
         ITemplatesRepository templatesRepository,
         IEntityFactory<Zone, ZoneTemplate> factory)

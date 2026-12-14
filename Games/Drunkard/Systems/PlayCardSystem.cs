@@ -24,6 +24,10 @@ internal sealed class PlayCardSystem :
     IConsumingSubscriber<CardPlayedEvent>
 {
     /// <inheritdoc/>
+    /// <exception cref="InvalidOperationException">
+    /// The player or their required zones cannot be selected uniquely, or the hand is
+    /// empty.
+    /// </exception>
     public void OnEvent(
         PlayCardEvent @event,
         IReadOnlyMatchState readOnlyGameState,

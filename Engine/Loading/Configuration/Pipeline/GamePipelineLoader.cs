@@ -31,6 +31,11 @@ public sealed class GamePipelineLoader : IMatchLoader
     /// <param name="systemFactory">
     /// The factory for configured systems.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="profileContextAccessor"/>, <paramref name="consumingDispatcher"/>,
+    /// <paramref name="producingDispatcher"/>, or <paramref name="systemFactory"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public GamePipelineLoader(
         IMatchContextAccessor<IGameProfileContext> profileContextAccessor,
         IConsumingSubscriberDispatcher consumingDispatcher,

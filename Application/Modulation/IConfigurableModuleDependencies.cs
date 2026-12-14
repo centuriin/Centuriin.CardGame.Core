@@ -14,6 +14,9 @@ public interface IConfigurableModuleDependencies
     /// <returns>
     /// This dependency builder.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The dependency type implements the entity initializer contract.
+    /// </exception>
     public IConfigurableModuleDependencies Add<TImplementation>()
         where TImplementation : class;
 
@@ -29,6 +32,9 @@ public interface IConfigurableModuleDependencies
     /// <returns>
     /// This dependency builder.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The implementation type implements the entity initializer contract.
+    /// </exception>
     public IConfigurableModuleDependencies Add<TService, TImplementation>()
         where TService : class
         where TImplementation : class, TService;

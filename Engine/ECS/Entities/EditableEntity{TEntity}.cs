@@ -27,6 +27,9 @@ public readonly struct EditableEntity<TEntity>
     /// <param name="entity">
     /// The entity to wrap and edit.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entity"/> is <see langword="null"/>.
+    /// </exception>
     internal EditableEntity(TEntity entity)
     {
         ArgumentNullException.ThrowIfNull(entity);

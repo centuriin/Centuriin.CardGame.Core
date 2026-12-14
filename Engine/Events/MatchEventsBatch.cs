@@ -25,6 +25,9 @@ internal sealed class MatchEventsBatch : IMatchEventsBatch
     /// <param name="events">
     /// The domain events in application order.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="events"/> is <see langword="null"/>.
+    /// </exception>
     public MatchEventsBatch(MatchVersion currentGameVersion, IReadOnlyList<IMatchEvent> events)
     {
         MatchVersion = currentGameVersion;

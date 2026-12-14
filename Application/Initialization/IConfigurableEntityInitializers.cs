@@ -14,6 +14,9 @@ public interface IConfigurableEntityInitializers
     /// <returns>
     /// This initializer builder.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The initializer type is already registered for the module.
+    /// </exception>
     public IConfigurableEntityInitializers Add<TInitializer>()
         where TInitializer : class, IEntityInitializer;
 }

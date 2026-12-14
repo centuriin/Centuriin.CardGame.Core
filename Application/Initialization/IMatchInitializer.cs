@@ -20,6 +20,12 @@ public interface IMatchInitializer
     /// <returns>
     /// The initialized state of the new match.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="description"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<IInitialStateContext> InitializeAsync(
         MatchDescription description,
         CancellationToken token);

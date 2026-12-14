@@ -17,6 +17,12 @@ public interface IMatchSnapshotsRepository
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="snapshot"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task AddOrUpdateSnapshotAsync(IMatchSnapshot snapshot, CancellationToken token);
 
     /// <summary>
@@ -31,5 +37,8 @@ public interface IMatchSnapshotsRepository
     /// <returns>
     /// The stored snapshot, or <see langword="null"/> if one is missing.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<IMatchSnapshot?> FindAsync(MatchId matchId, CancellationToken token);
 }

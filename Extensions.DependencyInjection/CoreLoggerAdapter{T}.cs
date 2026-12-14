@@ -20,6 +20,9 @@ internal sealed class CoreLoggerAdapter<T> : MyEngine.ICoreLogger<T>
     /// <param name="logger">
     /// The diagnostic logger.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="logger"/> is <see langword="null"/>.
+    /// </exception>
     public CoreLoggerAdapter(ILogger<T> logger)
     {
         ArgumentNullException.ThrowIfNull(logger);
@@ -27,6 +30,9 @@ internal sealed class CoreLoggerAdapter<T> : MyEngine.ICoreLogger<T>
     }
 
     /// <inheritdoc/>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="logLevel"/> is outside the defined logging levels.
+    /// </exception>
     public bool IsEnabled(MyEngine.LogLevel logLevel) =>
         _logger.IsEnabled(Map(logLevel));
 

@@ -24,6 +24,10 @@ public sealed class MatchEventCoordinator : IMatchEventProducer, IMatchEventAppl
     /// <param name="consumingSubscriberDispatcher">
     /// The dispatcher used to invoke state-changing subscribers.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="eventBus"/>, <paramref name="producingDispatcher"/>, or
+    /// <paramref name="consumingSubscriberDispatcher"/> is <see langword="null"/>.
+    /// </exception>
     public MatchEventCoordinator(
         IMatchEventBus eventBus,
         IProducingSubscriberDispatcher producingDispatcher,

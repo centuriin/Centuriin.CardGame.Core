@@ -15,6 +15,9 @@ public sealed class CardFactory : EntityFactoryBase<Card, CardTemplate>
     /// <param name="entityIdProvider">
     /// The entity identifier allocator.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entityIdProvider"/> is <see langword="null"/>.
+    /// </exception>
     public CardFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)
     {

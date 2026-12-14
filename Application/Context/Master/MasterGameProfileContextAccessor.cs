@@ -23,6 +23,10 @@ public sealed class MasterGameProfileContextAccessor :
     /// <param name="profilesRepository">
     /// The cache of modules that supply game profiles.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="descriptionRepository"/> or <paramref name="profilesRepository"/>
+    /// is <see langword="null"/>.
+    /// </exception>
     public MasterGameProfileContextAccessor(
         IMatchDescriptionRepository descriptionRepository,
         IGameModulesCache profilesRepository)
@@ -35,6 +39,9 @@ public sealed class MasterGameProfileContextAccessor :
     }
 
     /// <inheritdoc/>
+    /// <exception cref="InvalidOperationException">
+    /// The match description or its game module is missing.
+    /// </exception>
     public async Task<IGameProfileContext> GetContextAsync(
         MatchId matchId,
         CancellationToken token)

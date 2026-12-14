@@ -24,6 +24,9 @@ public interface IEntityFactory<TEntity, TTemplate>
     /// <returns>
     /// The created entities in template order.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="templates"/> is <see langword="null"/>.
+    /// </exception>
     public IReadOnlyList<EditableEntity<TEntity>> Create(
         params IReadOnlyCollection<TTemplate> templates);
 }

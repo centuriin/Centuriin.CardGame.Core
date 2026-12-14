@@ -18,6 +18,9 @@ internal sealed class GameFactory : IMatchFactory
     /// <param name="serviceProvider">
     /// The service provider for dependencies.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="serviceProvider"/> is <see langword="null"/>.
+    /// </exception>
     public GameFactory(IServiceProvider serviceProvider)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);

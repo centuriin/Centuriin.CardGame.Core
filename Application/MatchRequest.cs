@@ -34,6 +34,9 @@ public sealed class MatchRequest
     /// <param name="settings">
     /// The match-specific settings.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="settings"/> is <see langword="null"/>.
+    /// </exception>
     public MatchRequest(
         GameTypeId gameTypeId,
         PlayerId playerId,

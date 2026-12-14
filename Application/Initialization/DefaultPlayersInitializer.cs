@@ -20,6 +20,9 @@ public sealed class DefaultPlayersInitializer : IEntityInitializer
     /// <param name="factory">
     /// The factory used to create participant entities.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="factory"/> is <see langword="null"/>.
+    /// </exception>
     public DefaultPlayersInitializer(IEntityFactory<Player, PlayerTemplate> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);

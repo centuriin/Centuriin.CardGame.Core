@@ -17,6 +17,9 @@ internal sealed class SystemFactory : ISystemFactory
     /// <param name="serviceProvider">
     /// The service provider for dependencies.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="serviceProvider"/> is <see langword="null"/>.
+    /// </exception>
     public SystemFactory(IServiceProvider serviceProvider)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);

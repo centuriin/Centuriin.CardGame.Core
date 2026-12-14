@@ -22,6 +22,9 @@ internal sealed class ScopedGameContextAccessor<TContext> : IMatchContextAccesso
     /// <param name="scopeFactory">
     /// The service scope factory.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="scopeFactory"/> is <see langword="null"/>.
+    /// </exception>
     public ScopedGameContextAccessor(IServiceScopeFactory scopeFactory)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);
@@ -29,6 +32,9 @@ internal sealed class ScopedGameContextAccessor<TContext> : IMatchContextAccesso
     }
 
     /// <inheritdoc/>
+    /// <exception cref="InvalidOperationException">
+    /// No scoped accessor is registered for the requested context type.
+    /// </exception>
     public async Task<TContext> GetContextAsync(MatchId matchId, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

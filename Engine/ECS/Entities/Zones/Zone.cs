@@ -26,6 +26,12 @@ public sealed class Zone : EntityBase, IEquatable<Zone>
     /// <param name="components">
     /// The initial components.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="components"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Multiple components have the same concrete type.
+    /// </exception>
     public Zone(EntityId id, IEnumerable<ComponentBase> components)
         : base(id, components)
     {

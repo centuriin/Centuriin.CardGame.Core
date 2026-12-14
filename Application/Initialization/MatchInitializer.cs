@@ -25,6 +25,10 @@ public sealed class MatchInitializer : IMatchInitializer
     /// The allocator shared with the module's entity factories in the initialization
     /// scope.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="modulable"/> or <paramref name="entityIds"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public MatchInitializer(
         IModulable<IEntityInitializer> modulable, 
         IEntityIdProvider entityIds)

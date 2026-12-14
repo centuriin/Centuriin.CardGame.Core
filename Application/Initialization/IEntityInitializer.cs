@@ -24,6 +24,13 @@ public interface IEntityInitializer
     /// <returns>
     /// The contributed entities.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="description"/> or <paramref name="context"/> is
+    /// <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
         MatchDescription description,
         IReadOnlyInitialStateContext context,

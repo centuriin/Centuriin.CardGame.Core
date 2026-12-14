@@ -16,6 +16,12 @@ public sealed class InMemoryGameModulesCache : IGameModulesCache
     /// <param name="modules">
     /// The match type mappings supplied by the host.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="modules"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Multiple modules are registered for the same match type.
+    /// </exception>
     public InMemoryGameModulesCache(
         IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)
     {

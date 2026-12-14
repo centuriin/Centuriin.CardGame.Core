@@ -27,6 +27,9 @@ public sealed class MatchSnapshotLoader : IMatchLoader
     }
 
     /// <inheritdoc/>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="match"/> is <see langword="null"/>.
+    /// </exception>
     public async Task LoadAsync(IMatch match, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(match);

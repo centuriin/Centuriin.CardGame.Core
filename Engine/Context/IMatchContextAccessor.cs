@@ -21,5 +21,8 @@ public interface IMatchContextAccessor<TContext>
     /// <returns>
     /// The context associated with the requested match.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<TContext> GetContextAsync(MatchId matchId, CancellationToken token);
 }

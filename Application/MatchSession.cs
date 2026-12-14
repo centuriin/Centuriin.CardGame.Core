@@ -48,6 +48,10 @@ public sealed class MatchSession : IMatchSession
     /// <param name="dispatcher">
     /// The dispatcher used to publish application notifications.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="match"/>, <paramref name="restorationContextAccessor"/>, or
+    /// <paramref name="dispatcher"/> is <see langword="null"/>.
+    /// </exception>
     public MatchSession(
         IMatch match,
         IMatchContextAccessor<IRestorationContext> restorationContextAccessor,

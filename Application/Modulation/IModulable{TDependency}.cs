@@ -23,6 +23,12 @@ public interface IModulable<TDependency>
     /// <returns>
     /// The dependency registered for the selected module.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The game module or its keyed dependency is missing.
+    /// </exception>
     public ValueTask<TDependency> ResolveSingleAsync(
         GameTypeId gameTypeId,
         CancellationToken token);
@@ -39,6 +45,12 @@ public interface IModulable<TDependency>
     /// <returns>
     /// The dependencies in registration order.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// No game module is registered for the match type.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask<IEnumerable<TDependency>> ResolveCollectionAsync(
         GameTypeId gameTypeId,
         CancellationToken token);

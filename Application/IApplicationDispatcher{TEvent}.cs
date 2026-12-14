@@ -20,9 +20,15 @@ public interface IApplicationDispatcher<TEvent>
     /// <param name="token">
     /// The cancellation token.
     /// </param>
-    /// <remarks>
-    /// Use the event's concrete runtime type.
-    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <typeparamref name="T"/> differs from the event's runtime type.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task PublishAsync<T>(T @event, CancellationToken token)
         where T : TEvent;
 }

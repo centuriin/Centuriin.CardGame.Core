@@ -17,6 +17,10 @@ public sealed class MatchRunner : IMatchRunner
     /// <param name="sessionFactory">
     /// The factory used to create match sessions.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="sessionsCache"/> or <paramref name="sessionFactory"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public MatchRunner(
         IMatchSessionsCache sessionsCache,
         IMatchSessionFactory sessionFactory)

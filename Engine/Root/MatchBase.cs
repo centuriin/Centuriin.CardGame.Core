@@ -55,6 +55,11 @@ public abstract class MatchBase : IMatch
     /// <param name="commandValidator">
     /// The pre-execution command validator.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="state"/>, <paramref name="entityIds"/>,
+    /// <paramref name="eventApplier"/>, or <paramref name="commandValidator"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     protected MatchBase(
         MatchId id,
         GameTypeId gameTypeId,

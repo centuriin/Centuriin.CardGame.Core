@@ -18,6 +18,9 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
     /// <param name="serviceScopeFactory">
     /// The factory used to create a dedicated scope for each session.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="serviceScopeFactory"/> is <see langword="null"/>.
+    /// </exception>
     public ScopedGameSessionFactory(
         IServiceScopeFactory serviceScopeFactory)
     {
@@ -26,6 +29,12 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
     }
 
     /// <inheritdoc/>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="description"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// No scoped match session factory is registered.
+    /// </exception>
     public async Task<IMatchSession> CreateAsync(
         MatchDescription description,
         CancellationToken token)

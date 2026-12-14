@@ -6,6 +6,15 @@ internal sealed class StartupHostedService : IHostedService
 {
     private readonly IServiceScopeFactory _scopeFactory;
 
+    /// <summary>
+    /// Creates the host service that runs application startup.
+    /// </summary>
+    /// <param name="scopeFactory">
+    /// The factory for the startup service scope.
+    /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="scopeFactory"/> is <see langword="null"/>.
+    /// </exception>
     public StartupHostedService(IServiceScopeFactory scopeFactory)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);

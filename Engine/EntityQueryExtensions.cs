@@ -23,6 +23,9 @@ public static class EntityQueryExtensions
     /// <returns>
     /// The matching entities.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> is <see langword="null"/>.
+    /// </exception>
     public static IEnumerable<TEntity> WithComponent<TEntity, TComponent>(
         this IEnumerable<TEntity> entities)
         where TEntity : EntityBase
@@ -48,6 +51,9 @@ public static class EntityQueryExtensions
     /// <returns>
     /// The matching entities.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> is <see langword="null"/>.
+    /// </exception>
     public static IEnumerable<EditableEntity<TEntity>> WithComponent<TEntity, TComponent>(
         this IEnumerable<EditableEntity<TEntity>> entities)
         where TEntity : EntityBase
@@ -76,6 +82,10 @@ public static class EntityQueryExtensions
     /// <returns>
     /// The matching entities.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> or <paramref name="predicate"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public static IEnumerable<TEntity> WithComponent<TEntity, TComponent>(
         this IEnumerable<TEntity> entities,
         Func<TComponent, bool> predicate)
@@ -106,6 +116,10 @@ public static class EntityQueryExtensions
     /// <returns>
     /// The matching entities.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> or <paramref name="predicate"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public static IEnumerable<EditableEntity<TEntity>> WithComponent<TEntity, TComponent>(
         this IEnumerable<EditableEntity<TEntity>> entities,
         Func<TComponent, bool> predicate)

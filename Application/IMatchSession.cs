@@ -43,7 +43,10 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The session has been disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The match is outside the created state.
+    /// The match is outside the created state or returns an unsupported startup result.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
     /// </exception>
     public Task StartAsync(CancellationToken token);
 
@@ -64,7 +67,10 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The command targets another match, the match is outside the running state,
-    /// or validation rules are missing for the command type.
+    /// validation rules are missing, or the match returns an unsupported result.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
     /// </exception>
     public Task ExecuteAsync(ICommand command, CancellationToken token);
 
@@ -85,5 +91,8 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// Publishes one restoration notification after replaying batches. An empty replay
     /// leaves the session untouched.
     /// </remarks>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task RestoreAsync(CancellationToken token);
 }

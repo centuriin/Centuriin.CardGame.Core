@@ -29,6 +29,9 @@ public interface IMatchDescriptionsCreator
     /// <paramref name="settings"/> or <paramref name="players"/> is
     /// <see langword="null"/>.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<MatchDescription> CreateAsync(
         GameTypeId gameTypeId,
         IGameSettings settings,

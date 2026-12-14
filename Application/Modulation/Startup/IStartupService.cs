@@ -22,6 +22,9 @@ public interface IStartupService
     /// <exception cref="ArgumentNullException">
     /// <paramref name="profile"/> is <see langword="null"/>.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task StartupAsync(
         GameTypeId gameTypeId, 
         IStartupProfile profile, 

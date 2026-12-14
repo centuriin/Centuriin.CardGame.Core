@@ -30,6 +30,9 @@ public sealed class MatchState : IMatchState
     /// <param name="turnAutomat">
     /// The controller used to manage the turn queue.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="turnAutomat"/> is <see langword="null"/>.
+    /// </exception>
     public MatchState(ITurnAutomat turnAutomat)
     {
         ArgumentNullException.ThrowIfNull(turnAutomat);

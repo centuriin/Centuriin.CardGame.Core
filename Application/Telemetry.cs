@@ -27,6 +27,9 @@ public static class Telemetry
     /// <returns>
     /// The activity, or <see langword="null"/> if no listener requests it.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="session"/> is <see langword="null"/>.
+    /// </exception>
     internal static Activity? StartGameSessionActivity(IMatchSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -52,6 +55,9 @@ public static class Telemetry
     /// <returns>
     /// The activity, or <see langword="null"/> if no listener requests it.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="command"/> is <see langword="null"/>.
+    /// </exception>
     internal static IDisposable? StartCommandActivity(ICommand command, ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(command);

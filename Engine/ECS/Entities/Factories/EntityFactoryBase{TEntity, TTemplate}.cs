@@ -24,6 +24,9 @@ public abstract class EntityFactoryBase<TEntity, TTemplate> :
     /// <param name="entityIdProvider">
     /// The entity identifier allocator.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entityIdProvider"/> is <see langword="null"/>.
+    /// </exception>
     protected EntityFactoryBase(IEntityIdProvider entityIdProvider)
     {
         ArgumentNullException.ThrowIfNull(entityIdProvider);

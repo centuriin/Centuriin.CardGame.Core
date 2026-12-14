@@ -10,6 +10,12 @@ namespace Centuriin.CardGame.Core.Engine.Commands.Rules;
 public sealed class ActorIsActivePlayerRule : ICommandRule<ICommand>
 {
     /// <inheritdoc/>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="gameState"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The command actor matches zero or multiple player entities.
+    /// </exception>
     public bool Check(ICommand command, IReadOnlyMatchState gameState)
     {
         ArgumentNullException.ThrowIfNull(gameState);

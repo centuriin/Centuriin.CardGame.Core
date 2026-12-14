@@ -32,6 +32,10 @@ internal sealed class DeckInitializer : IEntityInitializer
     /// <param name="factory">
     /// The factory used to create the selected cards.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="decksRepository"/> or <paramref name="factory"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public DeckInitializer(
         IDecksRepository decksRepository,
         IEntityFactory<Card, CardTemplate> factory)
@@ -44,6 +48,13 @@ internal sealed class DeckInitializer : IEntityInitializer
     }
 
     /// <inheritdoc/>
+    /// <exception cref="InvalidOperationException">
+    /// The deck type is unsupported, the deck zone or rank data is invalid, or the deck
+    /// is missing.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="description"/> does not contain Drunkard settings.
+    /// </exception>
     public async Task<IReadOnlyCollection<EntityBase>> InitializeAsync(
         MatchDescription description,
         IReadOnlyInitialStateContext context,

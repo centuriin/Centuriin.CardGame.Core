@@ -34,6 +34,12 @@ public abstract class EntityBase
     /// <param name="components">
     /// The initial components.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="components"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Multiple components have the same concrete type.
+    /// </exception>
     protected EntityBase(
         EntityId id,
         IEnumerable<ComponentBase> components)

@@ -26,6 +26,9 @@ public interface IMatchRunner
     /// <exception cref="InvalidOperationException">
     /// A session already exists for the match.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<IMatchSession> RunGameAsync(
         MatchDescription description,
         CancellationToken token);

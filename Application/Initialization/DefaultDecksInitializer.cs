@@ -30,6 +30,10 @@ public sealed class DefaultDecksInitializer : IEntityInitializer
     /// <param name="factory">
     /// The card factory.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="decksRepository"/> or <paramref name="factory"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public DefaultDecksInitializer(
         IDecksRepository decksRepository,
         IEntityFactory<Card, CardTemplate> factory)

@@ -24,6 +24,10 @@ public sealed class CommandValidator : ICommandValidator
     /// <param name="gameState">
     /// The match state.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="logger"/> or <paramref name="gameState"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public CommandValidator(
         ICoreLogger<CommandValidator> logger,
         IReadOnlyMatchState gameState)

@@ -16,5 +16,8 @@ public interface IMatchEventProducer
     /// <returns>
     /// All applied events in their application order.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
     public IReadOnlyList<IMatchEvent> Produce(IMatchEvent @event);
 }

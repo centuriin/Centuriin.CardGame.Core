@@ -32,6 +32,10 @@ public sealed class MatchEventDispatcher :
     /// <param name="logger">
     /// The diagnostic logger.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="gameState"/>, <paramref name="eventBusWriter"/>, or
+    /// <paramref name="logger"/> is <see langword="null"/>.
+    /// </exception>
     public MatchEventDispatcher(
         IMatchState gameState,
         IMatchEventBusWriter eventBusWriter,

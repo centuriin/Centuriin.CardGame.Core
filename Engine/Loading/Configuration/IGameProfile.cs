@@ -14,6 +14,9 @@ public interface IGameProfile
     /// <param name="configurableGamePipeline">
     /// The builder used to configure match systems and event subscriptions.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="configurableGamePipeline"/> is <see langword="null"/>.
+    /// </exception>
     public void Configure(IConfigurableGamePipeline configurableGamePipeline);
 
     /// <summary>
@@ -22,5 +25,8 @@ public interface IGameProfile
     /// <param name="configurableCommandValidations">
     /// The builder used to configure command validation rules.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="configurableCommandValidations"/> is <see langword="null"/>.
+    /// </exception>
     public void Configure(IConfigurableCommandValidator configurableCommandValidations);
 }

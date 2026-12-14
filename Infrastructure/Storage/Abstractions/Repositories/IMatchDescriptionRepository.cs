@@ -19,6 +19,9 @@ public interface IMatchDescriptionRepository
     /// <returns>
     /// The stored match description, or <see langword="null"/> if one is missing.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<MatchDescription?> FindAsync(MatchId matchId, CancellationToken token);
 
     /// <summary>
@@ -30,5 +33,11 @@ public interface IMatchDescriptionRepository
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="gameDescription"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task AddAsync(MatchDescription gameDescription, CancellationToken token);
 }

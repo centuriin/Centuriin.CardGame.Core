@@ -32,6 +32,9 @@ public interface IEntitiesCollection : IReadOnlyEntitiesCollection
     /// <param name="entities">
     /// The entities to process.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> is <see langword="null"/>.
+    /// </exception>
     public void Add(params IEnumerable<EntityBase> entities);
 
     /// <summary>
@@ -43,6 +46,9 @@ public interface IEntitiesCollection : IReadOnlyEntitiesCollection
     /// <param name="entities">
     /// The entities to process.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> is <see langword="null"/>.
+    /// </exception>
     public void Add<TEntity>(params IEnumerable<EditableEntity<TEntity>> entities)
         where TEntity : EntityBase;
 
@@ -52,6 +58,9 @@ public interface IEntitiesCollection : IReadOnlyEntitiesCollection
     /// <param name="entity">
     /// The entity to remove.
     /// </param>
+    /// <exception cref="KeyNotFoundException">
+    /// No entry exists for the entity's concrete type.
+    /// </exception>
     public void Remove(EntityBase entity);
 
     /// <summary>

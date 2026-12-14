@@ -21,5 +21,9 @@ public interface IConsumingSubscriber<TEvent>
     /// <param name="gameState">
     /// The match state.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/> or <paramref name="gameState"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public void OnEvent(TEvent @event, IMatchState gameState);
 }

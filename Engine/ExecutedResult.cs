@@ -22,6 +22,9 @@ public sealed class ExecutedResult : IEngineResult
     /// <param name="batch">
     /// The ordered batch of domain events.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="batch"/> is <see langword="null"/>.
+    /// </exception>
     public ExecutedResult(IMatchEventsBatch batch)
     {
         ArgumentNullException.ThrowIfNull(batch);

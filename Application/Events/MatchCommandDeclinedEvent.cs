@@ -32,6 +32,9 @@ public sealed record class MatchCommandDeclinedEvent : IMatchApplicationEvent
     /// <param name="command">
     /// The command to process.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="command"/> is <see langword="null"/>.
+    /// </exception>
     public MatchCommandDeclinedEvent(
         MatchId matchId,
         MatchVersion gameVersion,

@@ -26,6 +26,12 @@ public sealed class EntitiesCollection : IEntitiesCollection
     /// <remarks>
     /// Shares entity instances with the source.
     /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entities"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Multiple entities share a concrete type and identifier.
+    /// </exception>
     public EntitiesCollection(IEnumerable<EntityBase> entities)
     {
         ArgumentNullException.ThrowIfNull(entities);

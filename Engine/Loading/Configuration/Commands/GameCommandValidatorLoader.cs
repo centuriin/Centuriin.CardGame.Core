@@ -28,6 +28,10 @@ public sealed class GameCommandValidatorLoader : IMatchLoader
     /// <param name="validator">
     /// The command validator to configure.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="profileContextAccessor"/>, <paramref name="factory"/>, or
+    /// <paramref name="validator"/> is <see langword="null"/>.
+    /// </exception>
     public GameCommandValidatorLoader(
         IMatchContextAccessor<IGameProfileContext> profileContextAccessor,
         ICommandRuleFactory factory,

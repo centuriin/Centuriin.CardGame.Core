@@ -19,6 +19,9 @@ public interface IMatchSessionsCache
     /// <returns>
     /// The cached match session, or <see langword="null"/> if one is missing.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token);
 
     /// <summary>
@@ -30,6 +33,12 @@ public interface IMatchSessionsCache
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="session"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask AddAsync(IMatchSession session, CancellationToken token);
 
     /// <summary>
@@ -41,5 +50,8 @@ public interface IMatchSessionsCache
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask RemoveByGameIdAsync(MatchId matchId, CancellationToken token);
 }

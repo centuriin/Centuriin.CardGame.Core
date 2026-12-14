@@ -33,6 +33,11 @@ public sealed class MasterSnapshotContextAccessor :
     /// <param name="logger">
     /// The diagnostic logger.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="descriptionRepository"/>, <paramref name="snapshotsRepository"/>,
+    /// <paramref name="gameInitializer"/>, or <paramref name="logger"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public MasterSnapshotContextAccessor(
         IMatchDescriptionRepository descriptionRepository,
         IMatchSnapshotsRepository snapshotsRepository,
@@ -53,6 +58,9 @@ public sealed class MasterSnapshotContextAccessor :
     }
 
     /// <inheritdoc/>
+    /// <exception cref="InvalidOperationException">
+    /// Neither a snapshot nor a description exists for the match.
+    /// </exception>
     public async Task<IMatchSnapshotContext> GetContextAsync(
         MatchId matchId,
         CancellationToken token)

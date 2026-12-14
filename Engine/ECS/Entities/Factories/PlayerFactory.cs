@@ -14,6 +14,9 @@ public sealed class PlayerFactory : EntityFactoryBase<Player, PlayerTemplate>
     /// <param name="entityIdProvider">
     /// The entity identifier allocator.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="entityIdProvider"/> is <see langword="null"/>.
+    /// </exception>
     public PlayerFactory(IEntityIdProvider entityIdProvider)
         : base(entityIdProvider)
     {

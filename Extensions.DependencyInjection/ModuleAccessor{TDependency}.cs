@@ -27,6 +27,10 @@ internal sealed class ModuleAccessor<TDependency> : IModulable<TDependency>
     /// <param name="serviceProvider">
     /// The service provider for dependencies.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="profilesRepository"/> or <paramref name="serviceProvider"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public ModuleAccessor(
         IGameModulesCache profilesRepository,
         IServiceProvider serviceProvider)

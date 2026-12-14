@@ -20,6 +20,9 @@ internal sealed class ApplicationDispatcher<TEvent> : IApplicationDispatcher<TEv
     /// <param name="scopeFactory">
     /// The service scope factory.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="scopeFactory"/> is <see langword="null"/>.
+    /// </exception>
     public ApplicationDispatcher(IServiceScopeFactory scopeFactory)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);

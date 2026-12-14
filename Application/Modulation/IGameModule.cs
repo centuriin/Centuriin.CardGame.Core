@@ -30,6 +30,9 @@ public interface IGameModule
     /// <param name="dependencies">
     /// The dependency builder.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dependencies"/> is <see langword="null"/>.
+    /// </exception>
     public void Configure(IConfigurableModuleDependencies dependencies);
 
     /// <summary>
@@ -38,5 +41,8 @@ public interface IGameModule
     /// <param name="initializers">
     /// The initializer builder.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initializers"/> is <see langword="null"/>.
+    /// </exception>
     public void Configure(IConfigurableEntityInitializers initializers);
 }

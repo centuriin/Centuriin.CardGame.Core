@@ -32,6 +32,12 @@ public sealed class TurnFlowDefinedEvent : IMatchEvent
     /// <param name="isCycled">
     /// Whether the player turn order should repeat.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="initialPlayerTurnsOrder"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="initialPlayerTurnsOrder"/> is empty.
+    /// </exception>
     public TurnFlowDefinedEvent(
         MatchId matchId,
         IReadOnlyCollection<EntityId> initialPlayerTurnsOrder,

@@ -39,6 +39,9 @@ internal sealed class ScopedGameSession : IMatchSession
     /// <param name="session">
     /// The match session.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="session"/> is <see langword="null"/>.
+    /// </exception>
     public ScopedGameSession(AsyncServiceScope scope, IMatchSession session)
     {
         _scope = scope;

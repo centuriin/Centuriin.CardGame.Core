@@ -31,6 +31,11 @@ public sealed class ReplicaMatch : MatchBase
     /// <param name="commandValidator">
     /// The pre-execution command validator.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="state"/>, <paramref name="entityIdProvider"/>,
+    /// <paramref name="eventApplier"/>, or <paramref name="commandValidator"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public ReplicaMatch(
         MatchId id,
         GameTypeId typeId,

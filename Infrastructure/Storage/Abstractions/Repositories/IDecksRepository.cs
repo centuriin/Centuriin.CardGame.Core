@@ -26,6 +26,9 @@ public interface IDecksRepository
     /// <exception cref="ArgumentNullException">
     /// <paramref name="templates"/> is <see langword="null"/>.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task AddDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,
@@ -50,6 +53,9 @@ public interface IDecksRepository
     /// <exception cref="InvalidOperationException">
     /// No deck is stored for the specified player and match type.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<IReadOnlyCollection<CardTemplate>> GetDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,
@@ -71,6 +77,9 @@ public interface IDecksRepository
     /// <see langword="true"/> if the deck is stored, otherwise
     /// <see langword="false"/>.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<bool> HasDeckAsync(
         GameTypeId gameTypeId,
         PlayerId playerId,

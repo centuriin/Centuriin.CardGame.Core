@@ -37,6 +37,12 @@ public sealed class Player : EntityBase, IEquatable<Player>
     /// <param name="components">
     /// The initial components.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="components"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Multiple components have the same concrete type.
+    /// </exception>
     public Player(EntityId id, IEnumerable<ComponentBase> components)
         : base(id, components) { }
 

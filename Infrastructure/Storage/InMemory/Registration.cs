@@ -18,6 +18,9 @@ public static class Registration
     /// <returns>
     /// The configured service collection.
     /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> is <see langword="null"/>.
+    /// </exception>
     public static IServiceCollection UseInMemoryStorage(this IServiceCollection services) =>
         services
             .AddSingleton<ITemplatesRepository, TemplatesRepository>()

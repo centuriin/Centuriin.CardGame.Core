@@ -24,6 +24,9 @@ public interface IMatchEventsRepository
     /// <exception cref="ArgumentNullException">
     /// <paramref name="eventsBatch"/> is <see langword="null"/>.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task AddAsync(
         MatchId matchId,
         IMatchEventsBatch eventsBatch,
@@ -47,6 +50,9 @@ public interface IMatchEventsRepository
     /// <remarks>
     /// Preserves duplicate versions.
     /// </remarks>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<IReadOnlyList<IMatchEventsBatch>> ReadAfterAsync(
         MatchId matchId,
         MatchVersion version,

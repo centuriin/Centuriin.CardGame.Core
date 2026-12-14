@@ -40,6 +40,10 @@ public sealed class MatchDescription
     /// <param name="playerIds">
     /// The player identifiers in the required order.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="gameSettings"/> or <paramref name="playerIds"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public MatchDescription(
         MatchId matchId,
         GameTypeId gameTypeId,

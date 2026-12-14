@@ -13,5 +13,8 @@ public interface IMatchEventApplier
     /// <param name="event">
     /// The event to process.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
     public void Apply(IMatchEvent @event);
 }

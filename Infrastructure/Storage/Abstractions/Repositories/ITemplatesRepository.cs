@@ -21,6 +21,9 @@ public interface ITemplatesRepository
     /// <see langword="true"/> if templates have been initialized, otherwise
     /// <see langword="false"/>.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task<bool> HasTemplatesAsync(
         GameTypeId gameTypeId, 
         CancellationToken token);
@@ -42,6 +45,9 @@ public interface ITemplatesRepository
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// Templates have already been initialized for the match type.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
     /// </exception>
     public Task InitTemplatesAsync(
         GameTypeId gameTypeId,

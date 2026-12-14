@@ -23,6 +23,9 @@ public interface IGameModulesCache
     /// <exception cref="InvalidOperationException">
     /// The match type has no registered module.
     /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask<IGameModule> GetModuleAsync(
         GameTypeId gameTypeId,
         CancellationToken token);
@@ -36,6 +39,9 @@ public interface IGameModulesCache
     /// <returns>
     /// The registered modules by match type.
     /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask<IEnumerable<KeyValuePair<GameTypeId, IGameModule>>> GetAllAsync(
         CancellationToken token);
 }

@@ -13,6 +13,9 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// This configuration builder.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration is frozen or a default system is already registered.
+    /// </exception>
     public IConfigurableGamePipeline UseDefaultProfile();
 
     /// <summary>
@@ -24,6 +27,9 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration is frozen or the system type is already registered.
+    /// </exception>
     public IConfigurableSystem Add<TSystem>()
         where TSystem : ISystem;
 
@@ -39,6 +45,10 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration is frozen, the new type is registered, or the preceding type is
+    /// missing.
+    /// </exception>
     public IConfigurableSystem AddAfter<TPrecedingSystem, TSystem>()
         where TPrecedingSystem : ISystem
         where TSystem : ISystem;
@@ -55,6 +65,10 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration is frozen, the new type is registered, or the following type is
+    /// missing.
+    /// </exception>
     public IConfigurableSystem AddBefore<TFollowingSystem, TSystem>()
         where TFollowingSystem : ISystem
         where TSystem : ISystem;
@@ -71,6 +85,10 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration is frozen, the new type is registered, or the replaced type is
+    /// missing.
+    /// </exception>
     public IConfigurableSystem Replace<TReplaceableSystem, TSystem>()
         where TReplaceableSystem : ISystem
         where TSystem : ISystem;

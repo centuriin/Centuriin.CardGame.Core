@@ -35,6 +35,11 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     /// <param name="_dispatcher">
     /// The dispatcher used by created sessions to publish application notifications.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="gameFactory"/>, <paramref name="loaders"/>,
+    /// <paramref name="contextAccessor"/>, or <paramref name="_dispatcher"/> is
+    /// <see langword="null"/>.
+    /// </exception>
     public MatchSessionFactory(
         IMatchFactory gameFactory,
         IEnumerable<IMatchLoader> loaders,

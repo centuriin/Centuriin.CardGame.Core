@@ -17,5 +17,11 @@ public interface IApplicationHandler<in TEvent>
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public Task HandleAsync(TEvent @event, CancellationToken token);
 }
