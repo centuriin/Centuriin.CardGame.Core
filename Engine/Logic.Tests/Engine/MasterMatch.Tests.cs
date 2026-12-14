@@ -4,7 +4,9 @@ using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Logic.Events;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
 using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 using Centuriin.CardGame.Core.Engine.Models.Events;
@@ -46,6 +48,63 @@ public sealed class MasterMatchTests
         match.Version.Should().Be(MatchVersion.Default);
     }
 
+    [Fact(DisplayName = "Cannot create a master match without match state.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutState()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new MasterMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                state: null!,
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+                Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create a master match without an ID provider.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutEntityIdProvider()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new MasterMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                entityIdProvider: null!,
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+                Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create a master match without an event applier.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutEventApplier()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new MasterMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+                eventApplier: null!,
+                Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
     [Fact(DisplayName = "Cannot be created without an event producer.")]
     [Trait("Category", "Unit")]
     public void CanNotBeCreatedWithoutEventProducer()
@@ -58,11 +117,84 @@ public sealed class MasterMatchTests
                 Mock.Of<IMatchState>(MockBehavior.Strict),
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
                 Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
-                null!,
+                eventProducer: null!,
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create a master match without a command validator.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutCommandValidator()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new MasterMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+                Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+                commandValidator: null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Captures the current match version, turn order, and entities.")]
+    [Trait("Category", "Unit")]
+    public void CanCaptureSnapshot()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(4);
+        var owner = new OwnerComponent(new(1));
+        var card = new Card(new(8), [owner]);
+        var lastEntityId = new EntityId(21);
+        var turns = new TurnOrder([new(1), new(2)], [new(2)]);
+
+        var state = new MatchState(new TurnAutomat());
+        state.Entities.Add(card);
+        state.TurnAutomat.Restore(turns);
+
+        var entityIds = new EntityIdProvider();
+        entityIds.SetInitialId(lastEntityId);
+
+        var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
+        producer.Setup(x => x.Produce(It.IsAny<MatchStartedEvent>()))
+            .Returns([new MatchStartedEvent(matchId)]);
+
+        var match = new MasterMatch(
+            matchId,
+            typeId,
+            state,
+            entityIds,
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            producer.Object,
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+        match.Start();
+
+        // Act
+        var snapshot = match.GetSnapshot();
+
+        // Assert
+        snapshot.Should().BeEquivalentTo(new
+        {
+            MatchId = matchId,
+            TypeId = typeId,
+            GameStatus = MatchStatus.Running,
+            Version = new MatchVersion(1),
+            LastEntityId = lastEntityId
+        });
+        snapshot.Turns.Cycle.Should().Equal(turns.Cycle);
+        snapshot.Turns.Queue.Should().Equal(turns.Queue);
+        snapshot.Entities.Should().ContainSingle();
+
+        var capturedCard = snapshot.Entities.Get<Card>(card.Id);
+        capturedCard.Should().NotBeSameAs(card);
+        capturedCard.Get<OwnerComponent>().Should().Be(owner);
     }
 
     [Fact(DisplayName = "Can start an authoritative match and return its initial event batch at version one.")]
@@ -227,6 +359,7 @@ public sealed class MasterMatchTests
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             validator.Object);
+
         match.Apply(initialBatch);
 
         // Act

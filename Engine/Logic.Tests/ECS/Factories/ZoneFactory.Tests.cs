@@ -13,38 +13,53 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Tests.ECS.Factories;
 
 public sealed class ZoneFactoryTests
 {
-    [Fact(DisplayName = "Can create distinct zone entities in template order with allocated identifiers.")]
+    [Fact(DisplayName = "Cannot create a zone factory without an identifier provider.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutEntityIdProvider()
+    {
+        // Act
+        var exception = Record.Exception(() => new ZoneFactory(null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Creates zone entities in template and allocation order.")]
     [Trait("Category", "Unit")]
     public void CanCreateEntitiesFromTemplates()
     {
         // Arrange
-        var owner = new OwnerComponent(new(7));
+        var firstOwner = new OwnerComponent(new(7));
+        var secondOwner = new OwnerComponent(new(8));
 
-        ZoneTemplate template = new(
+        var firstTemplate = new ZoneTemplate(
             new(11),
-            [owner],
+            [firstOwner],
+            ZoneScope.Singleton);
+        var secondTemplate = new ZoneTemplate(
+            new(12),
+            [secondOwner],
             ZoneScope.PerPlayer);
 
         EntityId[] ids = [new(43), new(44)];
 
-        var allocationCalls = 0;
         var provider = new Mock<IEntityIdProvider>(MockBehavior.Strict);
-        provider.Setup(x => x.GetNextId())
-            .Returns(() => ids[allocationCalls++]);
+        provider.SetupSequence(x => x.GetNextId())
+            .Returns(ids[0])
+            .Returns(ids[1]);
 
         var factory = new ZoneFactory(provider.Object);
 
         // Act
-        var entities = factory.Create(template, template);
+        var entities = factory.Create(firstTemplate, secondTemplate);
 
         // Assert
-        allocationCalls.Should().Be(2);
-        entities.Select(x => x.Id).Should().Equal(new EntityId(43), new EntityId(44));
-        entities[0].Entity.Should().NotBeSameAs(entities[1].Entity);
-        entities[0].Get<OwnerComponent>().Should().BeSameAs(owner);
-        entities[1].Get<OwnerComponent>().Should().BeSameAs(owner);
-        entities[0].Get<TemplateComponent>().TemplateId.Should().Be(template.Id);
-        entities[1].Get<TemplateComponent>().TemplateId.Should().Be(template.Id);
+        provider.Invocations.Should().HaveCount(2);
+        entities.Select(x => x.Id).Should().Equal(ids);
+        entities[0].Get<OwnerComponent>().Should().Be(firstOwner);
+        entities[1].Get<OwnerComponent>().Should().Be(secondOwner);
+        entities[0].Get<TemplateComponent>().TemplateId.Should().Be(firstTemplate.Id);
+        entities[1].Get<TemplateComponent>().TemplateId.Should().Be(secondTemplate.Id);
     }
 
     [Fact(DisplayName = "Can edit one created entity without modifying another entity or its template.")]

@@ -117,6 +117,30 @@ public sealed class MatchSnapshotTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
+    [Fact(DisplayName = "Rejects duplicate entities of the same type and identifier.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithDuplicateEntities()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var id = new EntityId(2);
+        var turns = new TurnOrder([], []);
+        EntityBase[] entities = [new Card(id), new Card(id)];
+
+        // Act
+        var exception = Record.Exception(() => new MatchSnapshot(
+            matchId,
+            new(4),
+            MatchStatus.Created,
+            MatchVersion.Default,
+            id,
+            turns,
+            entities));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentException>();
+    }
+
     [Fact(DisplayName = "Can copy snapshot metadata and create independent entities.")]
     [Trait("Category", "Unit")]
     public void CanCopySnapshot()

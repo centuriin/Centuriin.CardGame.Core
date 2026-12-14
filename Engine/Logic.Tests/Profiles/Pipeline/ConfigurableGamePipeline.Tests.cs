@@ -136,7 +136,7 @@ public sealed class ConfigurableGamePipelineTests
         registrations.Should().Equal("consume", "produce");
     }
 
-    [Fact(DisplayName = "Can load the default match systems in the intended order.")]
+    [Fact(DisplayName = "Loads default systems and their subscriptions in order.")]
     [Trait("Category", "Unit")]
     public void CanUseDefaultProfile()
     {
@@ -148,13 +148,15 @@ public sealed class ConfigurableGamePipelineTests
         var systems = pipeline.Freeze();
 
         // Assert
-        systems.Select(x => x.SystemType).Should().Equal(
-            typeof(DefaultSetupTurnFlowSystem),
-            typeof(DefaultDealerSystem),
-            typeof(DefaultTurnFlowSystem),
-            typeof(DefaultCardMovementSystem));
-        systems.Sum(x => x.ConsumingSubscriptions.Count).Should().Be(3);
-        systems.Sum(x => x.ProducingSubscriptions.Count).Should().Be(4);
+        systems.Select(x => (
+            x.SystemType,
+            x.ConsumingSubscriptions.Count,
+            x.ProducingSubscriptions.Count))
+            .Should().Equal(
+                (typeof(DefaultSetupTurnFlowSystem), 0, 1),
+                (typeof(DefaultDealerSystem), 0, 1),
+                (typeof(DefaultTurnFlowSystem), 2, 2),
+                (typeof(DefaultCardMovementSystem), 1, 0));
     }
 
     [Fact(DisplayName = "Cannot configure the same system twice.")]

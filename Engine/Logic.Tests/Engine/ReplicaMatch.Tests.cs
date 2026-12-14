@@ -21,6 +21,104 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Tests.Engine;
 
 public sealed class ReplicaMatchTests
 {
+    [Fact(DisplayName = "Exposes the replica identity and initial match state.")]
+    [Trait("Category", "Unit")]
+    public void CanBeCreated()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(1);
+
+        var state = new MatchState(new TurnAutomat());
+
+        // Act
+        var match = new ReplicaMatch(
+            matchId,
+            typeId,
+            state,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Assert
+        match.Id.Should().Be(matchId);
+        match.TypeId.Should().Be(typeId);
+        match.State.Should().BeSameAs(state);
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Fact(DisplayName = "Cannot create a replica match without match state.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutState()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new ReplicaMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                state: null!,
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create a replica match without an ID provider.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutEntityIdProvider()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new ReplicaMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                entityIdProvider: null!,
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create a replica match without an event applier.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutEventApplier()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new ReplicaMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+                eventApplier: null!,
+                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create a replica match without a command validator.")]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithoutCommandValidator()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new ReplicaMatch(
+                new(Guid.NewGuid()),
+                new(1),
+                Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+                Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+                commandValidator: null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
     [Fact(DisplayName = "Restores entities before restoring the identifier sequence.")]
     [Trait("Category", "Unit")]
     public void CanLoadSnapshotAndRestoreIdentifier()
@@ -112,6 +210,153 @@ public sealed class ReplicaMatchTests
 
         // Assert
         exception.Should().BeOfType<NotSupportedException>();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Fact(DisplayName = "Cannot load a null snapshot.")]
+    [Trait("Category", "Unit")]
+    public void CanNotLoadNullSnapshot()
+    {
+        // Arrange
+        var match = CreateMatch(
+            new(Guid.NewGuid()),
+            new(1),
+            Mock.Of<IMatchState>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() => match.LoadSnapshot(null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+    }
+
+    [Theory(DisplayName = "Rejects a snapshot for a different match or game type.")]
+    [InlineData("00000000-0000-0000-0000-000000000002", 1)]
+    [InlineData("00000000-0000-0000-0000-000000000001", 2)]
+    [Trait("Category", "Unit")]
+    public void CanNotLoadSnapshotWithDifferentIdentity(string snapshotId, int typeId)
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        var snapshot = new MatchSnapshot(
+            new(Guid.Parse(snapshotId)),
+            new(typeId),
+            MatchStatus.Running,
+            new(3),
+            new(42),
+            new TurnOrder([], [new(1)]),
+            [new Card(new(2))]);
+
+        var state = new MatchState(new TurnAutomat());
+
+        var match = CreateMatch(matchId, new(1), state);
+
+        // Act
+        var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        state.Status.Should().Be(MatchStatus.Created);
+        state.Entities.Should().BeEmpty();
+        state.TurnAutomat.GetEnumerable().Should().BeEmpty();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Theory(DisplayName = "Rejects a snapshot after the match leaves the created state.")]
+    [InlineData(MatchStatus.Running)]
+    [InlineData(MatchStatus.Finished)]
+    [InlineData(MatchStatus.Aborted)]
+    [Trait("Category", "Unit")]
+    public void CanNotLoadSnapshotOutsideCreatedState(MatchStatus status)
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(1);
+        var snapshot = new MatchSnapshot(
+            matchId,
+            typeId,
+            MatchStatus.Created,
+            new(3),
+            new(42),
+            new TurnOrder([], [new(1)]),
+            [new Card(new(2))]);
+
+        var state = new MatchState(new TurnAutomat());
+        state.ChangeStatus(status);
+
+        var match = CreateMatch(matchId, typeId, state);
+
+        // Act
+        var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        state.Status.Should().Be(status);
+        state.Entities.Should().BeEmpty();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Fact(DisplayName = "Rejects a snapshot when the match already contains entities.")]
+    [Trait("Category", "Unit")]
+    public void CanNotLoadSnapshotIntoPopulatedState()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(1);
+        var card = new Card(new(2));
+        var snapshot = new MatchSnapshot(
+            matchId,
+            typeId,
+            MatchStatus.Running,
+            new(3),
+            new(42),
+            new TurnOrder([], [new(1)]),
+            [new Card(new(3))]);
+
+        var state = new MatchState(new TurnAutomat());
+        state.Entities.Add(card);
+
+        var match = CreateMatch(matchId, typeId, state);
+
+        // Act
+        var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        state.Status.Should().Be(MatchStatus.Created);
+        state.Entities.Should().ContainSingle().Which.Should().BeSameAs(card);
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Theory(DisplayName = "Rejects a snapshot whose turn order is incomplete.")]
+    [MemberData(nameof(IncompleteTurnOrders))]
+    [Trait("Category", "Unit")]
+    public void CanNotLoadSnapshotWithIncompleteTurns(TurnOrder? turns)
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(1);
+
+        var snapshot = new Mock<IMatchSnapshot>(MockBehavior.Strict);
+        snapshot.SetupGet(x => x.MatchId)
+            .Returns(matchId);
+        snapshot.SetupGet(x => x.TypeId)
+            .Returns(typeId);
+        snapshot.SetupGet(x => x.Turns)
+            .Returns(turns!);
+
+        var state = new MatchState(new TurnAutomat());
+
+        var match = CreateMatch(matchId, typeId, state);
+
+        // Act
+        var exception = Record.Exception(() => match.LoadSnapshot(snapshot.Object));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        state.Status.Should().Be(MatchStatus.Created);
+        state.Entities.Should().BeEmpty();
+        state.TurnAutomat.GetEnumerable().Should().BeEmpty();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -533,4 +778,23 @@ public sealed class ReplicaMatchTests
         applied.Should().Equal(first, second);
         match.Version.Should().Be(MatchVersion.Default);
     }
+
+    public static TheoryData<TurnOrder?> IncompleteTurnOrders => new()
+    {
+        (TurnOrder?)null,
+        new TurnOrder(default, []),
+        new TurnOrder([], default)
+    };
+
+    private static ReplicaMatch CreateMatch(
+        MatchId matchId,
+        GameTypeId typeId,
+        IMatchState state) =>
+        new(
+            matchId,
+            typeId,
+            state,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
 }

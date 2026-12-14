@@ -11,6 +11,21 @@ namespace Centuriin.CardGame.Core.Engine.Models.Tests.ECS.Entities.Cards;
 
 public sealed class CardTests
 {
+    [Fact(DisplayName = "Creates a card with its identifier and no initial components.")]
+    [Trait("Category", "Unit")]
+    public void CanBeCreatedWithIdentifierOnly()
+    {
+        // Arrange
+        var id = new EntityId(4);
+
+        // Act
+        var card = new Card(id);
+
+        // Assert
+        card.Id.Should().Be(id);
+        card.Has<OwnerComponent>().Should().BeFalse();
+    }
+
     [Fact(DisplayName = "Can create a card with its identifier and components.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()

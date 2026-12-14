@@ -58,6 +58,42 @@ public sealed class ActorIsActivePlayerRuleTests
         result.Should().Be(actorIsActive);
     }
 
+    [Theory(DisplayName = "Requires exactly one player entity for the command actor.")]
+    [InlineData(0)]
+    [InlineData(2)]
+    [Trait("Category", "Unit")]
+    public void CanNotCheckWithAmbiguousOrMissingActor(int matchingPlayers)
+    {
+        // Arrange
+        var actor = new PlayerId(Guid.NewGuid());
+        var otherActor = new PlayerId(Guid.NewGuid());
+        var otherPlayer = new Player(new(1), [new PlayerIdentifierComponent(otherActor)]);
+        var players = Enumerable.Range(2, matchingPlayers)
+            .Select(id => new Player(new(id), [new PlayerIdentifierComponent(actor)]))
+            .Prepend(otherPlayer)
+            .ToArray();
+
+        var command = new Mock<ICommand>(MockBehavior.Strict);
+        command.SetupGet(x => x.Actor)
+            .Returns(actor);
+
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Query<Player>())
+            .Returns(players);
+
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
+
+        var rule = new ActorIsActivePlayerRule();
+
+        // Act
+        var exception = Record.Exception(() => rule.Check(command.Object, state.Object));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+    }
+
     [Fact(DisplayName = "Cannot check the active player without match state.")]
     [Trait("Category", "Unit")]
     public void CanNotCheckWithoutGameState()

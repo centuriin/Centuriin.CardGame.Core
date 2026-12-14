@@ -119,15 +119,47 @@ public sealed class MatchSnapshotLoaderTests
 
         var accessor = new Mock<IMatchContextAccessor<IMatchSnapshotContext>>(
             MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
-            .Throws<InvalidOperationException>();
+        accessor.Setup(x => x.GetContextAsync(matchId, token))
+            .ThrowsAsync(new KeyNotFoundException());
 
         var loader = new MatchSnapshotLoader(accessor.Object);
 
         // Act
-        var exception = await Record.ExceptionAsync(() => loader.LoadAsync(match, token));
+        var exception = await Record.ExceptionAsync(() =>
+            loader.LoadAsync(match, token));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<KeyNotFoundException>();
+    }
+
+    [Fact(DisplayName = "Propagates a failure while applying the loaded snapshot.")]
+    [Trait("Category", "Unit")]
+    public async Task CanPropagateSnapshotApplicationFailureAsync()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var token = TestContext.Current.CancellationToken;
+        var snapshot = Mock.Of<IMatchSnapshot>(MockBehavior.Strict);
+        var context = new MatchSnapshotContext(snapshot);
+
+        var accessor = new Mock<IMatchContextAccessor<IMatchSnapshotContext>>(
+            MockBehavior.Strict);
+        accessor.Setup(x => x.GetContextAsync(matchId, token))
+            .ReturnsAsync(context);
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.Setup(x => x.LoadSnapshot(snapshot))
+            .Throws<NotSupportedException>();
+
+        var loader = new MatchSnapshotLoader(accessor.Object);
+
+        // Act
+        var exception = await Record.ExceptionAsync(() =>
+            loader.LoadAsync(match.Object, token));
+
+        // Assert
+        exception.Should().BeOfType<NotSupportedException>();
     }
 }
