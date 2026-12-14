@@ -18,4 +18,5 @@
   <Project Path="Engine.Tests/Engine.Tests.csproj" />
   <Project Path="Engine/Engine.csproj" />
   <Project Path="Extensions.DependencyInjection/Extensions.DependencyInjection.csproj" Id="956764d1-a2c5-439e-aafd-9122725df3b2" />
+  <Project Path="Hosting/Hosting.csproj" Id="635049af-7a39-4a1d-a682-03583a049c39" />
 </Solution>

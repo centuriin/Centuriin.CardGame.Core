@@ -5,43 +5,25 @@ using Centuriin.CardGame.Core.Engine;
 using Centuriin.CardGame.Core.Engine.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Engine.Root.State;
-using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
+using Centuriin.CardGame.Core.Hosting;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-using OpenTelemetry.Trace;
-
-using Serilog;
 
 using Drunkard = Centuriin.CardGame.Core.Drunkard;
 
 var commandLimit = 10;
-
-var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
-{
-    Args = args,
-    ContentRootPath = AppContext.BaseDirectory
-});
-
 var drunkardGameTypeId = new GameTypeId(1);
 
+var builder = GameHost.CreateBuilder(builder => 
+    builder
+        .SetModules([new(drunkardGameTypeId, new Drunkard.GameModule())])
+        .SetIsMaster(true)
+        .UseStorage(x => x.UseInMemoryStorage()));
+
+
 builder.Services
-    .AddOpenTelemetry()
-        .WithTracing(x =>
-            x.AddSource(Telemetry.ACTIVITY_SOURCE_NAME)
-             .AddConsoleExporter())
-
-    .Services
-    .AddSerilog(x => x.ReadFrom.Configuration(builder.Configuration))
-
-    .AddCardGameCoreLegacy([new(drunkardGameTypeId, new Drunkard.GameModule())])
-    .UseInMemoryStorage()
-
-    .AddHostedService<StartupHostedService>()
-
     .AddSingleton<ConsoleMatchJournal>()
     .AddSingleton<IApplicationHandler<GameRunningEvent>>(sp =>
         sp.GetRequiredService<ConsoleMatchJournal>())

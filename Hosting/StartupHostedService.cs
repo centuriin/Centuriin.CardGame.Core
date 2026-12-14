@@ -1,9 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Application.Modulation.Startup;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-namespace Centuriin.CardGame.Core.Console;
+namespace Centuriin.CardGame.Core.Hosting;
 
 internal sealed class StartupHostedService : IHostedService
 {
