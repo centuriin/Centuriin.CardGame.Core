@@ -17,6 +17,7 @@ using Centuriin.CardGame.Core.Engine.Loading;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 using Centuriin.CardGame.Core.Engine.Root;
 using Centuriin.CardGame.Core.Engine.Root.State;
+using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -27,6 +28,8 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests;
 internal sealed class TestMatch : IDisposable
 {
     private const int RECENT_COMMANDS = 3;
+
+    private static readonly GameTypeId s_gameTypeId = new(1);
 
     private readonly ServiceProvider _services;
     private readonly IServiceScope _scope;
@@ -124,7 +127,7 @@ internal sealed class TestMatch : IDisposable
             .OrderBy(card => card.Get<PositionComponent>().Position);
     }
 
-    public async Task<ReplicaMatch> StartReplayAsync(CancellationToken token)
+    public async Task<IMatch> StartReplayAsync(CancellationToken token)
     {
         if (_replayScope is not null)
         {
@@ -135,10 +138,10 @@ internal sealed class TestMatch : IDisposable
         try
         {
             var services = scope.ServiceProvider;
-            await LoadAsync(services, Id, token);
+            var factory = services.GetRequiredService<IMatchFactory>();
+            var replica = factory.Create<ReplicaMatch>(Id, s_gameTypeId);
+            await LoadAsync(services, replica, token);
 
-            var replica = ActivatorUtilities.CreateInstance<ReplicaMatch>(services, Id);
-            _ = replica.Start();
             replica.Apply(Startup);
 
             _replayScope = scope;
@@ -176,12 +179,12 @@ internal sealed class TestMatch : IDisposable
 
     private static async Task LoadAsync(
         IServiceProvider services,
-        MatchId matchId,
+        IMatch match,
         CancellationToken token)
     {
         foreach (var loader in services.GetServices<IMatchLoader>())
         {
-            await loader.LoadAsync(matchId, token);
+            await loader.LoadAsync(match, token);
         }
     }
 
@@ -222,8 +225,8 @@ internal sealed class TestMatch : IDisposable
                 .AddCardGameEngine()
                 .AddSingleton<IMatchContextAccessor<IGameProfileContext>>(
                     new ProfileContextAccessor())
-                .AddSingleton<IMatchContextAccessor<IReadOnlyInitialStateContext>>(
-                    new InitialStateAccessor(scenario, deck))
+                .AddSingleton<IMatchContextAccessor<IMatchSnapshotContext>>(
+                    new SnapshotContextAccessor(scenario, deck))
                 .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
                 .AddSingleton<IRandomProvider>(new TestRandomProvider(shuffleOrder))
                 .BuildServiceProvider();
@@ -235,9 +238,9 @@ internal sealed class TestMatch : IDisposable
                 var scopedServices = scope.ServiceProvider;
                 var matchId = new MatchId(Guid.CreateVersion7());
 
-                await LoadAsync(scopedServices, matchId, token);
-
-                var match = scopedServices.GetRequiredService<IMatchFactory>().CreateMaster(matchId);
+                var factory = scopedServices.GetRequiredService<IMatchFactory>();
+                var match = factory.Create<MasterMatch>(matchId, s_gameTypeId);
+                await LoadAsync(scopedServices, match, token);
 
                 return new TestMatch(services, scope, match, scenario?.Name ?? "Fixed deal");
             }
@@ -262,21 +265,25 @@ internal sealed class TestMatch : IDisposable
             IGameProfileContext;
     }
 
-    private sealed class InitialStateAccessor :
-        IMatchContextAccessor<IReadOnlyInitialStateContext>
+    private sealed class SnapshotContextAccessor :
+        IMatchContextAccessor<IMatchSnapshotContext>
     {
         private readonly TestScenario? _scenario;
         private readonly ImmutableArray<TestCard> _deck;
         private readonly PlayerId _playerAId = new(Guid.CreateVersion7());
         private readonly PlayerId _playerBId = new(Guid.CreateVersion7());
 
-        public InitialStateAccessor(TestScenario? scenario, ImmutableArray<TestCard> deck)
+        public SnapshotContextAccessor(
+            TestScenario? scenario,
+            ImmutableArray<TestCard> deck)
         {
             _scenario = scenario;
             _deck = deck;
         }
 
-        public Task<IReadOnlyInitialStateContext> GetContextAsync(MatchId matchId, CancellationToken token)
+        public Task<IMatchSnapshotContext> GetContextAsync(
+            MatchId matchId,
+            CancellationToken token)
         {
             var entities = new TestGameStateBuilder()
                 .WithPlayer(EntityId.Default, PlayerRole.Bank, PlayerId.System)
@@ -293,12 +300,17 @@ internal sealed class TestMatch : IDisposable
 
             var lastId = entities.Max(entity => entity.Id);
 
-            return Task.FromResult<IReadOnlyInitialStateContext>(new InitialStateContext(matchId, lastId, entities));
-        }
+            var snapshot = new MatchSnapshot(
+                matchId,
+                s_gameTypeId,
+                MatchStatus.Created,
+                MatchVersion.Default,
+                lastId,
+                new TurnOrder([], []),
+                entities);
 
-        private sealed record InitialStateContext(
-            MatchId MatchId,
-            EntityId LastEntityId,
-            IReadOnlyEntitiesCollection Entities) : IReadOnlyInitialStateContext;
+            return Task.FromResult<IMatchSnapshotContext>(
+                new MatchSnapshotContext(snapshot));
+        }
     }
 }

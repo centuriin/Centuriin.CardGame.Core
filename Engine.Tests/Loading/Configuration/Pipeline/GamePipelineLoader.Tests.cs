@@ -4,6 +4,7 @@ using Centuriin.CardGame.Core.Engine.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration;
 using Centuriin.CardGame.Core.Engine.Loading.Configuration.Pipeline;
+using Centuriin.CardGame.Core.Engine.Root;
 
 using FluentAssertions;
 
@@ -103,6 +104,8 @@ public sealed class GamePipelineLoaderTests
         var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
+        var match = Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict);
+
         var turn = Mock.Of<ITurnSystem>(MockBehavior.Strict);
 
         var movement = Mock.Of<ICardSystem>(MockBehavior.Strict);
@@ -153,7 +156,7 @@ public sealed class GamePipelineLoaderTests
             factory.Object);
 
         // Act
-        await loader.LoadAsync(matchId, token);
+        await loader.LoadAsync(match, token);
 
         // Assert
         calls.Should().Equal(
@@ -172,6 +175,8 @@ public sealed class GamePipelineLoaderTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.Cancel();
 
+        var match = Mock.Of<IMatch>(MockBehavior.Strict);
+
         var loader = new GamePipelineLoader(
             Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
@@ -180,7 +185,7 @@ public sealed class GamePipelineLoaderTests
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(new(Guid.NewGuid()), cancellation.Token));
+            loader.LoadAsync(match, cancellation.Token));
 
         // Assert
         exception.Should().BeOfType<OperationCanceledException>();
@@ -194,6 +199,8 @@ public sealed class GamePipelineLoaderTests
         var matchId = new MatchId(Guid.NewGuid());
         var token = TestContext.Current.CancellationToken;
 
+        var match = Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict);
+
         var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
             .Throws<InvalidOperationException>();
@@ -206,7 +213,7 @@ public sealed class GamePipelineLoaderTests
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(matchId, token));
+            loader.LoadAsync(match, token));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

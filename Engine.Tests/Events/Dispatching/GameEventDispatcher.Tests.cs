@@ -409,17 +409,18 @@ public sealed class GameEventDispatcherTests
 
         var calls = 0;
         var subscriber = new Mock<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
-        subscriber.Setup(x => x.OnEvent(@event, gameState, writer)).Callback(() => calls++);
+        subscriber.Setup(x => x.OnEvent(@event, gameState, writer))
+            .Callback(() => calls++);
 
+        var subscriberType = subscriber.Object.GetType().Name;
         var logCalls = 0;
         var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
-        logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
+        logger.Setup(x => x.IsEnabled(LogLevel.Debug))
+            .Returns(true);
         logger.Setup(x => x.LogDebug(
                 "System {SystemType} reacts on event {EventType}",
-                It.Is<object[]>(args =>
-                    args.Length == 2 &&
-                    (string)args[0] == subscriber.Object.GetType().Name &&
-                    (string)args[1] == "GameStartedEvent")))
+                subscriberType,
+                nameof(MatchStartedEvent)))
             .Callback(() => logCalls++);
 
         var dispatcher = new MatchEventDispatcher(
@@ -761,17 +762,18 @@ public sealed class GameEventDispatcherTests
 
         var calls = 0;
         var subscriber = new Mock<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict);
-        subscriber.Setup(x => x.OnEvent(@event, gameState)).Callback(() => calls++);
+        subscriber.Setup(x => x.OnEvent(@event, gameState))
+            .Callback(() => calls++);
 
+        var subscriberType = subscriber.Object.GetType().Name;
         var logCalls = 0;
         var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
-        logger.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
+        logger.Setup(x => x.IsEnabled(LogLevel.Debug))
+            .Returns(true);
         logger.Setup(x => x.LogDebug(
                 "System {SystemType} applies {EventType}",
-                It.Is<object[]>(args =>
-                    args.Length == 2 &&
-                    (string)args[0] == subscriber.Object.GetType().Name &&
-                    (string)args[1] == "GameStartedEvent")))
+                subscriberType,
+                nameof(MatchStartedEvent)))
             .Callback(() => logCalls++);
 
         var dispatcher = new MatchEventDispatcher(

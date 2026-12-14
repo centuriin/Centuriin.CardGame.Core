@@ -1,5 +1,6 @@
 using Centuriin.CardGame.Core.Engine.Commands;
 using Centuriin.CardGame.Core.Engine.ECS.Entities;
+using Centuriin.CardGame.Core.Engine.ECS.Entities.Factories;
 using Centuriin.CardGame.Core.Engine.Events;
 using Centuriin.CardGame.Core.Engine.Events.Domain;
 using Centuriin.CardGame.Core.Engine.Root;
@@ -21,19 +22,23 @@ public sealed class MasterGameTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(1);
 
         var state = Mock.Of<IMatchState>(MockBehavior.Strict);
 
         // Act
         var match = new MasterMatch(
             matchId,
+            typeId,
             state,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Assert
         match.Id.Should().Be(matchId);
+        match.TypeId.Should().Be(typeId);
         match.State.Should().BeSameAs(state);
         match.Version.Should().Be(MatchVersion.Default);
     }
@@ -46,7 +51,9 @@ public sealed class MasterGameTests
         var exception = Record.Exception(() =>
             new MasterMatch(
                 new(Guid.NewGuid()),
+                new GameTypeId(1),
                 Mock.Of<IMatchState>(MockBehavior.Strict),
+                Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
                 Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
@@ -79,7 +86,9 @@ public sealed class MasterGameTests
 
         var match = new MasterMatch(
             matchId,
+            new GameTypeId(1),
             state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
@@ -113,7 +122,9 @@ public sealed class MasterGameTests
 
         var match = new MasterMatch(
             matchId,
+            new GameTypeId(1),
             new MatchState(new TurnAutomat()),
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
@@ -163,7 +174,9 @@ public sealed class MasterGameTests
 
         var match = new MasterMatch(
             matchId,
+            new GameTypeId(1),
             state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             validator.Object);
@@ -205,7 +218,9 @@ public sealed class MasterGameTests
 
         var match = new MasterMatch(
             matchId,
+            new GameTypeId(1),
             state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             validator.Object);
@@ -234,7 +249,9 @@ public sealed class MasterGameTests
 
         var match = new MasterMatch(
             new(Guid.NewGuid()),
+            new GameTypeId(1),
             state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
@@ -264,7 +281,9 @@ public sealed class MasterGameTests
 
         var match = new MasterMatch(
             new(Guid.NewGuid()),
+            new GameTypeId(1),
             state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             Mock.Of<ICommandValidator>(MockBehavior.Strict));

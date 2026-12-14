@@ -15,7 +15,7 @@
 | `InMemory` | Шаблоны стандартных карт и демонстрационные шаблоны зон в памяти. |
 | `Drunkard` | Разрабатываемый модуль игры «Пьяница». |
 | `Console` | Пример подключения модулей и запуска сессий с демонстрационными репозиториями. |
-| `Engine.Tests`, `Application.Tests` | Модульные тесты движка и слоя приложения. |
+| `Engine.Tests`, `Application.Tests`, `Drunkard.Tests` | Тесты движка, слоя приложения и игры «Пьяница». |
 
 ### Сборка и запуск
 
@@ -29,11 +29,10 @@ dotnet build Centuriin.CardGame.Core.slnx --no-restore
 dotnet run --project Console/Console.csproj --no-build
 ```
 
-Запуск тестов после сборки:
+После сборки запусти все тестовые проекты из корня репозитория.
 
 ```shell
-dotnet run --project Engine.Tests/Engine.Tests.csproj --no-build -- --progress off
-dotnet run --project Application.Tests/Application.Tests.csproj --no-build -- --progress off
+dotnet test --solution Centuriin.CardGame.Core.slnx --no-build
 ```
 
 Тестовые проекты используют xUnit v3 и Microsoft.Testing.Platform.
@@ -75,7 +74,7 @@ A modular card game engine on .NET 10 with ECS, command processing, and an event
 | `InMemory` | Standard card templates and demonstration zone templates held in memory. |
 | `Drunkard` | The Drunkard game module under development. |
 | `Console` | A module registration and session startup example using demonstration repositories. |
-| `Engine.Tests`, `Application.Tests` | Unit tests for the engine and application layer. |
+| `Engine.Tests`, `Application.Tests`, `Drunkard.Tests` | Tests for the engine, application layer, and Drunkard game. |
 
 ### Build and run
 
@@ -89,11 +88,10 @@ dotnet build Centuriin.CardGame.Core.slnx --no-restore
 dotnet run --project Console/Console.csproj --no-build
 ```
 
-Run the tests after building:
+After building, run all test projects from the repository root.
 
 ```shell
-dotnet run --project Engine.Tests/Engine.Tests.csproj --no-build -- --progress off
-dotnet run --project Application.Tests/Application.Tests.csproj --no-build -- --progress off
+dotnet test --solution Centuriin.CardGame.Core.slnx --no-build
 ```
 
 The test projects use xUnit v3 and Microsoft.Testing.Platform.
