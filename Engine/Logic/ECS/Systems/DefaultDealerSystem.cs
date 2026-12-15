@@ -12,8 +12,12 @@ using Centuriin.CardGame.Core.Engine.Models.Events;
 namespace Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 
 /// <summary>
-/// Produces initial deal events for zones requesting cards.
+/// Produces initial deal events with position zero for zones requesting cards.
 /// </summary>
+/// <remarks>
+/// For ordered hands, replace this system with a dealer that sets
+/// <see cref="CardDealtEvent.Position"/> on each event.
+/// </remarks>
 public sealed class DefaultDealerSystem :
     ISystem,
     IProducingSubscriber<MatchStartedEvent>

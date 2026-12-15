@@ -3,7 +3,6 @@ using Centuriin.CardGame.Core.Engine.Logic.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Models.ECS;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
-using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
@@ -20,8 +19,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Systems;
 /// </summary>
 internal sealed class DealerSystem :
     ISystem,
-    IProducingSubscriber<MatchStartedEvent>,
-    IConsumingSubscriber<CardDealtEvent>
+    IProducingSubscriber<MatchStartedEvent>
 {
     private readonly IRandomProvider _randomProvider;
 
@@ -87,21 +85,5 @@ internal sealed class DealerSystem :
             eventBusWriter.Write(dealt);
             nextDeals.Enqueue((zoneId, position + 1));
         }
-    }
-
-    /// <inheritdoc/>
-    public void OnEvent(CardDealtEvent @event, IMatchState gameState)
-    {
-        ArgumentNullException.ThrowIfNull(@event);
-        ArgumentNullException.ThrowIfNull(gameState);
-
-        var zone = gameState.Entities.Get<Zone>(@event.NewZoneId);
-        var ownerId = zone.Get<OwnerComponent>().CurrentOwnerId;
-        var card = gameState.Entities.Get<Card>(@event.CardId);
-
-        card.Set(
-            new OwnerComponent(ownerId),
-            new ZoneComponent(zone.Id),
-            new PositionComponent(@event.Position));
     }
 }
