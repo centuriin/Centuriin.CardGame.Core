@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 
+using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 

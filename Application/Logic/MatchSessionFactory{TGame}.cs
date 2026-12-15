@@ -1,8 +1,10 @@
-﻿using Centuriin.CardGame.Core.Application.Logic.Events;
+﻿using Centuriin.CardGame.Core.Application.Models;
+using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 
 namespace Centuriin.CardGame.Core.Application.Logic;

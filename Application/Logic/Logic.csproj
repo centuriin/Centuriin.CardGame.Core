@@ -23,6 +23,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\Engine\Logic\Logic.csproj" />
 		<ProjectReference Include="..\..\Infrastructure\Storage\Abstractions\Abstractions.csproj" />
+		<ProjectReference Include="..\Models\Models.csproj" />
 	</ItemGroup>
 
 </Project>

@@ -2,6 +2,8 @@
   <Folder Name="/Application/">
     <Project Path="Application/Logic.Tests/Logic.Tests.csproj" />
     <Project Path="Application/Logic/Logic.csproj" />
+    <Project Path="Application/Models.Tests/Models.Tests.csproj" Id="b379bccd-a4ff-49d8-bd85-516eb2773361" />
+    <Project Path="Application/Models/Models.csproj" Id="5c0bed33-4d51-467a-80d1-aa7e8cdcb213" />
   </Folder>
   <Folder Name="/Engine/">
     <Project Path="Engine/Logic.Tests/Logic.Tests.csproj" />

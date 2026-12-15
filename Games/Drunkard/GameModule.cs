@@ -1,6 +1,7 @@
-﻿using Centuriin.CardGame.Core.Application.Logic.Initialization;
-using Centuriin.CardGame.Core.Application.Logic.Modulation;
-using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
+﻿using Centuriin.CardGame.Core.Application.Logic.Modulation.Initialization;
+using Centuriin.CardGame.Core.Application.Models.Modulation;
+using Centuriin.CardGame.Core.Application.Models.Modulation.Initialization;
+using Centuriin.CardGame.Core.Application.Models.Modulation.Startup;
 using Centuriin.CardGame.Core.Drunkard.Initialization;
 using Centuriin.CardGame.Core.Engine.Models.Profiles;
 

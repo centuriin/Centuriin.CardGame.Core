@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.Models;
+﻿using Centuriin.CardGame.Core.Application.Models.Modulation.Startup;
+using Centuriin.CardGame.Core.Engine.Models;
 
 namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 

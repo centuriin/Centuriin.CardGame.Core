@@ -1,9 +1,10 @@
 ﻿using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Application.Logic.Context.Master;
-using Centuriin.CardGame.Core.Application.Logic.Initialization;
+using Centuriin.CardGame.Core.Application.Logic.Modulation.Initialization;
 using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
+using Centuriin.CardGame.Core.Engine.Models.Context;
 
 using Microsoft.Extensions.DependencyInjection;
 

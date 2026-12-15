@@ -1,5 +1,5 @@
 using Centuriin.CardGame.Core.Application.Logic;
-using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Events;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;

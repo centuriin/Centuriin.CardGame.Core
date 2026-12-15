@@ -1,5 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Application.Logic;
-using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Application.Models;
+using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Console;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;

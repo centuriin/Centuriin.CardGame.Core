@@ -1,4 +1,4 @@
-﻿using Centuriin.CardGame.Core.Application.Logic.Modulation;
+﻿using Centuriin.CardGame.Core.Application.Models.Modulation;
 using Centuriin.CardGame.Core.Engine.Models;
 
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;

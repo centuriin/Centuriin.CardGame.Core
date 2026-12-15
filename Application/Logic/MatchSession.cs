@@ -1,9 +1,11 @@
 ﻿using System.Diagnostics;
 
-using Centuriin.CardGame.Core.Application.Logic.Events;
+using Centuriin.CardGame.Core.Application.Models;
+using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;

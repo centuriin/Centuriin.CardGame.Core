@@ -1,5 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Context;
 
 namespace Centuriin.CardGame.Core.Application.Logic.Context.Replica;
 
