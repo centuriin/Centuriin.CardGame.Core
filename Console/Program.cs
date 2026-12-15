@@ -45,9 +45,9 @@ try
     var eventsRepository = scope.ServiceProvider.GetRequiredService<IMatchEventsRepository>();
 
     var description = await descriptionsCreator.CreateAsync(
-        new(1),
+        drunkardGameTypeId,
         new Drunkard.GameSettings(Drunkard.DeckType.Deck36),
-        [PlayerId.System, new(Guid.NewGuid()), new(Guid.NewGuid())],
+        [new(Guid.NewGuid()), new(Guid.NewGuid())],
         CancellationToken.None);
 
     var session = await gameRunner.RunGameAsync(description, CancellationToken.None);

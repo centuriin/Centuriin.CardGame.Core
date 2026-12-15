@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.Models;
+﻿using Centuriin.CardGame.Core.Application.Models.Modulation;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application.Logic;
@@ -9,6 +10,7 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 public sealed class MatchDescriptionsCreator : IMatchDescriptionsCreator
 {
     private readonly IMatchDescriptionRepository _repository;
+    private readonly IModulable<IMatchDescriptionFactory> _modulable;
 
     /// <summary>
     /// Creates a <see cref="MatchDescriptionsCreator"/>.
@@ -16,13 +18,22 @@ public sealed class MatchDescriptionsCreator : IMatchDescriptionsCreator
     /// <param name="repository">
     /// The match description repository.
     /// </param>
+    /// <param name="modulable">
+    /// Resolves the match description factory for the selected game.
+    /// </param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="repository"/> is <see langword="null"/>.
+    /// <paramref name="repository"/> or <paramref name="modulable"/> is
+    /// <see langword="null"/>.
     /// </exception>
-    public MatchDescriptionsCreator(IMatchDescriptionRepository repository)
+    public MatchDescriptionsCreator(
+        IMatchDescriptionRepository repository,
+        IModulable<IMatchDescriptionFactory> modulable)
     {
         ArgumentNullException.ThrowIfNull(repository);
         _repository = repository;
+
+        ArgumentNullException.ThrowIfNull(modulable);
+        _modulable = modulable;
     }
 
     /// <inheritdoc/>
@@ -37,11 +48,15 @@ public sealed class MatchDescriptionsCreator : IMatchDescriptionsCreator
 
         token.ThrowIfCancellationRequested();
 
-        var description = new MatchDescription(
+        var participants = Array.AsReadOnly(players.ToArray());
+
+        var factory = await _modulable.ResolveSingleAsync(gameTypeId, token);
+
+        var description = factory.Create(
             new(Guid.CreateVersion7()),
             gameTypeId,
             settings,
-            [.. players]);
+            participants);
 
         await _repository.AddAsync(description, token);
 

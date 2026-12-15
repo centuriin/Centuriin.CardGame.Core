@@ -25,13 +25,17 @@ public interface IGameModule
     public IStartupProfile StartupProfile { get; }
 
     /// <summary>
-    /// Declares the module's ordinary scoped dependencies.
+    /// Declares the module's scoped dependencies, including one description factory.
     /// </summary>
     /// <param name="dependencies">
     /// The dependency builder.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="dependencies"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The module declares multiple description factories or registers an entity
+    /// initializer as an ordinary dependency.
     /// </exception>
     public void Configure(IConfigurableModuleDependencies dependencies);
 

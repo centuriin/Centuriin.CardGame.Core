@@ -61,14 +61,13 @@ public sealed class DefaultZonesInitializer : IEntityInitializer
             description.GameTypeId,
             token);
 
-        var activePlayersCount = description.PlayerIds
-            .Count(x => x != PlayerId.System);
+        var participantCount = description.PlayerIds.Count;
 
         var templates = zoneTemplates
             .Select(x =>
                 (x.Scope) switch
                 {
-                    ZoneScope.PerPlayer => Enumerable.Repeat(x, activePlayersCount),
+                    ZoneScope.PerPlayer => Enumerable.Repeat(x, participantCount),
                     _ => [x]
                 })
             .SelectMany(x => x)

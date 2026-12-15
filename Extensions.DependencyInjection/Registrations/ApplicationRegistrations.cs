@@ -31,6 +31,9 @@ public static partial class ApplicationRegistrations
     /// <exception cref="ArgumentNullException">
     /// <paramref name="services"/> is <see langword="null"/>.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// A module omitted its match description factory or declared it more than once.
+    /// </exception>
     public static IServiceCollection AddCardGameApplication(
         this IServiceCollection services,
         Action<RegistrationOptionsBuilder>? setupBuilder = null)
@@ -102,8 +105,17 @@ public static partial class ApplicationRegistrations
     {
         foreach (var (_, module) in modules)
         {
-            module.Configure(new ConfigurableModuleDependencies(services));
-            module.Configure(new ConfigurableEntityInitializers(services, module.Key));
+            var moduleKey = module.Key;
+            var dependencies = new ConfigurableModuleDependencies(services, moduleKey);
+            module.Configure(dependencies);
+
+            if (!dependencies.HasMatchDescriptionFactory)
+            {
+                throw new InvalidOperationException(
+                    $"Module '{moduleKey}' must declare a match description factory.");
+            }
+
+            module.Configure(new ConfigurableEntityInitializers(services, moduleKey));
         }
 
         return services

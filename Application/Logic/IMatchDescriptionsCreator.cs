@@ -8,16 +8,16 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 public interface IMatchDescriptionsCreator
 {
     /// <summary>
-    /// Creates and stores a description with a new match identifier.
+    /// Validates and stores a description with a new match identifier.
     /// </summary>
     /// <param name="gameTypeId">
     /// The match type identifier.
     /// </param>
     /// <param name="settings">
-    /// The settings for the new match.
+    /// The settings accepted by the selected game.
     /// </param>
     /// <param name="players">
-    /// The players in the order to preserve in the description.
+    /// The participants in match order, each with a unique, non-system identifier.
     /// </param>
     /// <param name="token">
     /// The cancellation token.
@@ -29,8 +29,15 @@ public interface IMatchDescriptionsCreator
     /// <paramref name="settings"/> or <paramref name="players"/> is
     /// <see langword="null"/>.
     /// </exception>
+    /// <exception cref="ArgumentException">
+    /// The game rejects <paramref name="settings"/> or <paramref name="players"/>,
+    /// or a participant identifier is reserved or repeated.
+    /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The game module or its description factory could not be resolved.
     /// </exception>
     public Task<MatchDescription> CreateAsync(
         GameTypeId gameTypeId,

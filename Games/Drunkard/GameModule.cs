@@ -22,8 +22,12 @@ public sealed class GameModule : IGameModule
     public IStartupProfile StartupProfile { get; } = new StartupProfile();
 
     /// <inheritdoc/>
-    public void Configure(IConfigurableModuleDependencies dependencies) =>
+    public void Configure(IConfigurableModuleDependencies dependencies)
+    {
         ArgumentNullException.ThrowIfNull(dependencies);
+
+        dependencies.AddMatchDescriptionFactory<MatchDescriptionFactory>();
+    }
 
     /// <inheritdoc/>
     public void Configure(IConfigurableEntityInitializers initializers)
@@ -32,6 +36,7 @@ public sealed class GameModule : IGameModule
 
         _ = initializers
             .Add<DefaultPlayersInitializer>()
+            .Add<BankInitializer>()
             .Add<DefaultZonesInitializer>()
             .Add<DeckInitializer>();
     }

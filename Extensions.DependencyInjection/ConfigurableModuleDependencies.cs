@@ -6,15 +6,22 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registers ordinary module dependencies without service keys.
+/// Registers ordinary dependencies and the module's keyed description factory.
 /// </summary>
 internal sealed class ConfigurableModuleDependencies : IConfigurableModuleDependencies
 {
     private readonly IServiceCollection _services;
+    private readonly string _moduleKey;
 
-    public ConfigurableModuleDependencies(IServiceCollection services)
+    public bool HasMatchDescriptionFactory { get; private set; }
+
+    public ConfigurableModuleDependencies(IServiceCollection services, string moduleKey)
     {
+        ArgumentNullException.ThrowIfNull(services);
         _services = services;
+
+        ArgumentNullException.ThrowIfNull(moduleKey);
+        _moduleKey = moduleKey;
     }
 
     /// <inheritdoc/>
@@ -33,6 +40,22 @@ internal sealed class ConfigurableModuleDependencies : IConfigurableModuleDepend
         }
 
         _services.AddScoped<TService, TImplementation>();
+        return this;
+    }
+
+    /// <inheritdoc/>
+    public IConfigurableModuleDependencies AddMatchDescriptionFactory<TFactory>()
+        where TFactory : MatchDescriptionFactoryBase
+    {
+        if (HasMatchDescriptionFactory)
+        {
+            throw new InvalidOperationException(
+                $"Module '{_moduleKey}' already declared a match description factory.");
+        }
+
+        _services.AddKeyedScoped<IMatchDescriptionFactory, TFactory>(_moduleKey);
+        HasMatchDescriptionFactory = true;
+
         return this;
     }
 }

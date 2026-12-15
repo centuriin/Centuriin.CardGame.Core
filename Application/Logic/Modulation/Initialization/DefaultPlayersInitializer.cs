@@ -9,7 +9,7 @@ using Centuriin.CardGame.Core.Engine.Models.ECS.Templates;
 namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Initialization;
 
 /// <summary>
-/// Creates player entities in match-description order.
+/// Creates participant entities in match-description order.
 /// </summary>
 public sealed class DefaultPlayersInitializer : IEntityInitializer
 {
@@ -45,12 +45,6 @@ public sealed class DefaultPlayersInitializer : IEntityInitializer
 
         foreach (var id in description.PlayerIds)
         {
-            if (id == PlayerId.System)
-            {
-                result.Add(Player.System);
-                continue;
-            }
-
             result.AddRange(
                 _factory.Create(PlayerTemplate.CreateDefault(id))
                     .Select(x => x.Entity));

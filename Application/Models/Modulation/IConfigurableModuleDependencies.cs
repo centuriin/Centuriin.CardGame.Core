@@ -1,7 +1,7 @@
 namespace Centuriin.CardGame.Core.Application.Models.Modulation;
 
 /// <summary>
-/// Declares ordinary scoped dependencies of a match module.
+/// Declares scoped dependencies of a game module.
 /// </summary>
 public interface IConfigurableModuleDependencies
 {
@@ -38,4 +38,19 @@ public interface IConfigurableModuleDependencies
     public IConfigurableModuleDependencies Add<TService, TImplementation>()
         where TService : class
         where TImplementation : class, TService;
+
+    /// <summary>
+    /// Registers the scoped match description factory under the module's key.
+    /// </summary>
+    /// <typeparam name="TFactory">
+    /// The factory that validates settings and participants for the game.
+    /// </typeparam>
+    /// <returns>
+    /// This dependency builder.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The module already declared a match description factory.
+    /// </exception>
+    public IConfigurableModuleDependencies AddMatchDescriptionFactory<TFactory>()
+        where TFactory : MatchDescriptionFactoryBase;
 }
