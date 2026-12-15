@@ -2,8 +2,9 @@
 
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 
-namespace Centuriin.CardGame.Core.Application.Logic;
+namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 /// <summary>
 /// Stores match sessions in a concurrent in-memory dictionary.

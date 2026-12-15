@@ -1,4 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
+﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
+
+namespace Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 
 /// <summary>
 /// Runs the configured startup services for each registered match type.

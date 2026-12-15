@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
+﻿using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,5 +29,8 @@ public static class Registration
             .AddSingleton<IMatchDescriptionRepository, MatchDescriptionRepository>()
             .AddSingleton<IMatchSnapshotsRepository, MatchSnapshotsRepository>()
             .AddSingleton<IMatchEventsRepository, MatchEventsRepository>()
-            .AddSingleton<IMatchRepository, MatchRepository>();
+            .AddSingleton<IMatchRepository, MatchRepository>()
+
+            .AddSingleton<IMatchSessionsCache, InMemoryMatchSessionsCache>()
+            .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>();
 }

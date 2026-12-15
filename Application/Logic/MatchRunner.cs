@@ -1,5 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 
 namespace Centuriin.CardGame.Core.Application.Logic;
 

@@ -21,6 +21,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\..\Application\Models\Models.csproj" />
 		<ProjectReference Include="..\..\..\Engine\Models\Models.csproj" />
 	</ItemGroup>
 

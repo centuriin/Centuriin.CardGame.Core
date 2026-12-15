@@ -1,6 +1,6 @@
-﻿using Centuriin.CardGame.Core.Application.Logic;
-using Centuriin.CardGame.Core.Application.Models.Modulation;
+﻿using Centuriin.CardGame.Core.Application.Models.Modulation;
 using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 
 using Microsoft.Extensions.DependencyInjection;
 

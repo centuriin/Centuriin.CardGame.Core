@@ -49,7 +49,6 @@ public static partial class ApplicationRegistrations
                 typeof(ScopedGameContextAccessor<>))
 
             .AddSingleton<IMatchSessionFactory, ScopedGameSessionFactory>()
-            .AddSingleton<IMatchSessionsCache, InMemoryMatchSessionsCache>()
 
             .AddScoped<IMatchRunner, MatchRunner>()
 
@@ -109,7 +108,6 @@ public static partial class ApplicationRegistrations
 
         return services
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
-            .AddSingleton<IGameModulesCache>(sp =>
-                new InMemoryGameModulesCache(modules));
+            .AddSingleton(modules);
     }
 }
