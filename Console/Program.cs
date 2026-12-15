@@ -122,18 +122,30 @@ return 0;
 
 static async Task PlayCardAsync(IMatchSession session)
 {
-    var previousVersion = session.Version;
     var state = session.State;
     var player = state.Entities.Get<Player>(state.TurnAutomat.ActivePlayer);
     var playerId = player.Get<PlayerIdentifierComponent>().PlayerId;
 
-    await session.ExecuteAsync(
+    var result = await session.ExecuteAsync(
         new Drunkard.Commands.PlayCardCommand(session.MatchId, playerId),
         CancellationToken.None);
 
-    if (session.Version == previousVersion)
+    switch (result.Status)
     {
-        throw new InvalidOperationException($"PlayCard was declined for active player {playerId.Value}.");
+        case CommandStatus.Executed:
+            return;
+
+        case CommandStatus.Rejected:
+            throw new InvalidOperationException(
+                $"PlayCard was declined for active player {playerId.Value}.");
+
+        case CommandStatus.Prepared:
+            throw new InvalidOperationException(
+                "PlayCard was prepared on a session configured to run as the host.");
+
+        default:
+            throw new InvalidOperationException(
+                $"PlayCard returned an unsupported status: {result.Status}.");
     }
 }
 

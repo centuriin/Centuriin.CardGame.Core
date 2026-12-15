@@ -61,7 +61,9 @@ internal sealed class ScopedGameSession : IMatchSession
     }
 
     /// <inheritdoc/>
-    public async Task ExecuteAsync(ICommand command, CancellationToken token)
+    public async Task<CommandResult> ExecuteAsync(
+        ICommand command,
+        CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
@@ -69,7 +71,7 @@ internal sealed class ScopedGameSession : IMatchSession
 
         token.ThrowIfCancellationRequested();
 
-        await _session.ExecuteAsync(command, token);
+        return await _session.ExecuteAsync(command, token);
     }
 
     /// <inheritdoc/>

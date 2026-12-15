@@ -102,7 +102,9 @@ public sealed class MatchSession : IMatchSession
     }
 
     /// <inheritdoc/>
-    public async Task ExecuteAsync(ICommand command, CancellationToken token)
+    public async Task<CommandResult> ExecuteAsync(
+        ICommand command,
+        CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
@@ -114,32 +116,39 @@ public sealed class MatchSession : IMatchSession
 
         var engineResult = _game.Execute(command);
 
-        await (engineResult switch
+        switch (engineResult)
         {
-            RejectedResult rejected =>
-                _dispatcher.PublishAsync(
+            case ExecutedResult executed:
+                await _dispatcher.PublishAsync(
+                    new NewMatchEventsBatchCreatedEvent(_game.Id, executed.Batch),
+                    token);
+
+                return new(CommandStatus.Executed, executed.MatchVersion);
+
+            case RejectedResult rejected:
+                await _dispatcher.PublishAsync(
                     new MatchCommandDeclinedEvent(
                         _game.Id,
                         rejected.MatchVersion,
                         command),
-                    token),
+                    token);
 
-            ExecutedResult executed =>
-                _dispatcher.PublishAsync(
-                    new NewMatchEventsBatchCreatedEvent(_game.Id, executed.Batch),
-                    token),
+                return new(CommandStatus.Rejected, rejected.MatchVersion);
 
-            PreparedResult prepared =>
-                _dispatcher.PublishAsync(
+            case PreparedResult prepared:
+                await _dispatcher.PublishAsync(
                     new MatchCommandPreparedEvent(
                         _game.Id,
                         prepared.MatchVersion,
                         command),
-                    token),
+                    token);
 
-            _ => throw new InvalidOperationException(
-                $"Engine result type {engineResult.GetType().Name} can't be handled.")
-        });
+                return new(CommandStatus.Prepared, prepared.MatchVersion);
+
+            default:
+                throw new InvalidOperationException(
+                    $"Engine result type {engineResult.GetType().Name} can't be handled.");
+        }
     }
 
     /// <inheritdoc/>

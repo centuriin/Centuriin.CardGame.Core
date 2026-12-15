@@ -53,11 +53,19 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// Processes a command and publishes its outcome.
     /// </summary>
     /// <param name="command">
-    /// The command to process.
+    /// The command for this match.
     /// </param>
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <returns>
+    /// The command outcome and associated version after its notification is published.
+    /// </returns>
+    /// <remarks>
+    /// Publication failure or cancellation propagates without retry or guaranteed
+    /// rollback. A failed operation may have already applied the command.
+    /// Successful publication does not guarantee persistence of the match history.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
@@ -71,7 +79,7 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public Task ExecuteAsync(ICommand command, CancellationToken token);
+    public Task<CommandResult> ExecuteAsync(ICommand command, CancellationToken token);
 
     /// <summary>
     /// Replays batches after the current version.
