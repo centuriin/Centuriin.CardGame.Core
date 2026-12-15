@@ -91,6 +91,7 @@ public sealed class DefaultDealerSystemTests
         // Assert
         events.Should().HaveCount(4);
         events.Should().OnlyContain(e => e.MatchId == matchId);
+        events.Should().OnlyContain(e => e.Position == 0);
         events.Where(e => e.NewZoneId == new EntityId(20)).Select(e => e.CardId)
             .Should().BeEquivalentTo(new EntityId[] { new(1), new(2) });
         events.Where(e => e.NewZoneId == new EntityId(21)).Select(e => e.CardId)
@@ -145,6 +146,7 @@ public sealed class DefaultDealerSystemTests
 
         // Assert
         events.Select(e => e.CardId).Should().OnlyHaveUniqueItems().And.HaveCount(4);
+        events.Should().OnlyContain(e => e.Position == 0);
         events.Should().OnlyContain(e => e.CardId.Value >= 1 && e.CardId.Value <= 6);
         events.Count(e => e.NewZoneId == new EntityId(20)).Should().Be(2);
         events.Count(e => e.NewZoneId == new EntityId(21)).Should().Be(2);

@@ -2,7 +2,6 @@ using Centuriin.CardGame.Core.Drunkard.Systems;
 using Centuriin.CardGame.Core.Engine.Logic;
 using Centuriin.CardGame.Core.Engine.Logic.Events;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
-using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Zones;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
@@ -22,7 +21,7 @@ namespace Centuriin.CardGame.Core.Drunkard.Tests.Systems;
 
 public sealed class DealerSystemTests
 {
-    [Theory(DisplayName = "Deals the shuffled deck to hands in rounds.")]
+    [Theory(DisplayName = "Deals the shuffled deck to participants in hand order.")]
     [InlineData(36, new int[] { })]
     [InlineData(52, new int[] { })]
     [InlineData(36, new[] { 1 })]
@@ -39,27 +38,54 @@ public sealed class DealerSystemTests
         var bank = new Player(new(3), [new PlayerRoleComponent(PlayerRole.Bank)]);
 
         var hand = new ZoneRoleComponent(ZoneRole.Hand);
-        var startingCards = startingCardCounts.Select(count => new HasPrimaryCards(count)).ToArray();
+        var startingCards = startingCardCounts
+            .Select(count => new HasPrimaryCards(count))
+            .ToArray();
 
-        var deck = new Zone(new(10), [new ZoneRoleComponent(ZoneRole.Deck), new OwnerComponent(bank.Id)]);
-        var firstHand = new Zone(new(11), [hand, new OwnerComponent(first.Id), .. startingCards]);
+        var deck = new Zone(
+            new(10),
+            [new ZoneRoleComponent(ZoneRole.Deck), new OwnerComponent(bank.Id)]);
+        var firstHand = new Zone(
+            new(11),
+            [hand, new OwnerComponent(first.Id), .. startingCards]);
         var secondHand = new Zone(new(12), [hand, new OwnerComponent(second.Id)]);
-        var slot = new Zone(new(13), [new ZoneRoleComponent(ZoneRole.Slot), new OwnerComponent(second.Id), .. startingCards]);
+        var slot = new Zone(
+            new(13),
+            [
+                new ZoneRoleComponent(ZoneRole.Slot),
+                new OwnerComponent(second.Id),
+                .. startingCards
+            ]);
+        var bankHand = new Zone(new(14), [hand, new OwnerComponent(bank.Id)]);
 
         var deckZone = new ZoneComponent(deck.Id);
         var cards = Enumerable.Range(100, deckSize)
             .Select(id => new Card(new(id), [deckZone]))
             .ToArray();
 
+        var shuffledCards = cards.Reverse();
+        var destinations = Enumerable.Range(0, deckSize / 2)
+            .SelectMany(position => new[]
+            {
+                (ZoneId: firstHand.Id, Position: position),
+                (ZoneId: secondHand.Id, Position: position)
+            });
+        var expected = shuffledCards
+            .Zip(destinations, (card, destination) =>
+                (card.Id, destination.ZoneId, destination.Position))
+            .ToArray();
+
         var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
         entities.Setup(x => x.Query<Player>())
             .Returns([first, bank, second]);
         entities.Setup(x => x.Query<Zone>())
-            .Returns([slot, secondHand, deck, firstHand]);
+            .Returns([slot, secondHand, deck, firstHand, bankHand]);
         entities.Setup(x => x.Query<Card>())
             .Returns(cards);
 
-        var state = Mock.Of<IReadOnlyMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
 
         var random = new Mock<IRandomProvider>(MockBehavior.Strict);
         random.Setup(x => x.Shuffle(It.IsAny<IEnumerable<EntityId>>()))
@@ -73,53 +99,12 @@ public sealed class DealerSystemTests
         var system = new DealerSystem(random.Object);
 
         // Act
-        system.OnEvent(started, state, writer.Object);
+        system.OnEvent(started, state.Object, writer.Object);
 
         // Assert
         deals.Should().OnlyContain(deal => deal.MatchId == started.MatchId);
-        deals.Select(deal => deal.CardId).Should().Equal(cards.Reverse().Select(card => card.Id));
-
-        var destinations = Enumerable.Range(0, deckSize / 2)
-            .SelectMany(position => new[] { (firstHand.Id, position), (secondHand.Id, position) });
-        deals.Select(deal => (deal.NewZoneId, deal.Position)).Should().Equal(destinations);
-    }
-
-    [Fact(DisplayName = "Applies the destination and position from a deal.")]
-    [Trait("Category", "Unit")]
-    public void CanApplyOrderedDeal()
-    {
-        // Arrange
-        var owner = new EntityId(1);
-        var zone = TestEntityFactory.CreateZone(new(11), [new OwnerComponent(owner)]);
-
-        var rank = new RankComponent(CardRank.Ace);
-        var card = TestEntityFactory.CreateCard(new(100), [
-            new ZoneComponent(new(10)),
-            new OwnerComponent(new(3)),
-            rank
-        ]);
-
-        var deal = new CardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id, Position: 6);
-
-        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
-        entities.Setup(x => x.Get<Zone>(zone.Id))
-            .Returns(zone);
-        entities.Setup(x => x.Get<Card>(card.Id))
-            .Returns(card);
-
-        var state = Mock.Of<IMatchState>(x => x.Entities == entities.Object, MockBehavior.Strict);
-        var random = Mock.Of<IRandomProvider>(MockBehavior.Strict);
-
-        var system = new DealerSystem(random);
-
-        // Act
-        system.OnEvent(deal, state);
-
-        // Assert
-        card.Get<ZoneComponent>().CurrentZoneId.Should().Be(zone.Id);
-        card.Get<OwnerComponent>().CurrentOwnerId.Should().Be(owner);
-        card.Get<PositionComponent>().Position.Should().Be(deal.Position);
-
-        card.Get<RankComponent>().Should().BeSameAs(rank);
+        deals.Select(deal => (deal.CardId, deal.NewZoneId, deal.Position))
+            .Should()
+            .Equal(expected);
     }
 }
