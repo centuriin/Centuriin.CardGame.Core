@@ -17,18 +17,27 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Tests.ECS.Systems;
 
 public sealed class DefaultCardMovementSystemTests
 {
-    [Fact(DisplayName = "Can move a card to a zone and assign the zone owner while preserving other components.")]
+    [Theory(DisplayName = "Moves the dealt card and applies the explicit position.")]
+    [InlineData(0)]
+    [InlineData(7)]
     [Trait("Category", "Unit")]
-    public void CanMoveCardToZone()
+    public void CanApplyExplicitPosition(int position)
     {
         // Arrange
         var rank = new RankComponent(CardRank.Ace);
 
-        var card = new Card(new(1), [new OwnerComponent(new(2)), new ZoneComponent(new(3)), rank]);
+        var card = new Card(
+            new(1),
+            [
+                new OwnerComponent(new(2)),
+                new ZoneComponent(new(3)),
+                new PositionComponent(9),
+                rank
+            ]);
+        var ownerId = new EntityId(6);
+        var zone = new Zone(new(5), [new OwnerComponent(ownerId)]);
 
-        var zone = new Zone(new(5), [new OwnerComponent(new(6))]);
-
-        var @event = new CardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id);
+        var deal = new CardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id, position);
 
         var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
         entities.Setup(x => x.Get<Zone>(zone.Id))
@@ -43,12 +52,71 @@ public sealed class DefaultCardMovementSystemTests
         var system = new DefaultCardMovementSystem();
 
         // Act
-        system.OnEvent(@event, state.Object);
+        system.OnEvent(deal, state.Object);
 
         // Assert
-        card.Get<OwnerComponent>().CurrentOwnerId.Should().Be(new EntityId(6));
+        card.Get<OwnerComponent>().CurrentOwnerId.Should().Be(ownerId);
         card.Get<ZoneComponent>().CurrentZoneId.Should().Be(zone.Id);
+        card.Get<PositionComponent>().Position.Should().Be(position);
         card.Get<RankComponent>().Should().BeSameAs(rank);
+    }
+
+    [Fact(DisplayName = "Creates a zero position when the deal omits it.")]
+    [Trait("Category", "Unit")]
+    public void CanCreateImplicitZeroPosition()
+    {
+        // Arrange
+        var card = new Card(new(1));
+        var zone = new Zone(new(5), [new OwnerComponent(new(6))]);
+
+        var deal = new CardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id);
+
+        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Get<Zone>(zone.Id))
+            .Returns(new EditableEntity<Zone>(zone));
+        entities.Setup(x => x.Get<Card>(card.Id))
+            .Returns(new EditableEntity<Card>(card));
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
+
+        var system = new DefaultCardMovementSystem();
+
+        // Act
+        system.OnEvent(deal, state.Object);
+
+        // Assert
+        card.Get<PositionComponent>().Position.Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Replaces the previous position with implicit zero.")]
+    [Trait("Category", "Unit")]
+    public void CanReplacePositionWithImplicitZero()
+    {
+        // Arrange
+        var card = new Card(new(1), [new PositionComponent(9)]);
+        var zone = new Zone(new(5), [new OwnerComponent(new(6))]);
+
+        var deal = new CardDealtEvent(new(Guid.NewGuid()), card.Id, zone.Id);
+
+        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.Get<Zone>(zone.Id))
+            .Returns(new EditableEntity<Zone>(zone));
+        entities.Setup(x => x.Get<Card>(card.Id))
+            .Returns(new EditableEntity<Card>(card));
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
+
+        var system = new DefaultCardMovementSystem();
+
+        // Act
+        system.OnEvent(deal, state.Object);
+
+        // Assert
+        card.Get<PositionComponent>().Position.Should().Be(0);
     }
 
     [Fact(DisplayName = "Cannot move a card before locating its destination zone.")]
