@@ -8,7 +8,7 @@ using Centuriin.CardGame.Core.Engine.Models.Profiles.Commands;
 namespace Centuriin.CardGame.Core.Engine.Logic.Profiles.Commands;
 
 /// <summary>
-/// Builds per-command validation rules and appends general rules when frozen.
+/// Builds per-command validation rules with general rules evaluated first.
 /// </summary>
 internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidator
 {
@@ -16,7 +16,7 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
 
     private readonly Dictionary<Type, IConfigurableCommandValidation> _validations = [];
 
-    private readonly Dictionary<Type, Func<ICommandRuleFactory, ICommandRule>> _generalRules = [];
+    private readonly OrderedDictionary<Type, Func<ICommandRuleFactory, ICommandRule>> _generalRules = [];
 
     /// <summary>
     /// Freezes configuration and combines general and command rule factories.
@@ -30,7 +30,9 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
 
         return _validations.ToDictionary(
             k => k.Key,
-            v => v.Value.Rules.Concat(_generalRules.Values).ToImmutableList());
+            v => _generalRules.Values
+                .Concat(v.Value.Rules)
+                .ToImmutableList());
     }
 
     /// <inheritdoc/>

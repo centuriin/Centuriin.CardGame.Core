@@ -13,70 +13,69 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Tests.Profiles.Commands;
 
 public sealed class ConfigurableCommandValidatorTests
 {
-    [Fact(DisplayName = "Can be created without registered command validations.")]
+    [Fact(DisplayName = "Can be created without rule registrations.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new ConfigurableCommandValidator());
+            
+        // Assert
+       exception.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Freezes an empty registration set.")]
+    [Trait("Category", "Unit")]
+    public void CanFreezeWithoutCommands()
     {
         // Arrange
         var builder = new ConfigurableCommandValidator();
 
         // Act
-        var validations = builder.Freeze();
+        var built = builder.Freeze();
 
-        // Assert
-        validations.Should().BeEmpty();
+        // Act and assert
+        built.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Can resolve command-specific rules before general rules using their typed factories.")]
+    [Fact(DisplayName = "General rules precede specific rules in registration order.")]
     [Trait("Category", "Unit")]
     public void CanCombineSpecificAndGeneralRules()
     {
         // Arrange
         var builder = new ConfigurableCommandValidator();
         builder.AddGeneralRule<IGeneralRule>();
-        builder.AddValidation<ICommand>().AddRule<ISpecificRule>();
-
-        var specific = Mock.Of<ISpecificRule>(MockBehavior.Strict);
+        builder.AddValidation<ICommand>()
+            .AddRule<ISpecificRule>()
+            .AddRule<ISecondSpecificRule>();
+        builder.AddGeneralRule<ISecondGeneralRule>();
 
         var general = Mock.Of<IGeneralRule>(MockBehavior.Strict);
 
-        var calls = new List<string>();
+        var secondGeneral = Mock.Of<ISecondGeneralRule>(MockBehavior.Strict);
+
+        var specific = Mock.Of<ISpecificRule>(MockBehavior.Strict);
+
+        var secondSpecific = Mock.Of<ISecondSpecificRule>(MockBehavior.Strict);
+
         var factory = new Mock<ICommandRuleFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.Create<ISpecificRule>())
-            .Callback(() => calls.Add("specific"))
-            .Returns(specific);
         factory.Setup(x => x.Create<IGeneralRule>())
-            .Callback(() => calls.Add("general"))
             .Returns(general);
+        factory.Setup(x => x.Create<ISecondGeneralRule>())
+            .Returns(secondGeneral);
+        factory.Setup(x => x.Create<ISpecificRule>())
+            .Returns(specific);
+        factory.Setup(x => x.Create<ISecondSpecificRule>())
+            .Returns(secondSpecific);
 
         // Act
-        var rules = builder.Freeze()[typeof(ICommand)].Select(create => create(factory.Object)).ToArray();
+        var built = builder.Freeze();
 
-        // Assert
-        rules.Should().Equal(specific, general);
-        calls.Should().Equal("specific", "general");
-    }
-
-    [Fact(DisplayName = "Can register general rules before or after a command validation.")]
-    [Trait("Category", "Unit")]
-    public void CanAddGeneralRuleAfterCommand()
-    {
-        // Arrange
-        var builder = new ConfigurableCommandValidator();
-        builder.AddValidation<ICommand>();
-        builder.AddGeneralRule<IGeneralRule>();
-
-        var expected = Mock.Of<IGeneralRule>(MockBehavior.Strict);
-
-        var factory = new Mock<ICommandRuleFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.Create<IGeneralRule>())
-            .Returns(expected);
-
-        // Act
-        var rules = builder.Freeze()[typeof(ICommand)].Select(create => create(factory.Object)).ToArray();
-
-        // Assert
-        rules.Should().Equal(expected);
+        // Act and assert
+        built[typeof(ICommand)]
+            .Select(create => create(factory.Object))
+            .Should().Equal(general, secondGeneral, specific, secondSpecific);
     }
 
     [Fact(DisplayName = "Cannot register the same command validation twice.")]
@@ -180,4 +179,8 @@ public sealed class ConfigurableCommandValidatorTests
     public interface ISpecificRule : ICommandRule<ICommand>;
 
     public interface IGeneralRule : ICommandRule<ICommand>;
+
+    public interface ISecondSpecificRule : ICommandRule<ICommand>;
+
+    public interface ISecondGeneralRule : ICommandRule<ICommand>;
 }
