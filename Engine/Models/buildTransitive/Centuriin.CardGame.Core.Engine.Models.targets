@@ -1,0 +1,9 @@
+<Project>
+	<!-- NuGet dependencies can exclude analyzer assets while still importing buildTransitive targets. -->
+	<Target Name="IncludeCommandReasonAnalyzerFromPackage" AfterTargets="ResolveReferences" Condition="'$(Language)' == 'C#'">
+		<ItemGroup>
+			<Analyzer Include="$(MSBuildThisFileDirectory)..\analyzers\dotnet\cs\Centuriin.CardGame.Core.Engine.Analyzers.dll"
+				Condition="'@(Analyzer->WithMetadataValue('Filename', 'Centuriin.CardGame.Core.Engine.Analyzers'))' == ''" />
+		</ItemGroup>
+	</Target>
+</Project>

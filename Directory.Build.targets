@@ -1,0 +1,10 @@
+<Project>
+	<!-- Project references do not propagate analyzers. Models builds the analyzer alongside its DLL. -->
+	<Target Name="IncludeCommandReasonAnalyzerFromProject" AfterTargets="ResolveReferences" Condition="'$(Language)' == 'C#'">
+		<ItemGroup>
+			<_CommandReasonModelsProject Include="@(ReferencePath)"
+				Condition="'%(ReferencePath.Filename)' == 'Centuriin.CardGame.Core.Engine.Models' and '%(ReferencePath.MSBuildSourceProjectFile)' != ''" />
+			<Analyzer Include="@(_CommandReasonModelsProject->'%(RootDir)%(Directory)Centuriin.CardGame.Core.Engine.Analyzers.dll')" />
+		</ItemGroup>
+	</Target>
+</Project>

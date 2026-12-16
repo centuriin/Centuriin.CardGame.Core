@@ -18,6 +18,7 @@
 		<Company>Centuriin</Company>
 		<PackageId>Centuriin.CardGame.Core.Engine.Models</PackageId>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackCommandReasonAnalyzer</TargetsForTfmSpecificContentInPackage>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -27,7 +28,16 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Analyzers\Analyzers.csproj" />
+		<None Update="buildTransitive\$(PackageId).targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
+		<ProjectReference Include="..\Analyzers\Analyzers.csproj"
+		                  OutputItemType="Analyzer"
+		                  PrivateAssets="all" />
 	</ItemGroup>
+
+	<Target Name="PackCommandReasonAnalyzer">
+		<ItemGroup>
+			<TfmSpecificPackageFile Include="$(TargetDir)Centuriin.CardGame.Core.Engine.Analyzers.dll" PackagePath="analyzers/dotnet/cs/" />
+		</ItemGroup>
+	</Target>
 	
 </Project>
