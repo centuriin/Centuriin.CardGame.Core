@@ -91,14 +91,18 @@ public interface IMatch
     /// The command to process.
     /// </param>
     /// <returns>
-    /// The command outcome and match version.
+    /// The outcome and match version, including a reason code on rejection.
     /// </returns>
+    /// <remarks>
+    /// Created, finished, and aborted matches reject commands before rule evaluation.
+    /// A rejection leaves the match at the same version.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The command targets another match, the match is not running,
-    /// or no validation rules are configured.
+    /// The command targets another match, the match status is invalid, the command
+    /// type is unregistered, or a rule found an invalid match state.
     /// </exception>
     public IEngineResult Execute(ICommand command);
 }

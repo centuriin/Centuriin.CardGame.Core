@@ -1,7 +1,6 @@
-﻿namespace Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
+﻿using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 
-using Centuriin.CardGame.Core.Engine.Models.Commands;
-using Centuriin.CardGame.Core.Engine.Models.Engine.State;
+namespace Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 
 /// <summary>
 /// Defines a command validation rule.
@@ -18,7 +17,11 @@ public interface ICommandRule
     /// The match state.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the command passes validation.
+    /// A successful validation result or the reason for rejection.
     /// </returns>
-    public bool Check(ICommand command, IReadOnlyMatchState gameState);
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="command"/> or <paramref name="gameState"/> is
+    /// <see langword="null"/>.
+    /// </exception>
+    public CommandValidationResult Check(ICommand command, IReadOnlyMatchState gameState);
 }

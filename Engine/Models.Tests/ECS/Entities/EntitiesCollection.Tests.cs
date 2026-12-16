@@ -47,13 +47,17 @@ public sealed class EntitiesCollectionTests
 
         var player = new Player(new(1));
 
-        // Act
         var entities = new EntitiesCollection([card, player]);
 
+        // Act
+        var editableCard = entities.Get<Card>(card.Id);
+        var editablePlayer = entities.Get<Player>(player.Id);
+        var readOnlyCard = ((IReadOnlyEntitiesCollection)entities).Get<Card>(card.Id);
+
         // Assert
-        entities.Get<Card>(new(1)).Entity.Should().BeSameAs(card);
-        entities.Get<Player>(new(1)).Entity.Should().BeSameAs(player);
-        ((IReadOnlyEntitiesCollection)entities).Get<Card>(new(1)).Should().BeSameAs(card);
+        editableCard.Entity.Should().BeSameAs(card);
+        editablePlayer.Entity.Should().BeSameAs(player);
+        readOnlyCard.Should().BeSameAs(card);
     }
 
     [Fact(DisplayName = "Cannot initialize duplicate entities of the same type and ID.")]
@@ -147,12 +151,16 @@ public sealed class EntitiesCollectionTests
         // Act
         var editable = entities.Query<Card>().Select(x => x.Entity).ToArray();
         var readOnly = ((IReadOnlyEntitiesCollection)entities).Query<Card>().ToArray();
+        var editableZones = entities.Query<Zone>().ToArray();
+        var readOnlyZones = ((IReadOnlyEntitiesCollection)entities)
+            .Query<Zone>()
+            .ToArray();
 
         // Assert
         editable.Should().Equal(card);
         readOnly.Should().Equal(card);
-        entities.Query<Zone>().Should().BeEmpty();
-        ((IReadOnlyEntitiesCollection)entities).Query<Zone>().Should().BeEmpty();
+        editableZones.Should().BeEmpty();
+        readOnlyZones.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Can edit an entity retrieved from the collection.")]
@@ -184,10 +192,12 @@ public sealed class EntitiesCollectionTests
 
         // Act
         entities.Remove(card);
+        var cards = entities.Query<Card>().ToArray();
+        var players = entities.Query<Player>().Select(x => x.Entity).ToArray();
 
         // Assert
-        entities.Query<Card>().Should().BeEmpty();
-        entities.Query<Player>().Select(x => x.Entity).Should().Equal(player);
+        cards.Should().BeEmpty();
+        players.Should().Equal(player);
         entities.Should().Equal(player);
         entities.IsEmpty.Should().BeFalse();
     }

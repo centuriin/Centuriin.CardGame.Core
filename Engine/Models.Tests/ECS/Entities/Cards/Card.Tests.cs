@@ -275,10 +275,12 @@ public sealed class CardTests
 
         // Act
         var entities = new HashSet<Card> { first, second };
+        var firstHash = first.GetHashCode();
+        var secondHash = second.GetHashCode();
 
         // Assert
         entities.Should().ContainSingle();
-        first.GetHashCode().Should().Be(second.GetHashCode());
+        firstHash.Should().Be(secondHash);
     }
 
     private sealed record FakeMutableComponent(List<int> Values) : ComponentBase

@@ -15,10 +15,11 @@ public sealed class TurnAutomatTests
     {
         // Act
         var automat = new TurnAutomat();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         automat.IsCycled.Should().BeFalse();
-        automat.GetEnumerable().Should().BeEmpty();
+        queue.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Cannot read an active player from an empty turn queue.")]
@@ -98,12 +99,13 @@ public sealed class TurnAutomatTests
 
         automat.MoveNext();
         automat.MoveNext();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         activePlayer.Should().Be(second);
         restoredQueue.Should().Equal(second, extra);
         automat.IsCycled.Should().BeTrue();
-        automat.GetEnumerable().Should().Equal(first, second);
+        queue.Should().Equal(first, second);
     }
 
     [Fact(DisplayName = "Can restore one-time turns over a previously repeating cycle.")]
@@ -122,11 +124,12 @@ public sealed class TurnAutomatTests
         var activePlayer = automat.ActivePlayer;
 
         automat.MoveNext();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         activePlayer.Should().Be(player);
         automat.IsCycled.Should().BeFalse();
-        automat.GetEnumerable().Should().BeEmpty();
+        queue.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Can restore an empty turn order over an existing queue.")]
@@ -141,10 +144,11 @@ public sealed class TurnAutomatTests
 
         // Act
         automat.Restore(order);
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         automat.IsCycled.Should().BeFalse();
-        automat.GetEnumerable().Should().BeEmpty();
+        queue.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Cannot restore a null turn order.")]
@@ -175,12 +179,13 @@ public sealed class TurnAutomatTests
         automat.MoveNext();
         var secondPlayer = automat.ActivePlayer;
         automat.MoveNext();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         secondPlayer.Should().Be(players[1]);
         automat.IsCycled.Should().BeTrue();
         automat.ActivePlayer.Should().Be(players[0]);
-        automat.GetEnumerable().Should().Equal(players);
+        queue.Should().Equal(players);
     }
 
     [Fact(DisplayName = "Can replace the player cycle and discard previously queued turns.")]
@@ -194,9 +199,10 @@ public sealed class TurnAutomatTests
 
         // Act
         automat.SetCycle([new(4), new(5)]);
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
-        automat.GetEnumerable().Should().Equal(new EntityId(4), new EntityId(5));
+        queue.Should().Equal(new EntityId(4), new EntityId(5));
     }
 
     [Fact(DisplayName = "Can isolate the configured cycle from changes to the input collection.")]
@@ -228,10 +234,11 @@ public sealed class TurnAutomatTests
 
         // Act
         automat.SetCycle([]);
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         automat.IsCycled.Should().BeFalse();
-        automat.GetEnumerable().Should().BeEmpty();
+        queue.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Cannot configure a cycle without a player collection.")]
@@ -262,11 +269,12 @@ public sealed class TurnAutomatTests
         var remaining = automat.GetEnumerable().ToArray();
         automat.MoveNext();
         automat.MoveNext();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         remaining.Should().Equal(new EntityId(1), new EntityId(2));
         automat.IsCycled.Should().BeFalse();
-        automat.GetEnumerable().Should().BeEmpty();
+        queue.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Can insert turns after the active player without replacing it.")]
@@ -279,10 +287,11 @@ public sealed class TurnAutomatTests
 
         // Act
         automat.SetNext(new EntityId(3), new EntityId(4));
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         automat.ActivePlayer.Should().Be(new EntityId(1));
-        automat.GetEnumerable().Should().Equal(
+        queue.Should().Equal(
             new EntityId(1),
             new EntityId(3),
             new EntityId(4),
@@ -299,11 +308,12 @@ public sealed class TurnAutomatTests
         // Act
         automat.SetNext(new EntityId(1), new EntityId(2));
         automat.MoveNext();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         automat.IsCycled.Should().BeFalse();
         automat.ActivePlayer.Should().Be(new EntityId(2));
-        automat.GetEnumerable().Should().Equal(new EntityId(2));
+        queue.Should().Equal(new EntityId(2));
     }
 
     [Fact(DisplayName = "Cannot insert turns without a player collection.")]
@@ -349,10 +359,11 @@ public sealed class TurnAutomatTests
         var remaining = automat.GetEnumerable().ToArray();
         automat.MoveNext();
         automat.MoveNext();
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         remaining.Should().Equal(new EntityId(1), new EntityId(2));
-        automat.GetEnumerable().Should().Equal(new EntityId(1), new EntityId(2), new EntityId(3));
+        queue.Should().Equal(new EntityId(1), new EntityId(2), new EntityId(3));
     }
 
     [Fact(DisplayName = "Can truncate the queue after the first turn of a player.")]
@@ -369,9 +380,10 @@ public sealed class TurnAutomatTests
 
         // Act
         automat.DropQueueAfter(second);
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
-        automat.GetEnumerable().Should().Equal(first, second);
+        queue.Should().Equal(first, second);
     }
 
     [Fact(DisplayName = "Cannot truncate the turn queue after an absent player.")]
@@ -385,10 +397,11 @@ public sealed class TurnAutomatTests
         // Act
         var exception = Record.Exception(() =>
             automat.DropQueueAfter(new(2)));
+        var queue = automat.GetEnumerable().ToArray();
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
-        automat.GetEnumerable().Should().Equal(new EntityId(1));
+        queue.Should().Equal(new EntityId(1));
     }
 
     [Fact(DisplayName = "Cannot advance an empty turn queue.")]

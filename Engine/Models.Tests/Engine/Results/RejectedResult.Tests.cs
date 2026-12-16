@@ -8,19 +8,34 @@ namespace Centuriin.CardGame.Core.Engine.Models.Tests.Engine.Results;
 
 public sealed class RejectedResultTests
 {
-    [Theory(DisplayName = "Can report a rejection at the unchanged match version.")]
-    [InlineData(0)]
-    [InlineData(7)]
+    [Theory(DisplayName = "Stores the version and positive reason code.")]
+    [InlineData(0, 1)]
+    [InlineData(7, 1207)]
+    [InlineData(7, int.MaxValue)]
     [Trait("Category", "Unit")]
-    public void CanBeCreated(int value)
+    public void CanBeCreated(int value, int statusCode)
     {
         // Arrange
         var version = new MatchVersion(value);
 
         // Act
-        IEngineResult result = new RejectedResult(version);
+        var result = new RejectedResult(version, statusCode);
 
         // Assert
         result.MatchVersion.Should().Be(version);
+        result.StatusCode.Should().Be(statusCode);
+    }
+
+    [Theory(DisplayName = "Requires a positive rejection code.")]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [Trait("Category", "Unit")]
+    public void CanNotBeCreatedWithInvalidStatusCode(int statusCode)
+    {
+        // Act
+        var exception = Record.Exception(() => new RejectedResult(default, statusCode));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentOutOfRangeException>();
     }
 }

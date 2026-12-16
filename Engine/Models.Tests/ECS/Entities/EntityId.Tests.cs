@@ -37,8 +37,9 @@ public sealed class EntityIdTests
 
         // Act
         var comparison = first.CompareTo(second);
+        var sign = Math.Sign(comparison);
 
         // Assert
-        Math.Sign(comparison).Should().Be(expected);
+        sign.Should().Be(expected);
     }
 }

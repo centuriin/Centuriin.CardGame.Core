@@ -80,12 +80,17 @@ public sealed class MatchVersionTests
 
         // Act
         var comparison = first.CompareTo(second);
+        var sign = Math.Sign(comparison);
+        var greater = first > second;
+        var greaterOrEqual = first >= second;
+        var less = first < second;
+        var lessOrEqual = first <= second;
 
         // Assert
-        Math.Sign(comparison).Should().Be(expected);
-        (first > second).Should().Be(expected > 0);
-        (first >= second).Should().Be(expected >= 0);
-        (first < second).Should().Be(expected < 0);
-        (first <= second).Should().Be(expected <= 0);
+        sign.Should().Be(expected);
+        greater.Should().Be(expected > 0);
+        greaterOrEqual.Should().Be(expected >= 0);
+        less.Should().Be(expected < 0);
+        lessOrEqual.Should().Be(expected <= 0);
     }
 }

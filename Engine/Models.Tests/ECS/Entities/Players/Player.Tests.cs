@@ -118,10 +118,12 @@ public sealed class PlayerTests
 
         // Act
         var entities = new HashSet<Player> { first, second };
+        var firstHash = first.GetHashCode();
+        var secondHash = second.GetHashCode();
 
         // Assert
         entities.Should().ContainSingle();
-        first.GetHashCode().Should().Be(second.GetHashCode());
+        firstHash.Should().Be(secondHash);
     }
 
     [Fact(DisplayName = "Can create independent system player entities with the bank role.")]

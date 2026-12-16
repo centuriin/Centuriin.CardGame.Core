@@ -12,9 +12,11 @@ public interface ICommandRule<in TCommand> : ICommandRule
     where TCommand : ICommand
 {
     /// <inheritdoc cref="ICommandRule.Check"/>
-    public bool Check(TCommand command, IReadOnlyMatchState gameState);
+    public CommandValidationResult Check(TCommand command, IReadOnlyMatchState gameState);
 
     /// <inheritdoc/>
-    bool ICommandRule.Check(ICommand command, IReadOnlyMatchState gameState) =>
+    CommandValidationResult ICommandRule.Check(
+        ICommand command,
+        IReadOnlyMatchState gameState) =>
         Check((TCommand)command, gameState);
 }

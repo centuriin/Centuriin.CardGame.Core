@@ -117,10 +117,12 @@ public sealed class ZoneTests
 
         // Act
         var entities = new HashSet<Zone> { first, second };
+        var firstHash = first.GetHashCode();
+        var secondHash = second.GetHashCode();
 
         // Assert
         entities.Should().ContainSingle();
-        first.GetHashCode().Should().Be(second.GetHashCode());
+        firstHash.Should().Be(secondHash);
     }
 
 }
