@@ -12,10 +12,9 @@ public sealed class MatchSnapshotContext : MatchContextBase
     /// </summary>
     public IMatchSnapshot Snapshot { get; }
 
-    public MatchSnapshotContext(MatchId matchId, IMatchSnapshot snapshot)
-        : base(matchId)
+    public MatchSnapshotContext(IMatchSnapshot snapshot)
+        : base(snapshot?.MatchId ?? throw  new ArgumentNullException(nameof(snapshot)))
     {
-        ArgumentNullException.ThrowIfNull(snapshot);
         Snapshot = snapshot;
     }
 }
