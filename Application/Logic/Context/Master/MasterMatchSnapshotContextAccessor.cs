@@ -75,7 +75,7 @@ public sealed class MasterMatchSnapshotContextAccessor :
         {
             _logger.LogDebug("State context loaded from match snapshot");
 
-            return new(request.MatchId, snapshot);
+            return new(snapshot);
         }
 
         var description = await _descriptionRepository.FindAsync(request.MatchId, token)
@@ -97,6 +97,6 @@ public sealed class MasterMatchSnapshotContextAccessor :
 
         _logger.LogDebug("State context initialized and stored");
 
-        return new(request.MatchId, initialSnapshot);
+        return new(initialSnapshot);
     }
 }
