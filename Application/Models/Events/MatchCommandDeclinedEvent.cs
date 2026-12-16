@@ -20,6 +20,11 @@ public sealed record class MatchCommandDeclinedEvent : IMatchApplicationEvent
     public ICommand Command { get; }
 
     /// <summary>
+    /// Gets the positive reason code for the rejection.
+    /// </summary>
+    public int StatusCode { get; }
+
+    /// <summary>
     /// Creates a <see cref="MatchCommandDeclinedEvent"/>.
     /// </summary>
     /// <param name="matchId">
@@ -31,18 +36,26 @@ public sealed record class MatchCommandDeclinedEvent : IMatchApplicationEvent
     /// <param name="command">
     /// The command to process.
     /// </param>
+    /// <param name="statusCode">The positive reason code.</param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="statusCode"/> is zero or negative.
     /// </exception>
     public MatchCommandDeclinedEvent(
         MatchId matchId,
         MatchVersion gameVersion,
-        ICommand command)
+        ICommand command,
+        int statusCode)
     {
         MatchId = matchId;
         MatchVersion = gameVersion;
 
         ArgumentNullException.ThrowIfNull(command);
         Command = command;
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(statusCode);
+        StatusCode = statusCode;
     }
 }

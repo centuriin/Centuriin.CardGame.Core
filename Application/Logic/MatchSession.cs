@@ -130,10 +130,14 @@ public sealed class MatchSession : IMatchSession
                     new MatchCommandDeclinedEvent(
                         _game.Id,
                         rejected.MatchVersion,
-                        command),
+                        command,
+                        rejected.StatusCode),
                     token);
 
-                return new(CommandStatus.Rejected, rejected.MatchVersion);
+                return new(
+                    CommandStatus.Rejected,
+                    rejected.MatchVersion,
+                    rejected.StatusCode);
 
             case PreparedResult prepared:
                 await _dispatcher.PublishAsync(

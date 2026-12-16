@@ -6,12 +6,17 @@ namespace Centuriin.CardGame.Core.Application.Models;
 public enum CommandStatus
 {
     /// <summary>
+    /// None.
+    /// </summary>
+    None,
+
+    /// <summary>
     /// The host applied the command's event batch.
     /// </summary>
     Executed,
 
     /// <summary>
-    /// A validation rule rejected the command.
+    /// The match status or a validation rule caused a command rejection.
     /// </summary>
     Rejected,
 

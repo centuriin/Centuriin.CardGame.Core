@@ -59,7 +59,8 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The command outcome and associated version after its notification is published.
+    /// The outcome and version after publication, with the rejection reason code or
+    /// <see cref="CommandReason.NONE"/> on success.
     /// </returns>
     /// <remarks>
     /// Publication failure or cancellation propagates without retry or guaranteed
@@ -73,8 +74,9 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The session has been disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The command targets another match, the match is not running,
-    /// validation rules are missing, or the result is unsupported.
+    /// The command targets another match, the match status is invalid, the command
+    /// type is unregistered, a rule found an invalid match state, or the result is
+    /// unsupported.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.

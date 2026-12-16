@@ -156,18 +156,23 @@ public sealed class MatchSessionTests
         executeCalls.Should().Be(1);
         publishCalls.Should().Be(1);
         versionReads.Should().Be(0);
-        result.Should().Be(new CommandResult(CommandStatus.Executed, version));
+        result.Status.Should().Be(CommandStatus.Executed);
+        result.Version.Should().Be(version);
+        result.StatusCode.Should().Be(CommandReason.NONE);
     }
 
-    [Fact(DisplayName = "Reports rejection at the engine version and publishes once.")]
+    [Fact(DisplayName = "Waits for the rejection notice and reports its reason.")]
     [Trait("Category", "Unit")]
-    public async Task ReportsRejectedAsync()
+    public async Task ReportsRejectedAfterPublicationAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
         var matchId = new MatchId(Guid.NewGuid());
         var command = new TestCommand(matchId, PlayerId.System);
         var version = new MatchVersion(6);
+        var statusCode = 1207;
+        var publication = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
 
         var executeCalls = 0;
         var versionReads = 0;
@@ -179,7 +184,7 @@ public sealed class MatchSessionTests
             .Returns(new MatchVersion(12));
         match.Setup(x => x.Execute(command))
             .Callback(() => executeCalls++)
-            .Returns(new RejectedResult(version));
+            .Returns(new RejectedResult(version, statusCode));
 
         var publishCalls = 0;
         var dispatcher = new Mock<IApplicationDispatcher<IMatchApplicationEvent>>(
@@ -188,10 +193,11 @@ public sealed class MatchSessionTests
                 It.Is<MatchCommandDeclinedEvent>(e =>
                     e.MatchId == matchId
                     && e.MatchVersion == version
+                    && e.StatusCode == statusCode
                     && ReferenceEquals(e.Command, command)),
                 token))
             .Callback(() => publishCalls++)
-            .Returns(Task.CompletedTask);
+            .Returns(publication.Task);
 
         using var session = new MatchSession(
             match.Object,
@@ -200,13 +206,19 @@ public sealed class MatchSessionTests
             dispatcher.Object);
 
         // Act
-        var result = await session.ExecuteAsync(command, token);
+        var execution = session.ExecuteAsync(command, token);
+        var completedBeforePublication = execution.IsCompleted;
+        publication.SetResult();
+        var result = await execution.WaitAsync(token);
 
         // Assert
+        completedBeforePublication.Should().BeFalse();
         executeCalls.Should().Be(1);
         publishCalls.Should().Be(1);
         versionReads.Should().Be(0);
-        result.Should().Be(new CommandResult(CommandStatus.Rejected, version));
+        result.Status.Should().Be(CommandStatus.Rejected);
+        result.Version.Should().Be(version);
+        result.StatusCode.Should().Be(statusCode);
     }
 
     [Fact(DisplayName = "Reports preparation at the engine version and publishes once.")]
@@ -256,7 +268,9 @@ public sealed class MatchSessionTests
         executeCalls.Should().Be(1);
         publishCalls.Should().Be(1);
         versionReads.Should().Be(0);
-        result.Should().Be(new CommandResult(CommandStatus.Prepared, version));
+        result.Status.Should().Be(CommandStatus.Prepared);
+        result.Version.Should().Be(version);
+        result.StatusCode.Should().Be(CommandReason.NONE);
     }
 
     [Fact(DisplayName = "A disposed session rejects a command before execution.")]

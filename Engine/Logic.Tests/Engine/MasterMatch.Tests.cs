@@ -4,6 +4,7 @@ using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Logic.Events;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
@@ -273,7 +274,7 @@ public sealed class MasterMatchTests
         match.Version.Should().Be(batch.MatchVersion);
     }
 
-    [Fact(DisplayName = "Can validate an accepted command before producing its events and advancing one version.")]
+    [Fact(DisplayName = "Validates before producing events and advancing the version.")]
     [Trait("Category", "Unit")]
     public void CanExecuteCommand()
     {
@@ -296,16 +297,14 @@ public sealed class MasterMatchTests
             .Returns(commandEvent);
 
         var validator = new Mock<ICommandValidator>(MockBehavior.Strict);
-        validator.Setup(x => x.IsValid(command.Object))
+        validator.Setup(x => x.Validate(command.Object))
             .Callback(() => calls.Add("validate"))
-            .Returns(true);
+            .Returns(CommandValidationResult.Passed);
 
         var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
         producer.Setup(x => x.Produce(commandEvent))
             .Callback(() => calls.Add("produce"))
             .Returns([commandEvent]);
-
-        var initialBatch = new MatchEventsBatch(new MatchVersion(1), []);
 
         var match = new MasterMatch(
             matchId,
@@ -315,7 +314,7 @@ public sealed class MasterMatchTests
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             validator.Object);
-        match.Apply(initialBatch);
+        match.Apply(new MatchEventsBatch(new MatchVersion(1), []));
 
         // Act
         var result = match.Execute(command.Object);
@@ -328,7 +327,7 @@ public sealed class MasterMatchTests
         calls.Should().Equal("validate", "command", "produce");
     }
 
-    [Fact(DisplayName = "Can reject a command without yielding an event or advancing the current version.")]
+    [Fact(DisplayName = "Rejects without yielding events or advancing the version.")]
     [Trait("Category", "Unit")]
     public void CanRejectCommand()
     {
@@ -345,11 +344,9 @@ public sealed class MasterMatchTests
 
         var validationCalls = 0;
         var validator = new Mock<ICommandValidator>(MockBehavior.Strict);
-        validator.Setup(x => x.IsValid(command.Object))
+        validator.Setup(x => x.Validate(command.Object))
             .Callback(() => validationCalls++)
-            .Returns(false);
-
-        var initialBatch = new MatchEventsBatch(new MatchVersion(1), []);
+            .Returns(CommandValidationResult.Rejected(1207));
 
         var match = new MasterMatch(
             matchId,
@@ -360,15 +357,141 @@ public sealed class MasterMatchTests
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             validator.Object);
 
-        match.Apply(initialBatch);
+        match.Apply(new MatchEventsBatch(new MatchVersion(1), []));
 
         // Act
         var result = match.Execute(command.Object);
 
         // Assert
-        result.Should().BeOfType<RejectedResult>().Which.MatchVersion.Should().Be(new MatchVersion(1));
+        var rejected = result.Should().BeOfType<RejectedResult>().Which;
+        rejected.StatusCode.Should().Be(1207);
+        rejected.MatchVersion.Should().Be(new MatchVersion(1));
         match.Version.Should().Be(new MatchVersion(1));
         validationCalls.Should().Be(1);
+    }
+
+    [Theory(DisplayName = "Rejects commands before validation unless running.")]
+    [InlineData(MatchStatus.Created, CommandReason.MATCH_NOT_STARTED)]
+    [InlineData(MatchStatus.Finished, CommandReason.MATCH_FINISHED)]
+    [InlineData(MatchStatus.Aborted, CommandReason.MATCH_ABORTED)]
+    [Trait("Category", "Unit")]
+    public void CanNotExecuteOutsideRunningState(MatchStatus status, int statusCode)
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var version = new MatchVersion(1);
+
+        var command = new Mock<ICommand>(MockBehavior.Strict);
+        command.SetupGet(x => x.MatchId)
+            .Returns(matchId);
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Running);
+
+        var match = new MasterMatch(
+            matchId,
+            new GameTypeId(1),
+            state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+        match.Apply(new MatchEventsBatch(version, []));
+
+        state.SetupGet(x => x.Status)
+            .Returns(status);
+
+        // Act
+        var result = match.Execute(command.Object);
+
+        // Assert
+        var rejected = result.Should().BeOfType<RejectedResult>().Which;
+        rejected.StatusCode.Should().Be(statusCode);
+        rejected.MatchVersion.Should().Be(version);
+        match.Version.Should().Be(version);
+    }
+
+    [Theory(DisplayName = "Rejects unsupported match states with an exception.")]
+    [InlineData(MatchStatus.None)]
+    [InlineData((MatchStatus)123)]
+    [Trait("Category", "Unit")]
+    public void CanNotExecuteWithUnsupportedState(MatchStatus status)
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+
+        var command = new Mock<ICommand>(MockBehavior.Strict);
+        command.SetupGet(x => x.MatchId)
+            .Returns(matchId);
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(status);
+
+        var match = new MasterMatch(
+            matchId,
+            new GameTypeId(1),
+            state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() => match.Execute(command.Object));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Fact(DisplayName = "Checks match identity before the match state.")]
+    [Trait("Category", "Unit")]
+    public void CanNotExecuteForeignCommand()
+    {
+        // Arrange
+        var command = new Mock<ICommand>(MockBehavior.Strict);
+        command.SetupGet(x => x.MatchId)
+            .Returns(new MatchId(Guid.NewGuid()));
+
+        var match = new MasterMatch(
+            new(Guid.NewGuid()),
+            new GameTypeId(1),
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() => match.Execute(command.Object));
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Fact(DisplayName = "Checks for a null command before the match state.")]
+    [Trait("Category", "Unit")]
+    public void CanNotExecuteNullCommand()
+    {
+        // Arrange
+        var match = new MasterMatch(
+            new(Guid.NewGuid()),
+            new GameTypeId(1),
+            Mock.Of<IMatchState>(MockBehavior.Strict),
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() => match.Execute(null!));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
+        match.Version.Should().Be(MatchVersion.Default);
     }
 
     [Theory(DisplayName = "Cannot start an authoritative match outside the created state.")]

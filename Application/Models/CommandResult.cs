@@ -1,14 +1,82 @@
+using System.ComponentModel;
+
 using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
 
 namespace Centuriin.CardGame.Core.Application.Models;
 
 /// <summary>
 /// Reports the outcome of processing a match command.
 /// </summary>
-/// <param name="Status">
-/// The command outcome.
-/// </param>
-/// <param name="Version">
-/// The applied batch version on execution or the version at validation otherwise.
-/// </param>
-public sealed record CommandResult(CommandStatus Status, MatchVersion Version);
+public sealed record CommandResult
+{
+    /// <summary>
+    /// Gets the command outcome.
+    /// </summary>
+    public CommandStatus Status { get; }
+
+    /// <summary>
+    /// Gets the applied batch version on execution or the unchanged version otherwise.
+    /// </summary>
+    public MatchVersion Version { get; init; }
+
+    /// <summary>
+    /// Gets the rejection reason, or <see cref="CommandReason.NONE"/> on success.
+    /// </summary>
+    public int StatusCode { get; }
+
+    /// <summary>
+    /// Creates a result with the command outcome and match version.
+    /// </summary>
+    /// <param name="status">
+    /// The command outcome.
+    /// </param>
+    /// <param name="version">
+    /// The version associated with the outcome.
+    /// </param>
+    /// <param name="statusCode">
+    /// A positive code for rejection, or <see cref="CommandReason.NONE"/> otherwise.
+    /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="status"/> is undefined or <paramref name="statusCode"/> is
+    /// invalid for that outcome.
+    /// </exception>
+    public CommandResult(
+        CommandStatus status,
+        MatchVersion version,
+        int statusCode = CommandReason.NONE)
+    {
+        if (!Enum.IsDefined(status))
+        {
+            throw new InvalidEnumArgumentException(
+                nameof(status),
+                (int)status,
+                typeof(CommandStatus));
+        }
+        ValidateStatusAndCode(status, statusCode);
+
+        Status = status;
+        Version = version;
+        StatusCode = statusCode;
+    }
+
+    private static void ValidateStatusAndCode(CommandStatus status, int statusCode)
+    {
+        if (status is CommandStatus.None)
+        {
+            throw new ArgumentException(
+                $"{CommandStatus.None} not supported.",
+                nameof(status));
+        }
+
+        if (status is CommandStatus.Rejected)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(statusCode);
+        }
+
+        else if(status is CommandStatus.Executed or CommandStatus.Prepared)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(statusCode, CommandReason.NONE);
+        }
+    }
+}
