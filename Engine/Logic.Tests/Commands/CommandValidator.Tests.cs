@@ -21,13 +21,12 @@ public sealed class CommandValidatorTests
     public void CanBeCreated()
     {
         // Act
-        var exception = Record.Exception(() =>
-            new CommandValidator(
-                Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
-                Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict)));
+        var validator = new CommandValidator(
+            Mock.Of<ICoreLogger<CommandValidator>>(MockBehavior.Strict),
+            Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict));
 
         // Assert
-        exception.Should().BeNull();
+        validator.Should().NotBeNull();
     }
 
     [Fact(DisplayName = "Cannot be created without a logger.")]
@@ -58,7 +57,7 @@ public sealed class CommandValidatorTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Can validate registered rules in their configured order using the supplied state.")]
+    [Fact(DisplayName = "Checks registered rules in order with the supplied state.")]
     [Trait("Category", "Unit")]
     public void CanValidateRulesInOrder()
     {
@@ -71,12 +70,12 @@ public sealed class CommandValidatorTests
         var first = new Mock<ICommandRule>(MockBehavior.Strict);
         first.Setup(x => x.Check(command, state))
             .Callback(() => calls.Add("first"))
-            .Returns(true);
+            .Returns(CommandValidationResult.Passed);
 
         var second = new Mock<ICommandRule>(MockBehavior.Strict);
         second.Setup(x => x.Check(command, state))
             .Callback(() => calls.Add("second"))
-            .Returns(true);
+            .Returns(CommandValidationResult.Passed);
 
         var logger = new Mock<ICoreLogger<CommandValidator>>(MockBehavior.Strict);
         logger.Setup(x => x.IsEnabled(LogLevel.Debug))
@@ -88,14 +87,14 @@ public sealed class CommandValidatorTests
         validator.AddValidation(command.GetType(), [first.Object, second.Object]);
 
         // Act
-        var result = validator.IsValid(command);
+        var result = validator.Validate(command);
 
         // Assert
-        result.Should().BeTrue();
+        result.Should().Be(CommandValidationResult.Passed);
         calls.Should().Equal("first", "second");
     }
 
-    [Fact(DisplayName = "Can reject a command at the first failing rule without invoking later rules.")]
+    [Fact(DisplayName = "Returns the first refusal without invoking later rules.")]
     [Trait("Category", "Unit")]
     public void CanStopAtFirstFailingRule()
     {
@@ -104,11 +103,16 @@ public sealed class CommandValidatorTests
 
         var command = Mock.Of<ICommand>(MockBehavior.Strict);
 
-        var ruleCalls = 0;
+        var calls = new List<string>();
         var first = new Mock<ICommandRule>(MockBehavior.Strict);
         first.Setup(x => x.Check(command, state))
-            .Callback(() => ruleCalls++)
-            .Returns(false);
+            .Callback(() => calls.Add("first"))
+            .Returns(CommandValidationResult.Passed);
+
+        var second = new Mock<ICommandRule>(MockBehavior.Strict);
+        second.Setup(x => x.Check(command, state))
+            .Callback(() => calls.Add("second"))
+            .Returns(CommandValidationResult.Rejected(1207));
 
         var warningCalls = 0;
         var logger = new Mock<ICoreLogger<CommandValidator>>(MockBehavior.Strict);
@@ -122,14 +126,15 @@ public sealed class CommandValidatorTests
             state);
         validator.AddValidation(
             command.GetType(),
-            [first.Object, Mock.Of<ICommandRule>(MockBehavior.Strict)]);
+            [first.Object, second.Object, Mock.Of<ICommandRule>(MockBehavior.Strict)]);
 
         // Act
-        var result = validator.IsValid(command);
+        var result = validator.Validate(command);
 
         // Assert
-        result.Should().BeFalse();
-        ruleCalls.Should().Be(1);
+        result.IsValid.Should().BeFalse();
+        result.StatusCode.Should().Be(1207);
+        calls.Should().Equal("first", "second");
         warningCalls.Should().Be(1);
     }
 
@@ -150,10 +155,10 @@ public sealed class CommandValidatorTests
         validator.AddValidation(command.GetType(), []);
 
         // Act
-        var result = validator.IsValid(command);
+        var result = validator.Validate(command);
 
         // Assert
-        result.Should().BeTrue();
+        result.Should().Be(CommandValidationResult.Passed);
     }
 
     [Fact(DisplayName = "Cannot validate an unregistered command type.")]
@@ -169,7 +174,7 @@ public sealed class CommandValidatorTests
 
         // Act
         var exception = Record.Exception(() =>
-            validator.IsValid(command));
+            validator.Validate(command));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -186,7 +191,7 @@ public sealed class CommandValidatorTests
 
         // Act
         var exception = Record.Exception(() =>
-            validator.IsValid(null!));
+            validator.Validate(null!));
 
         // Assert
         exception.Should().BeOfType<ArgumentNullException>();
@@ -226,7 +231,7 @@ public sealed class CommandValidatorTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Cannot register a command type twice or replace its original validation.")]
+    [Fact(DisplayName = "Rejects duplicate registration and retains the original rules.")]
     [Trait("Category", "Unit")]
     public void CanNotRegisterDuplicateValidation()
     {
@@ -247,11 +252,12 @@ public sealed class CommandValidatorTests
             validator.AddValidation(
                 command.GetType(),
                 [Mock.Of<ICommandRule>(MockBehavior.Strict)]));
-        var isValid = validator.IsValid(command);
+
+        var result = validator.Validate(command);
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
-        isValid.Should().BeTrue();
+        result.Should().Be(CommandValidationResult.Passed);
     }
 
     [Fact(DisplayName = "Can propagate a rule failure without evaluating later rules.")]
@@ -280,7 +286,7 @@ public sealed class CommandValidatorTests
 
         // Act
         var exception = Record.Exception(() =>
-            validator.IsValid(command));
+            validator.Validate(command));
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();

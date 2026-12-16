@@ -58,14 +58,15 @@ public sealed class CommandValidator : ICommandValidator
     }
 
     /// <inheritdoc/>
-    public bool IsValid(ICommand command)
+    public CommandValidationResult Validate(ICommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
 
         if (!_validationMap.TryGetValue(command.GetType(), out var rules))
         {
             throw new InvalidOperationException(
-                $"Cannot validate command {command.GetType().Name}, no rules are registered.");
+                $"Cannot validate command {command.GetType().Name}, " +
+                "no rules are registered.");
         }
 
         if (_logger.IsEnabled(LogLevel.Debug))
@@ -77,27 +78,27 @@ public sealed class CommandValidator : ICommandValidator
 
         foreach (var rule in rules)
         {
-            if (rule.Check(command, _gameState))
-            {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug(
-                        "Rule {Rule} passed for command {Command}",
-                        rule.GetType().Name,
-                        command.GetType().Name);
-                }
-            }
-            else
+            var result = rule.Check(command, _gameState);
+
+            if (!result.IsValid)
             {
                 _logger.LogWarning(
                     "Rule {Rule} not passed for command {Command}",
                     rule.GetType().Name,
                     command.GetType().Name);
 
-                return false;
+                return result;
+            }
+
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug(
+                    "Rule {Rule} passed for command {Command}",
+                    rule.GetType().Name,
+                    command.GetType().Name);
             }
         }
 
-        return true;
+        return CommandValidationResult.Passed;
     }
 }

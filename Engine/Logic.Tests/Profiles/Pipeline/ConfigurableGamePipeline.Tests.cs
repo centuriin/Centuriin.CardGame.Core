@@ -14,9 +14,20 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Tests.Profiles.Pipeline;
 
 public sealed class ConfigurableGamePipelineTests
 {
-    [Fact(DisplayName = "Can be created as an empty pipeline.")]
+    [Fact(DisplayName = "Can be created without system registrations.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
+    {
+        // Act
+        var exception = Record.Exception(() => new ConfigurableGamePipeline());
+
+        // Assert
+        exception.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Freezes an empty system registration set.")]
+    [Trait("Category", "Unit")]
+    public void CanFreezeWithoutSystems()
     {
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
@@ -40,10 +51,12 @@ public sealed class ConfigurableGamePipelineTests
         pipeline.Add<DefaultTurnFlowSystem>();
         pipeline.AddAfter<DefaultSetupTurnFlowSystem, DefaultDealerSystem>();
         pipeline.AddBefore<DefaultTurnFlowSystem, DefaultCardMovementSystem>();
-        var systems = pipeline.Freeze();
+        var systemTypes = pipeline.Freeze()
+            .Select(x => x.SystemType)
+            .ToArray();
 
         // Assert
-        systems.Select(x => x.SystemType).Should().Equal(
+        systemTypes.Should().Equal(
             typeof(DefaultSetupTurnFlowSystem),
             typeof(DefaultDealerSystem),
             typeof(DefaultCardMovementSystem),
@@ -65,9 +78,10 @@ public sealed class ConfigurableGamePipelineTests
         pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>()
             .ForEvent<CardDealtEvent>();
         var systems = pipeline.Freeze().ToArray();
+        var systemTypes = systems.Select(x => x.SystemType).ToArray();
 
         // Assert
-        systems.Select(x => x.SystemType).Should().Equal(
+        systemTypes.Should().Equal(
             typeof(DefaultSetupTurnFlowSystem),
             typeof(DefaultCardMovementSystem),
             typeof(DefaultTurnFlowSystem));
@@ -123,14 +137,8 @@ public sealed class ConfigurableGamePipelineTests
         var configured = pipeline.Freeze().Single();
 
         // Act
-        foreach (var subscribe in configured.ConsumingSubscriptions)
-        {
-            subscribe(consuming.Object, system);
-        }
-        foreach (var subscribe in configured.ProducingSubscriptions)
-        {
-            subscribe(producing.Object, system);
-        }
+        configured.ConsumingSubscriptions.Single()(consuming.Object, system);
+        configured.ProducingSubscriptions.Single()(producing.Object, system);
 
         // Assert
         registrations.Should().Equal("consume", "produce");
@@ -145,18 +153,19 @@ public sealed class ConfigurableGamePipelineTests
 
         // Act
         pipeline.UseDefaultProfile();
-        var systems = pipeline.Freeze();
+        var registrations = pipeline.Freeze()
+            .Select(x => (
+                x.SystemType,
+                x.ConsumingSubscriptions.Count,
+                x.ProducingSubscriptions.Count))
+            .ToArray();
 
         // Assert
-        systems.Select(x => (
-            x.SystemType,
-            x.ConsumingSubscriptions.Count,
-            x.ProducingSubscriptions.Count))
-            .Should().Equal(
-                (typeof(DefaultSetupTurnFlowSystem), 0, 1),
-                (typeof(DefaultDealerSystem), 0, 1),
-                (typeof(DefaultTurnFlowSystem), 2, 2),
-                (typeof(DefaultCardMovementSystem), 1, 0));
+        registrations.Should().Equal(
+            (typeof(DefaultSetupTurnFlowSystem), 0, 1),
+            (typeof(DefaultDealerSystem), 0, 1),
+            (typeof(DefaultTurnFlowSystem), 2, 2),
+            (typeof(DefaultCardMovementSystem), 1, 0));
     }
 
     [Fact(DisplayName = "Cannot configure the same system twice.")]
@@ -274,28 +283,89 @@ public sealed class ConfigurableGamePipelineTests
         exception.Should().BeOfType<InvalidOperationException>();
     }
 
-    [Fact(DisplayName = "Cannot change system order after the pipeline is frozen.")]
+    [Fact(DisplayName = "Cannot append a system to a frozen pipeline.")]
     [Trait("Category", "Unit")]
-    public void CanNotChangeFrozenPipeline()
+    public void CanNotAppendToFrozenPipeline()
     {
         // Arrange
         var pipeline = new ConfigurableGamePipeline();
         pipeline.Add<DefaultDealerSystem>();
         _ = pipeline.Freeze();
 
-        Action[] changes = [
-            () => pipeline.Add<DefaultCardMovementSystem>(),
-            () => pipeline.AddAfter<DefaultDealerSystem, DefaultCardMovementSystem>(),
-            () => pipeline.AddBefore<DefaultDealerSystem, DefaultCardMovementSystem>(),
-            () => pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>(),
-            () => pipeline.UseDefaultProfile()
-        ];
-
         // Act
-        var exceptions = changes.Select(change => Record.Exception(change)).ToArray();
+        var exception = Record.Exception(() =>
+            pipeline.Add<DefaultCardMovementSystem>());
 
         // Assert
-        exceptions.Should().AllBeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<InvalidOperationException>();
+    }
+
+    [Fact(DisplayName = "Cannot insert after a system in a frozen pipeline.")]
+    [Trait("Category", "Unit")]
+    public void CanNotInsertAfterSystemInFrozenPipeline()
+    {
+        // Arrange
+        var pipeline = new ConfigurableGamePipeline();
+        pipeline.Add<DefaultDealerSystem>();
+        _ = pipeline.Freeze();
+
+        // Act
+        var exception = Record.Exception(() =>
+            pipeline.AddAfter<DefaultDealerSystem, DefaultCardMovementSystem>());
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+    }
+
+    [Fact(DisplayName = "Cannot insert before a system in a frozen pipeline.")]
+    [Trait("Category", "Unit")]
+    public void CanNotInsertBeforeSystemInFrozenPipeline()
+    {
+        // Arrange
+        var pipeline = new ConfigurableGamePipeline();
+        pipeline.Add<DefaultDealerSystem>();
+        _ = pipeline.Freeze();
+
+        // Act
+        var exception = Record.Exception(() =>
+            pipeline.AddBefore<DefaultDealerSystem, DefaultCardMovementSystem>());
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+    }
+
+    [Fact(DisplayName = "Cannot replace a system in a frozen pipeline.")]
+    [Trait("Category", "Unit")]
+    public void CanNotReplaceSystemInFrozenPipeline()
+    {
+        // Arrange
+        var pipeline = new ConfigurableGamePipeline();
+        pipeline.Add<DefaultDealerSystem>();
+        _ = pipeline.Freeze();
+
+        // Act
+        var exception = Record.Exception(() =>
+            pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>());
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
+    }
+
+    [Fact(DisplayName = "Cannot apply the default profile to a frozen pipeline.")]
+    [Trait("Category", "Unit")]
+    public void CanNotApplyDefaultProfileToFrozenPipeline()
+    {
+        // Arrange
+        var pipeline = new ConfigurableGamePipeline();
+        pipeline.Add<DefaultDealerSystem>();
+        _ = pipeline.Freeze();
+
+        // Act
+        var exception = Record.Exception(() =>
+            pipeline.UseDefaultProfile());
+
+        // Assert
+        exception.Should().BeOfType<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "Cannot add subscriptions through a retained builder after freezing.")]

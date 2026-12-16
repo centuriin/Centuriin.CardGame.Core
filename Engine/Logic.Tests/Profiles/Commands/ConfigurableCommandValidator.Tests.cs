@@ -18,11 +18,10 @@ public sealed class ConfigurableCommandValidatorTests
     public void CanBeCreated()
     {
         // Act
-        var exception = Record.Exception(() =>
-            new ConfigurableCommandValidator());
-            
+        var exception = Record.Exception(() => new ConfigurableCommandValidator());
+
         // Assert
-       exception.Should().BeNull();
+        exception.Should().BeNull();
     }
 
     [Fact(DisplayName = "Freezes an empty registration set.")]
@@ -35,7 +34,7 @@ public sealed class ConfigurableCommandValidatorTests
         // Act
         var built = builder.Freeze();
 
-        // Act and assert
+        // Assert
         built.Should().BeEmpty();
     }
 
@@ -70,12 +69,18 @@ public sealed class ConfigurableCommandValidatorTests
             .Returns(secondSpecific);
 
         // Act
-        var built = builder.Freeze();
+        var factories = builder.Freeze()[typeof(ICommand)];
+        ICommandRule[] rules =
+        [
+            factories[0](factory.Object),
+            factories[1](factory.Object),
+            factories[2](factory.Object),
+            factories[3](factory.Object)
+        ];
 
-        // Act and assert
-        built[typeof(ICommand)]
-            .Select(create => create(factory.Object))
-            .Should().Equal(general, secondGeneral, specific, secondSpecific);
+        // Assert
+        factories.Should().HaveCount(4);
+        rules.Should().Equal(general, secondGeneral, specific, secondSpecific);
     }
 
     [Fact(DisplayName = "Cannot register the same command validation twice.")]

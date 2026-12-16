@@ -12,22 +12,23 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
 public sealed class ActorIsActivePlayerRule : ICommandRule<ICommand>
 {
     /// <inheritdoc/>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="gameState"/> is <see langword="null"/>.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// The command actor matches zero or multiple player entities.
-    /// </exception>
-    public bool Check(ICommand command, IReadOnlyMatchState gameState)
+    public CommandValidationResult Check(ICommand command, IReadOnlyMatchState gameState)
     {
+        ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(gameState);
 
-        var actorEntityId = gameState.Entities
+        var actor = gameState.Entities
             .Query<Player>()
             .WithComponent((PlayerIdentifierComponent x) => x.PlayerId == command.Actor)
-            .Select(x => x.Id)
-            .Single();
+            .SingleOrDefault();
 
-        return gameState.TurnAutomat.ActivePlayer == actorEntityId;
+        if (actor is null)
+        {
+            return CommandValidationResult.Rejected(CommandReason.UNKNOWN_ACTOR);
+        }
+
+        return gameState.TurnAutomat.ActivePlayer == actor.Id
+            ? CommandValidationResult.Passed
+            : CommandValidationResult.Rejected(CommandReason.NOT_ACTIVE_PLAYER);
     }
 }

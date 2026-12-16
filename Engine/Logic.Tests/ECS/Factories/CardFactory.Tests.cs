@@ -46,10 +46,11 @@ public sealed class CardFactoryTests
 
         // Act
         var entities = factory.Create(firstTemplate, secondTemplate);
+        var entityIds = entities.Select(entity => entity.Id).ToArray();
 
         // Assert
         provider.Invocations.Should().HaveCount(2);
-        entities.Select(x => x.Id).Should().Equal(ids);
+        entityIds.Should().Equal(ids);
         entities[0].Get<OwnerComponent>().Should().Be(firstOwner);
         entities[1].Get<OwnerComponent>().Should().Be(secondOwner);
         entities[0].Get<TemplateComponent>().TemplateId.Should().Be(firstTemplate.Id);

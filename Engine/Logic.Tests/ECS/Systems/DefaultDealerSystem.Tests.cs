@@ -87,15 +87,19 @@ public sealed class DefaultDealerSystemTests
 
         // Act
         system.OnEvent(new MatchStartedEvent(matchId), state.Object, writer.Object);
+        var firstHand = events.Where(e => e.NewZoneId == new EntityId(20))
+            .Select(e => e.CardId)
+            .ToArray();
+        var secondHand = events.Where(e => e.NewZoneId == new EntityId(21))
+            .Select(e => e.CardId)
+            .ToArray();
 
         // Assert
         events.Should().HaveCount(4);
         events.Should().OnlyContain(e => e.MatchId == matchId);
         events.Should().OnlyContain(e => e.Position == 0);
-        events.Where(e => e.NewZoneId == new EntityId(20)).Select(e => e.CardId)
-            .Should().BeEquivalentTo(new EntityId[] { new(1), new(2) });
-        events.Where(e => e.NewZoneId == new EntityId(21)).Select(e => e.CardId)
-            .Should().BeEquivalentTo(new EntityId[] { new(3), new(4) });
+        firstHand.Should().BeEquivalentTo(new EntityId[] { new(1), new(2) });
+        secondHand.Should().BeEquivalentTo(new EntityId[] { new(3), new(4) });
         cards[2].Get<OwnerComponent>().CurrentOwnerId.Should().Be(EntityId.Default);
     }
 
@@ -143,13 +147,16 @@ public sealed class DefaultDealerSystemTests
 
         // Act
         system.OnEvent(new MatchStartedEvent(new(Guid.NewGuid())), state.Object, writer.Object);
+        var dealtCards = events.Select(e => e.CardId).ToArray();
+        var firstHandCount = events.Count(e => e.NewZoneId == new EntityId(20));
+        var secondHandCount = events.Count(e => e.NewZoneId == new EntityId(21));
 
         // Assert
-        events.Select(e => e.CardId).Should().OnlyHaveUniqueItems().And.HaveCount(4);
+        dealtCards.Should().OnlyHaveUniqueItems().And.HaveCount(4);
         events.Should().OnlyContain(e => e.Position == 0);
         events.Should().OnlyContain(e => e.CardId.Value >= 1 && e.CardId.Value <= 6);
-        events.Count(e => e.NewZoneId == new EntityId(20)).Should().Be(2);
-        events.Count(e => e.NewZoneId == new EntityId(21)).Should().Be(2);
+        firstHandCount.Should().Be(2);
+        secondHandCount.Should().Be(2);
     }
 
     [Fact(DisplayName = "Can ignore zones that do not request initial cards.")]

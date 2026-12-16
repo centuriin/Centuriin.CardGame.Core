@@ -191,14 +191,25 @@ public abstract class MatchBase : IMatch
                 $" current match id {Id.Value}");
         }
 
-        ThrowIfNotRunning();
-
-        if (!_commandValidator.IsValid(command))
+        if (State.Status is not MatchStatus.Running)
         {
-            return new RejectedResult(Version);
+            return new RejectedResult(
+                Version,
+                State.Status switch
+                {
+                    MatchStatus.Created => CommandReason.MATCH_NOT_STARTED,
+                    MatchStatus.Finished => CommandReason.MATCH_FINISHED,
+                    MatchStatus.Aborted => CommandReason.MATCH_ABORTED,
+                    _ => throw new InvalidOperationException(
+                        $"Invalid match status {State.Status}.")
+                });
         }
 
-        return ExecuteCore(command);
+        var validation = _commandValidator.Validate(command);
+
+        return validation.IsValid
+            ? ExecuteCore(command)
+            : new RejectedResult(Version, validation.StatusCode);
     }
 
     /// <summary>

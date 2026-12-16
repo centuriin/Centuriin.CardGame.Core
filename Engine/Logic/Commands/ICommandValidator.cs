@@ -17,15 +17,16 @@ public interface ICommandValidator
     /// The command to process.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the command passes validation.
+    /// A successful validation result or the first reason for rejection.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// No validation rules were registered for the command's concrete type.
+    /// The command's concrete type is not registered, or a rule found an invalid
+    /// match state.
     /// </exception>
-    public bool IsValid(ICommand command);
+    public CommandValidationResult Validate(ICommand command);
 
     /// <summary>
     /// Registers the ordered validation rules for a command type.

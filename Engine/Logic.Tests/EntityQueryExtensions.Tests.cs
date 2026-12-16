@@ -36,10 +36,12 @@ public sealed class EntityQueryExtensionsTests
         EditableEntity<Card>[] cards = [new(new Card(new(2))), new(owned)];
 
         // Act
-        var result = cards.WithComponent<Card, OwnerComponent>().ToArray();
+        var result = cards.WithComponent<Card, OwnerComponent>()
+            .Select(x => x.Entity)
+            .ToArray();
 
         // Assert
-        result.Select(x => x.Entity).Should().Equal(owned);
+        result.Should().Equal(owned);
     }
 
     [Fact(DisplayName = "Can filter component values without evaluating missing components.")]
