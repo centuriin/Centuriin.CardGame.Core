@@ -1,4 +1,3 @@
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
@@ -18,7 +17,7 @@ public sealed class MatchSnapshotLoaderTests
     public void CanBeCreated()
     {
         // Arrange
-        var accessor = Mock.Of<IMatchContextAccessor<IMatchSnapshotContext>>(
+        var accessor = Mock.Of<IMatchContextAccessor<MatchSnapshotContext>>(
             MockBehavior.Strict);
 
         // Act
@@ -49,7 +48,7 @@ public sealed class MatchSnapshotLoaderTests
         var snapshot = Mock.Of<IMatchSnapshot>(MockBehavior.Strict);
         var context = new MatchSnapshotContext(snapshot);
 
-        var accessor = new Mock<IMatchContextAccessor<IMatchSnapshotContext>>(
+        var accessor = new Mock<IMatchContextAccessor<MatchSnapshotContext>>(
             MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context);
@@ -75,7 +74,7 @@ public sealed class MatchSnapshotLoaderTests
     public async Task CanNotLoadWithoutMatchAsync()
     {
         // Arrange
-        var accessor = Mock.Of<IMatchContextAccessor<IMatchSnapshotContext>>(
+        var accessor = Mock.Of<IMatchContextAccessor<MatchSnapshotContext>>(
             MockBehavior.Strict);
         var loader = new MatchSnapshotLoader(accessor);
         var token = TestContext.Current.CancellationToken;
@@ -96,7 +95,7 @@ public sealed class MatchSnapshotLoaderTests
             TestContext.Current.CancellationToken);
         cancellation.Cancel();
 
-        var accessor = Mock.Of<IMatchContextAccessor<IMatchSnapshotContext>>(
+        var accessor = Mock.Of<IMatchContextAccessor<MatchSnapshotContext>>(
             MockBehavior.Strict);
         var loader = new MatchSnapshotLoader(accessor);
         var match = Mock.Of<IMatch>(MockBehavior.Strict);
@@ -118,7 +117,7 @@ public sealed class MatchSnapshotLoaderTests
         var token = TestContext.Current.CancellationToken;
         var match = Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict);
 
-        var accessor = new Mock<IMatchContextAccessor<IMatchSnapshotContext>>(
+        var accessor = new Mock<IMatchContextAccessor<MatchSnapshotContext>>(
             MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ThrowsAsync(new KeyNotFoundException());
@@ -143,7 +142,7 @@ public sealed class MatchSnapshotLoaderTests
         var snapshot = Mock.Of<IMatchSnapshot>(MockBehavior.Strict);
         var context = new MatchSnapshotContext(snapshot);
 
-        var accessor = new Mock<IMatchContextAccessor<IMatchSnapshotContext>>(
+        var accessor = new Mock<IMatchContextAccessor<MatchSnapshotContext>>(
             MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context);

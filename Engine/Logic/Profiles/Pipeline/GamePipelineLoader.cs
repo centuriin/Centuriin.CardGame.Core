@@ -2,16 +2,19 @@
 using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Profiles.Pipeline;
+
+using IMatchGameProfileAccessor = IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>;
 
 /// <summary>
 /// Creates configured match systems and registers their event subscriptions.
 /// </summary>
 public sealed class GamePipelineLoader : IMatchLoader
 {
-    private readonly IMatchContextAccessor<IGameProfileContext> _profileContextAccessor;
+    private readonly IMatchGameProfileAccessor _profileContextAccessor;
     private readonly IConsumingSubscriberDispatcher _consumingDispatcher;
     private readonly IProducingSubscriberDispatcher _producingDispatcher;
     private readonly ISystemFactory _systemFactory;
@@ -38,7 +41,7 @@ public sealed class GamePipelineLoader : IMatchLoader
     /// <see langword="null"/>.
     /// </exception>
     public GamePipelineLoader(
-        IMatchContextAccessor<IGameProfileContext> profileContextAccessor,
+        IMatchGameProfileAccessor profileContextAccessor,
         IConsumingSubscriberDispatcher consumingDispatcher,
         IProducingSubscriberDispatcher producingDispatcher,
         ISystemFactory systemFactory)
@@ -61,7 +64,10 @@ public sealed class GamePipelineLoader : IMatchLoader
     {
         token.ThrowIfCancellationRequested();
 
-        var profile = (await _profileContextAccessor.GetContextAsync(match.Id, token))
+        var profile = 
+            (await _profileContextAccessor.GetContextAsync(
+                new(match.Id), 
+                token))
             .Profile;
 
         profile.Configure(_configurableGamePipeline);

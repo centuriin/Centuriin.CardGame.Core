@@ -9,7 +9,6 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 public static partial class ApplicationRegistrations
 {
-    // Todo
     /// <summary>
     /// Registers replica sessions and remote match context accessors.
     /// </summary>
@@ -33,8 +32,8 @@ public static partial class ApplicationRegistrations
                 MatchSessionFactory<ReplicaMatch>>("scoped")
 
             .AddKeyedScoped(
-                typeof(IMatchContextAccessor<>),
+                typeof(IMatchContextAccessor<,>),
                 "scoped",
-                typeof(ReplicaContextAccessor<>));
+                typeof(ReplicaContextAccessor<,>));
     }
 }

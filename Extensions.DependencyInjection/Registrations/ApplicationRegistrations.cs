@@ -48,8 +48,8 @@ public static partial class ApplicationRegistrations
         services
             .AddModules(options.Modules)
             .AddSingleton(
-                typeof(IMatchContextAccessor<>),
-                typeof(ScopedGameContextAccessor<>))
+                typeof(IMatchContextAccessor<,>),
+                typeof(ScopedGameContextAccessor<,>))
 
             .AddSingleton<IMatchSessionFactory, ScopedGameSessionFactory>()
 

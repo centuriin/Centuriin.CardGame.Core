@@ -3,6 +3,7 @@ using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
@@ -11,16 +12,16 @@ namespace Centuriin.CardGame.Core.Application.Logic.Context.Master;
 /// <summary>
 /// Loads or creates the match snapshot.
 /// </summary>
-public sealed class MasterSnapshotContextAccessor :
-    IMatchContextAccessor<IMatchSnapshotContext>
+public sealed class MasterMatchSnapshotContextAccessor :
+    IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>
 {
     private readonly IMatchDescriptionRepository _descriptionRepository;
     private readonly IMatchSnapshotsRepository _snapshotsRepository;
     private readonly IMatchInitializer _gameInitializer;
-    private readonly ICoreLogger<MasterSnapshotContextAccessor> _logger;
+    private readonly ICoreLogger<MasterMatchSnapshotContextAccessor> _logger;
 
     /// <summary>
-    /// Creates a <see cref="MasterSnapshotContextAccessor"/>.
+    /// Creates a <see cref="MasterMatchSnapshotContextAccessor"/>.
     /// </summary>
     /// <param name="descriptionRepository">
     /// The match description repository.
@@ -39,11 +40,11 @@ public sealed class MasterSnapshotContextAccessor :
     /// <paramref name="gameInitializer"/>, or <paramref name="logger"/> is
     /// <see langword="null"/>.
     /// </exception>
-    public MasterSnapshotContextAccessor(
+    public MasterMatchSnapshotContextAccessor(
         IMatchDescriptionRepository descriptionRepository,
         IMatchSnapshotsRepository snapshotsRepository,
         IMatchInitializer gameInitializer,
-        ICoreLogger<MasterSnapshotContextAccessor> logger)
+        ICoreLogger<MasterMatchSnapshotContextAccessor> logger)
     {
         ArgumentNullException.ThrowIfNull(descriptionRepository);
         _descriptionRepository = descriptionRepository;
@@ -62,28 +63,24 @@ public sealed class MasterSnapshotContextAccessor :
     /// <exception cref="InvalidOperationException">
     /// Neither a snapshot nor a description exists for the match.
     /// </exception>
-    public async Task<IMatchSnapshotContext> GetContextAsync(
-        MatchId matchId,
+    public async Task<MatchSnapshotContext> GetContextAsync(
+        MatchSnapshotContextRequest request,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var snapshot = await _snapshotsRepository.FindAsync(matchId, token);
+        var snapshot = await _snapshotsRepository.FindAsync(request.MatchId, token);
 
         if (snapshot is not null)
         {
             _logger.LogDebug("State context loaded from match snapshot");
 
-            return new Context
-            {
-                MatchId = matchId,
-                Snapshot = snapshot,
-            };
+            return new(request.MatchId, snapshot);
         }
 
-        var description = await _descriptionRepository.FindAsync(matchId, token)
+        var description = await _descriptionRepository.FindAsync(request.MatchId, token)
             ?? throw new InvalidOperationException(
-                $"Can't find match description for match: {matchId.Value}");
+                $"Can't find match description for match: {request.MatchId.Value}");
 
         var context = await _gameInitializer.InitializeAsync(description, token);
 
@@ -100,17 +97,6 @@ public sealed class MasterSnapshotContextAccessor :
 
         _logger.LogDebug("State context initialized and stored");
 
-        return new Context
-        {
-            MatchId = matchId,
-            Snapshot = initialSnapshot
-        };
-    }
-
-    private sealed class Context : IMatchSnapshotContext
-    {
-        public required MatchId MatchId { get; init; }
-
-        public required IMatchSnapshot Snapshot { get; init; }
+        return new(request.MatchId, initialSnapshot);
     }
 }

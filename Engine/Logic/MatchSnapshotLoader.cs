@@ -1,15 +1,18 @@
 ﻿using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 
 namespace Centuriin.CardGame.Core.Engine.Logic;
+
+using IMatchSnapshotAccessor = IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>;
 
 /// <summary>
 /// Initializes a match from its saved snapshot.
 /// </summary>
 public sealed class MatchSnapshotLoader : IMatchLoader
 {
-    private readonly IMatchContextAccessor<IMatchSnapshotContext> _snapshotContextAccessor;
+    private readonly IMatchSnapshotAccessor _snapshotContextAccessor;
 
     /// <summary>
     /// Creates a <see cref="MatchSnapshotLoader"/>.
@@ -20,8 +23,7 @@ public sealed class MatchSnapshotLoader : IMatchLoader
     /// <exception cref="ArgumentNullException">
     /// <paramref name="snapshotContextAccessor"/> is <see langword="null"/>.
     /// </exception>
-    public MatchSnapshotLoader(
-        IMatchContextAccessor<IMatchSnapshotContext> snapshotContextAccessor)
+    public MatchSnapshotLoader(IMatchSnapshotAccessor snapshotContextAccessor)
     {
         ArgumentNullException.ThrowIfNull(snapshotContextAccessor);
         _snapshotContextAccessor = snapshotContextAccessor;
@@ -37,7 +39,9 @@ public sealed class MatchSnapshotLoader : IMatchLoader
 
         token.ThrowIfCancellationRequested();
 
-        var context = await _snapshotContextAccessor.GetContextAsync(match.Id, token);
+        var context = await _snapshotContextAccessor.GetContextAsync(
+            new(match.Id), 
+            token);
 
         match.LoadSnapshot(context.Snapshot);
     }

@@ -1,4 +1,3 @@
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Logic.Profiles.Pipeline;
@@ -27,7 +26,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
@@ -59,7 +58,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 null!,
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
@@ -75,7 +74,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
@@ -91,7 +90,7 @@ public sealed class GamePipelineLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 null!));
@@ -127,11 +126,11 @@ public sealed class GamePipelineLoaderTests
                     .ForEvent<CardDealtEvent>();
             });
 
-        var context = new Mock<IGameProfileContext>(MockBehavior.Strict);
+        var context = new Mock<MatchGameProfileContext>(MockBehavior.Strict);
         context.SetupGet(x => x.Profile)
             .Returns(profile.Object);
 
-        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        var accessor = new Mock<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context.Object);
 
@@ -182,7 +181,7 @@ public sealed class GamePipelineLoaderTests
         var match = Mock.Of<IMatch>(MockBehavior.Strict);
 
         var loader = new GamePipelineLoader(
-            Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+            Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<ISystemFactory>(MockBehavior.Strict));
@@ -205,7 +204,7 @@ public sealed class GamePipelineLoaderTests
 
         var match = Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict);
 
-        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        var accessor = new Mock<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
             .Throws<InvalidOperationException>();
 

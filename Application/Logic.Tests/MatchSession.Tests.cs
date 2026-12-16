@@ -2,7 +2,6 @@ using System.Collections;
 
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Application.Models.Events;
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Context;
@@ -44,7 +43,7 @@ public sealed class MatchSessionTests
         // Act
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict));
@@ -63,7 +62,7 @@ public sealed class MatchSessionTests
         // Act
         var exception = Record.Exception(() => new MatchSession(
             null!,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict)));
@@ -94,7 +93,7 @@ public sealed class MatchSessionTests
         // Act
         var exception = Record.Exception(() => new MatchSession(
             Mock.Of<IMatch>(MockBehavior.Strict),
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             null!));
 
@@ -141,7 +140,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             dispatcher.Object);
 
@@ -201,7 +200,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             dispatcher.Object);
 
@@ -257,7 +256,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             dispatcher.Object);
 
@@ -284,7 +283,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             Mock.Of<IMatch>(MockBehavior.Strict),
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict));
@@ -307,7 +306,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             Mock.Of<IMatch>(MockBehavior.Strict),
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict));
@@ -331,7 +330,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             Mock.Of<IMatch>(MockBehavior.Strict),
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict));
@@ -361,7 +360,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict));
@@ -392,7 +391,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             Mock.Of<IApplicationDispatcher<IMatchApplicationEvent>>(
                 MockBehavior.Strict));
@@ -437,7 +436,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             dispatcher.Object);
 
@@ -488,7 +487,7 @@ public sealed class MatchSessionTests
 
         using var session = new MatchSession(
             match.Object,
-            Mock.Of<IMatchContextAccessor<IRestorationContext>>(
+            Mock.Of<IMatchContextAccessor<MatchRestorationContext>>(
                 MockBehavior.Strict),
             dispatcher.Object);
 

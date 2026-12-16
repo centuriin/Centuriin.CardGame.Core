@@ -5,6 +5,7 @@ using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -52,14 +53,14 @@ public static partial class ApplicationRegistrations
     private static IServiceCollection AddContexts(this IServiceCollection services) =>
         services
             .AddKeyedScoped<
-                IMatchContextAccessor<IMatchSnapshotContext>,
-                MasterSnapshotContextAccessor>("scoped")
+                IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>,
+                MasterMatchSnapshotContextAccessor>("scoped")
 
             .AddKeyedScoped<
-                IMatchContextAccessor<IGameProfileContext>,
-                MasterGameProfileContextAccessor>("scoped")
+                IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>,
+                MasterMatchGameProfileContextAccessor>("scoped")
 
             .AddKeyedScoped<
-                IMatchContextAccessor<IRestorationContext>,
-                MasterRestorationContextAccessor>("scoped");
+                IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>,
+                MasterMatchRestorationContextAccessor>("scoped");
 }

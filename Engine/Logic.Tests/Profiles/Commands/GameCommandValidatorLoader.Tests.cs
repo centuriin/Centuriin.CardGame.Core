@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Engine.Logic.Commands;
 using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Profiles.Commands;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
@@ -29,7 +28,7 @@ public sealed class GameCommandValidatorLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
@@ -59,7 +58,7 @@ public sealed class GameCommandValidatorLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
@@ -74,7 +73,7 @@ public sealed class GameCommandValidatorLoaderTests
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+                Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
                 Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
                 null!));
 
@@ -102,11 +101,11 @@ public sealed class GameCommandValidatorLoaderTests
                 builder.AddValidation<ICommand>();
             });
 
-        var context = new Mock<IGameProfileContext>(MockBehavior.Strict);
+        var context = new Mock<MatchGameProfileContext>(MockBehavior.Strict);
         context.SetupGet(x => x.Profile)
             .Returns(profile.Object);
 
-        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        var accessor = new Mock<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token))
             .ReturnsAsync(context.Object);
 
@@ -151,7 +150,7 @@ public sealed class GameCommandValidatorLoaderTests
         var match = Mock.Of<IMatch>(MockBehavior.Strict);
 
         var loader = new GameCommandValidatorLoader(
-            Mock.Of<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict),
+            Mock.Of<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict),
             Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
@@ -173,7 +172,7 @@ public sealed class GameCommandValidatorLoaderTests
 
         var match = Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict);
 
-        var accessor = new Mock<IMatchContextAccessor<IGameProfileContext>>(MockBehavior.Strict);
+        var accessor = new Mock<IMatchContextAccessor<MatchGameProfileContext>>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(matchId, token).Result)
             .Throws<InvalidOperationException>();
 

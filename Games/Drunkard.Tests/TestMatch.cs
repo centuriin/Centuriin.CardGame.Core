@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Drunkard.Commands;
 using Centuriin.CardGame.Core.Engine.Logic;
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
@@ -225,9 +224,9 @@ internal sealed class TestMatch : IDisposable
 
             var services = new ServiceCollection()
                 .AddCardGameEngine()
-                .AddSingleton<IMatchContextAccessor<IGameProfileContext>>(
+                .AddSingleton<IMatchContextAccessor<MatchGameProfileContext>>(
                     new ProfileContextAccessor())
-                .AddSingleton<IMatchContextAccessor<IMatchSnapshotContext>>(
+                .AddSingleton<IMatchContextAccessor<MatchSnapshotContext>>(
                     new SnapshotContextAccessor(scenario, deck))
                 .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
                 .AddSingleton<IRandomProvider>(new TestRandomProvider(shuffleOrder))
@@ -256,19 +255,19 @@ internal sealed class TestMatch : IDisposable
     }
 
     private sealed class ProfileContextAccessor :
-        IMatchContextAccessor<IGameProfileContext>
+        IMatchContextAccessor<MatchGameProfileContext>
     {
         private readonly IGameProfile _profile = new GameModule().GameProfile;
 
-        public Task<IGameProfileContext> GetContextAsync(MatchId matchId, CancellationToken token) =>
-            Task.FromResult<IGameProfileContext>(new ProfileContext(matchId, _profile));
+        public Task<MatchGameProfileContext> GetContextAsync(MatchId matchId, CancellationToken token) =>
+            Task.FromResult<MatchGameProfileContext>(new ProfileContext(matchId, _profile));
 
         private sealed record ProfileContext(MatchId MatchId, IGameProfile Profile) :
-            IGameProfileContext;
+            MatchGameProfileContext;
     }
 
     private sealed class SnapshotContextAccessor :
-        IMatchContextAccessor<IMatchSnapshotContext>
+        IMatchContextAccessor<MatchSnapshotContext>
     {
         private readonly TestScenario? _scenario;
         private readonly ImmutableArray<TestCard> _deck;
@@ -283,7 +282,7 @@ internal sealed class TestMatch : IDisposable
             _deck = deck;
         }
 
-        public Task<IMatchSnapshotContext> GetContextAsync(
+        public Task<MatchSnapshotContext> GetContextAsync(
             MatchId matchId,
             CancellationToken token)
         {
@@ -311,7 +310,7 @@ internal sealed class TestMatch : IDisposable
                 new TurnOrder([], []),
                 entities);
 
-            return Task.FromResult<IMatchSnapshotContext>(
+            return Task.FromResult<MatchSnapshotContext>(
                 new MatchSnapshotContext(snapshot));
         }
     }

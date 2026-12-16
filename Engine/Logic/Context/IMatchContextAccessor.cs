@@ -1,5 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.Models;
-using Centuriin.CardGame.Core.Engine.Models.Context;
+﻿using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Context;
 
@@ -9,14 +9,18 @@ namespace Centuriin.CardGame.Core.Engine.Logic.Context;
 /// <typeparam name="TContext">
 /// The match context type to load.
 /// </typeparam>
-public interface IMatchContextAccessor<TContext>
+/// <typeparam name="TRequest">
+/// The context request type.
+/// </typeparam>
+public interface IMatchContextAccessor<TRequest, TContext>
+    where TRequest : IMatchContextRequest<TContext>
     where TContext : IMatchContext
 {
     /// <summary>
     /// Loads the context associated with a match.
     /// </summary>
-    /// <param name="matchId">
-    /// The match identifier.
+    /// <param name="request">
+    /// The request.
     /// </param>
     /// <param name="token">
     /// The cancellation token.
@@ -27,5 +31,5 @@ public interface IMatchContextAccessor<TContext>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public Task<TContext> GetContextAsync(MatchId matchId, CancellationToken token);
+    public Task<TContext> GetContextAsync(TRequest request, CancellationToken token);
 }

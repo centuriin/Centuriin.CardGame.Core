@@ -179,7 +179,7 @@ public sealed class ActorIsActivePlayerRuleTests
         var rule = new ActorIsActivePlayerRule();
 
         // Act
-        var exception = Record.Exception(() => 
+        var exception = Record.Exception(() =>
             rule.Check(null!, Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict)));
 
         // Assert
@@ -194,7 +194,7 @@ public sealed class ActorIsActivePlayerRuleTests
         var rule = new ActorIsActivePlayerRule();
 
         // Act
-        var exception = Record.Exception(() => 
+        var exception = Record.Exception(() =>
             rule.Check(Mock.Of<ICommand>(MockBehavior.Strict), null!));
 
         // Assert

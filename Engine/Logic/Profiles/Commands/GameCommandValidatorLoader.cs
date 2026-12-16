@@ -2,16 +2,19 @@
 using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Profiles.Commands;
+
+using IMatchGameProfileAccessor = IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>;
 
 /// <summary>
 /// Loads a match profile's command validation rules into the validator.
 /// </summary>
 public sealed class GameCommandValidatorLoader : IMatchLoader
 {
-    private readonly IMatchContextAccessor<IGameProfileContext> _profileContextAccessor;
+    private readonly IMatchGameProfileAccessor _profileContextAccessor;
     private readonly ICommandRuleFactory _factory;
     private readonly ICommandValidator _validator;
 
@@ -34,7 +37,7 @@ public sealed class GameCommandValidatorLoader : IMatchLoader
     /// <paramref name="validator"/> is <see langword="null"/>.
     /// </exception>
     public GameCommandValidatorLoader(
-        IMatchContextAccessor<IGameProfileContext> profileContextAccessor,
+        IMatchGameProfileAccessor profileContextAccessor,
         ICommandRuleFactory factory,
         ICommandValidator validator)
     {
@@ -53,7 +56,10 @@ public sealed class GameCommandValidatorLoader : IMatchLoader
     {
         token.ThrowIfCancellationRequested();
 
-        var profile = (await _profileContextAccessor.GetContextAsync(match.Id, token))
+        var profile = 
+            (await _profileContextAccessor.GetContextAsync(
+                new(match.Id), 
+                token))
             .Profile;
 
         profile.Configure(_configurableValidator);

@@ -5,9 +5,12 @@ using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 
 namespace Centuriin.CardGame.Core.Application.Logic;
+
+using IMatchRestorationContextAccessor = IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>;
 
 /// <summary>
 /// Creates and loads sessions for one match implementation.
@@ -20,7 +23,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
 {
     private readonly IMatchFactory _gameFactory;
     private readonly IEnumerable<IMatchLoader> _loaders;
-    private readonly IMatchContextAccessor<IRestorationContext> _contextAccessor;
+    private readonly IMatchRestorationContextAccessor _contextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
 
     /// <summary>
@@ -46,7 +49,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     public MatchSessionFactory(
         IMatchFactory gameFactory,
         IEnumerable<IMatchLoader> loaders,
-        IMatchContextAccessor<IRestorationContext> contextAccessor,
+        IMatchRestorationContextAccessor contextAccessor,
         IApplicationDispatcher<IMatchApplicationEvent> _dispatcher)
     {
         ArgumentNullException.ThrowIfNull(gameFactory);

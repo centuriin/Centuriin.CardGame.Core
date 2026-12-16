@@ -6,12 +6,15 @@ using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 using Centuriin.CardGame.Core.Engine.Models.Events;
 
 namespace Centuriin.CardGame.Core.Application.Logic;
+
+using IMatchRestorationContextAccessor = IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>;
 
 /// <summary>
 /// Runs engine operations and publishes session notifications.
@@ -24,7 +27,7 @@ public sealed class MatchSession : IMatchSession
     private readonly ActivityContext _activityContext;
 
     private readonly IMatch _game;
-    private readonly IMatchContextAccessor<IRestorationContext> _restorationContextAccessor;
+    private readonly IMatchRestorationContextAccessor _restorationContextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
 
     /// <inheritdoc/>
@@ -57,7 +60,7 @@ public sealed class MatchSession : IMatchSession
     /// </exception>
     public MatchSession(
         IMatch match,
-        IMatchContextAccessor<IRestorationContext> restorationContextAccessor,
+        IMatchRestorationContextAccessor restorationContextAccessor,
         IApplicationDispatcher<IMatchApplicationEvent> dispatcher)
     {
         ArgumentNullException.ThrowIfNull(match);
@@ -162,7 +165,9 @@ public sealed class MatchSession : IMatchSession
 
         token.ThrowIfCancellationRequested();
 
-        var context = await _restorationContextAccessor.GetContextAsync(MatchId, token);
+        var context = await _restorationContextAccessor.GetContextAsync(
+            new(MatchId), 
+            token);
 
         var version = Version;
         var batches = context.Batches
