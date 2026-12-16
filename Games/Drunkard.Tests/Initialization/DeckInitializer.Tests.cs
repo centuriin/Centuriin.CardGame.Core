@@ -115,12 +115,13 @@ public sealed class DeckInitializerTests
 
         // Act
         await initializer.InitializeAsync(description, context.Object, token);
+        var requestedIds = createCalls.SelectMany(templates => templates)
+            .Select(template => template.Id)
+            .ToArray();
 
         // Assert
-        var requested = createCalls.Should().ContainSingle().Which;
-        requested.Select(template => template.Id)
-            .Should()
-            .BeEquivalentTo(expectedTemplateIds);
+        createCalls.Should().ContainSingle();
+        requestedIds.Should().BeEquivalentTo(expectedTemplateIds);
     }
 
     private static CardTemplate[] CreateDeckTemplates()

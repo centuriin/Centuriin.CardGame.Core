@@ -37,9 +37,15 @@ public sealed record CommandResult
     /// <param name="statusCode">
     /// A positive code for rejection, or <see cref="CommandReason.NONE"/> otherwise.
     /// </param>
+    /// <exception cref="InvalidEnumArgumentException">
+    /// <paramref name="status"/> is not a defined <see cref="CommandStatus"/> value.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="status"/> is <see cref="CommandStatus.None"/>.
+    /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// <paramref name="status"/> is undefined or <paramref name="statusCode"/> is
-    /// invalid for that outcome.
+    /// <paramref name="statusCode"/> is not positive for a rejected command
+    /// or is nonzero for an executed or prepared command.
     /// </exception>
     public CommandResult(
         CommandStatus status,
@@ -53,6 +59,7 @@ public sealed record CommandResult
                 (int)status,
                 typeof(CommandStatus));
         }
+
         ValidateStatusAndCode(status, statusCode);
 
         Status = status;
@@ -73,8 +80,7 @@ public sealed record CommandResult
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(statusCode);
         }
-
-        else if(status is CommandStatus.Executed or CommandStatus.Prepared)
+        else if (status is CommandStatus.Executed or CommandStatus.Prepared)
         {
             ArgumentOutOfRangeException.ThrowIfNotEqual(statusCode, CommandReason.NONE);
         }

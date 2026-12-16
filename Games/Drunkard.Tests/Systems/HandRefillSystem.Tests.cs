@@ -77,12 +77,17 @@ public sealed class HandRefillSystemTests
 
         var system = new HandRefillSystem();
 
+        var expected = refilledHandIds
+            .Select(id => new HandRefilledEvent(
+                ended.MatchId,
+                new(id),
+                [older.Id, newer.Id]))
+            .ToArray();
+
         // Act
         system.OnEvent(ended, state, writer.Object);
 
         // Assert
-        var expected = refilledHandIds
-            .Select(id => new HandRefilledEvent(ended.MatchId, new(id), [older.Id, newer.Id]));
         refills.Should().BeEquivalentTo(expected, options => options.WithStrictOrdering());
     }
 
@@ -114,13 +119,17 @@ public sealed class HandRefillSystemTests
 
         var system = new HandRefillSystem();
 
+        Card[] cardsInOrder = [oldest, newer, middle];
+
         // Act
         system.OnEvent(refill, state);
+        var positions = cardsInOrder
+            .Select(card => card.Get<PositionComponent>().Position)
+            .ToArray();
 
         // Assert
-        Card[] cardsInOrder = [oldest, newer, middle];
         cardsInOrder.Should().OnlyContain(card => card.Get<ZoneComponent>().CurrentZoneId == hand.Id);
         cardsInOrder.Should().OnlyContain(card => card.Get<OwnerComponent>().CurrentOwnerId == player);
-        cardsInOrder.Select(card => card.Get<PositionComponent>().Position).Should().Equal(0, 1, 2);
+        positions.Should().Equal(0, 1, 2);
     }
 }

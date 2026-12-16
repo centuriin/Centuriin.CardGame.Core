@@ -25,5 +25,9 @@
 		<InternalsVisibleTo Include="Centuriin.CardGame.Core.Engine.Logic.Tests" />
 		<InternalsVisibleTo Include="Centuriin.CardGame.Core.Engine.Models.Tests" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Analyzers\Analyzers.csproj" />
+	</ItemGroup>
 	
 </Project>

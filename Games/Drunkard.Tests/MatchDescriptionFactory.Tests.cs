@@ -15,10 +15,10 @@ public sealed class MatchDescriptionFactoryTests
     public void CanBeCreated()
     {
         // Act
-        var factory = new MatchDescriptionFactory();
+        var exception = Record.Exception(() => new MatchDescriptionFactory());
 
         // Assert
-        factory.Should().NotBeNull();
+        exception.Should().BeNull();
     }
 
     [Theory(DisplayName = "Accepts each deck type with two ordered participants.")]

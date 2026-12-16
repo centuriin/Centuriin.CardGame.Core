@@ -1,4 +1,5 @@
 using Centuriin.CardGame.Core.Engine.Logic;
+using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
@@ -16,24 +17,33 @@ namespace Centuriin.CardGame.Core.Drunkard.Commands.Rules;
 internal sealed class PlayCardAvailabilityRule : ICommandRule<PlayCardCommand>
 {
     /// <inheritdoc/>
-    public bool Check(PlayCardCommand command, IReadOnlyMatchState gameState)
+    public CommandValidationResult Check(
+        PlayCardCommand command,
+        IReadOnlyMatchState gameState)
     {
-        var actorPlayerId = gameState.Entities
-            .Query<Player>()
-            .WithComponent((PlayerIdentifierComponent x) => x.PlayerId == command.Actor)
-            .Single()
-            .Id;
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(gameState);
 
         var entities = gameState.Entities;
+        var actor = entities.Query<Player>()
+            .WithComponent((PlayerIdentifierComponent x) => x.PlayerId == command.Actor)
+            .SingleOrDefault();
+
+        if (actor is null)
+        {
+            return CommandValidationResult.Rejected(CommandReason.UNKNOWN_ACTOR);
+        }
 
         var hand = entities.Query<Zone>()
-            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == actorPlayerId)
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == actor.Id)
             .WithComponent((ZoneRoleComponent x) => x.Role is ZoneRole.Hand)
             .Single();
 
         return entities.Query<Card>()
-            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == actorPlayerId)
+            .WithComponent((OwnerComponent x) => x.CurrentOwnerId == actor.Id)
             .WithComponent((ZoneComponent x) => x.CurrentZoneId == hand.Id)
-            .Any();
+            .Any()
+            ? CommandValidationResult.Passed
+            : CommandValidationResult.Rejected(DrunkardReason.EMPTY_HAND);
     }
 }

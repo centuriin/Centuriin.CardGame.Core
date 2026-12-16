@@ -37,6 +37,25 @@ dotnet test --solution Centuriin.CardGame.Core.slnx --no-build
 
 Тестовые проекты используют xUnit v3 и Microsoft.Testing.Platform.
 
+### Коды отказа команд
+
+Подключи пакет `Centuriin.CardGame.Core.Engine.Models` напрямую в C#-проекте,
+который объявляет причины отказа. Пакет включает Roslyn-анализатор, который
+проверяет коды при компиляции. При транзитивной ссылке подключение анализатора
+зависит от проекта-потребителя.
+
+Унаследуй класс причин игры от `CommandReason` и объяви игровые коды как
+`public const int` со значениями от 1000. Независимые игры могут использовать
+одинаковые числа. `ReasonRange` выделяет диапазон для класса, а `ReservedReason`
+резервирует код или включительный интервал в классе и его наследниках. При
+удалении опубликованной причины оставляй её код в `ReservedReason`. Сохраняй
+значения опубликованных кодов, поскольку C# подставляет константы при компиляции.
+
+Правило возвращает `CommandValidationResult.Rejected(код)` или
+`CommandValidationResult.Passed`. Сессия передаёт `StatusCode` в ответе и уведомлении
+об отказе. Клиент может выбрать локализованное сообщение по коду и показать общую
+подсказку для неизвестного кода.
+
 ### Текущее состояние
 
 - Реализованы сущности игроков, карт и зон, компоненты, валидация команд, конфигурация систем и доставка событий.
@@ -95,6 +114,25 @@ dotnet test --solution Centuriin.CardGame.Core.slnx --no-build
 ```
 
 The test projects use xUnit v3 and Microsoft.Testing.Platform.
+
+### Command rejection codes
+
+Reference the `Centuriin.CardGame.Core.Engine.Models` package directly in the C#
+project that declares rejection reasons. The package includes a Roslyn analyzer
+that checks codes at compile time. Analyzer availability through a transitive
+reference depends on the consuming project.
+
+Derive the game's reason class from `CommandReason` and declare game codes as
+`public const int` values starting at 1000. Independent games may reuse numbers.
+`ReasonRange` assigns a range to a class, and `ReservedReason` reserves a code or
+inclusive interval in the class and its descendants. When removing a published
+reason, keep its code in `ReservedReason`. Keep published values stable because
+C# inlines constants at compile time.
+
+A rule returns `CommandValidationResult.Rejected(code)` or
+`CommandValidationResult.Passed`. The session includes `StatusCode` in the response
+and rejection notification. Clients can select a localized message by code and
+show a generic message for unknown codes.
 
 ### Current status
 

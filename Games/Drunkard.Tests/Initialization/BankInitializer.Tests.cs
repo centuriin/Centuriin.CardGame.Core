@@ -19,10 +19,10 @@ public sealed class BankInitializerTests
     public void CanBeCreated()
     {
         // Act
-        var initializer = new BankInitializer();
+        var exception = Record.Exception(() => new BankInitializer());
 
         // Assert
-        initializer.Should().NotBeNull();
+        exception.Should().BeNull();
     }
 
     [Fact(DisplayName = "Creates one system bank for a description of two players.")]

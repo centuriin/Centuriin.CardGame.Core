@@ -1,7 +1,11 @@
+using Centuriin.CardGame.Core.Drunkard.Commands;
+using Centuriin.CardGame.Core.Drunkard.Commands.Rules;
 using Centuriin.CardGame.Core.Drunkard.Events;
 using Centuriin.CardGame.Core.Drunkard.Systems;
+using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Models.Events;
+using Centuriin.CardGame.Core.Engine.Models.Profiles.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Profiles.Pipeline;
 
 using FluentAssertions;
@@ -78,5 +82,32 @@ public sealed class GameProfileTests
             "use-default-profile",
             "replace-dealer",
             "register-start-handler");
+    }
+
+    [Fact(DisplayName = "Registers the active player and card availability rules.")]
+    [Trait("Category", "Unit")]
+    public void CanConfigurePlayCardValidation()
+    {
+        // Arrange
+        var calls = new List<string>();
+        var validation = new Mock<IConfigurableCommandValidation<PlayCardCommand>>(
+            MockBehavior.Strict);
+        validation.Setup(x => x.AddRule<PlayCardAvailabilityRule>())
+            .Callback(() => calls.Add("play card availability"))
+            .Returns(validation.Object);
+
+        var configuration = new Mock<IConfigurableCommandValidator>(
+            MockBehavior.Strict);
+        configuration.Setup(x => x.AddGeneralRule<ActorIsActivePlayerRule>())
+            .Callback(() => calls.Add("active player"))
+            .Returns(configuration.Object);
+        configuration.Setup(x => x.AddValidation<PlayCardCommand>())
+            .Returns(validation.Object);
+
+        // Act
+        new GameProfile().Configure(configuration.Object);
+
+        // Assert
+        calls.Should().Equal("active player", "play card availability");
     }
 }

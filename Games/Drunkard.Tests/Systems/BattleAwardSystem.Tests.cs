@@ -79,13 +79,13 @@ public sealed class BattleAwardSystemTests
 
         // Act
         system.OnEvent(battle, state);
-
-        // Assert
         var wonCards = cards
             .Where(card => card.Get<ZoneComponent>().CurrentZoneId == discard.Id)
             .OrderBy(card => card.Get<PositionComponent>().Position)
-            .Select(card => (card.Id, card.Get<PositionComponent>().Position));
+            .Select(card => (card.Id, card.Get<PositionComponent>().Position))
+            .ToArray();
 
+        // Assert
         wonCards.Should().Equal(
             (older.Id, 3),
             (newer.Id, 9),

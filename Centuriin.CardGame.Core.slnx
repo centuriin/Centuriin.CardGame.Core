@@ -6,6 +6,8 @@
     <Project Path="Application/Models/Models.csproj" Id="5c0bed33-4d51-467a-80d1-aa7e8cdcb213" />
   </Folder>
   <Folder Name="/Engine/">
+    <Project Path="Engine/Analyzers.Tests/Analyzers.Tests.csproj" />
+    <Project Path="Engine/Analyzers/Analyzers.csproj" />
     <Project Path="Engine/Logic.Tests/Logic.Tests.csproj" />
     <Project Path="Engine/Logic/Logic.csproj" />
     <Project Path="Engine/Models.Tests/Models.Tests.csproj" />

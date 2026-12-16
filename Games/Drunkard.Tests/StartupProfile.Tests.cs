@@ -14,10 +14,10 @@ public sealed class StartupProfileTests
     public void CanBeCreated()
     {
         // Act
-        var profile = new StartupProfile();
+        var exception = Record.Exception(() => new StartupProfile());
 
         // Assert
-        profile.Should().NotBeNull();
+        exception.Should().BeNull();
     }
 
     [Fact(DisplayName = "Supplies the standard deck for the system player.")]
@@ -31,13 +31,15 @@ public sealed class StartupProfileTests
         var profile = new StartupProfile();
 
         // Act
-        var decks = profile.GetPlayerDecks();
+        var decks = profile.GetPlayerDecks()
+            .Select(entry => (Player: entry.Key, TemplateIds: entry.Value
+                .Select(template => template.Id)
+                .ToArray()))
+            .ToArray();
 
         // Assert
         var deck = decks.Should().ContainSingle().Which;
-        deck.Key.Should().Be(PlayerId.System);
-        deck.Value.Select(template => template.Id)
-            .Should()
-            .BeEquivalentTo(expectedIds);
+        deck.Player.Should().Be(PlayerId.System);
+        deck.TemplateIds.Should().BeEquivalentTo(expectedIds);
     }
 }

@@ -100,11 +100,12 @@ public sealed class DealerSystemTests
 
         // Act
         system.OnEvent(started, state.Object, writer.Object);
+        var placements = deals
+            .Select(deal => (deal.CardId, deal.NewZoneId, deal.Position))
+            .ToArray();
 
         // Assert
         deals.Should().OnlyContain(deal => deal.MatchId == started.MatchId);
-        deals.Select(deal => (deal.CardId, deal.NewZoneId, deal.Position))
-            .Should()
-            .Equal(expected);
+        placements.Should().Equal(expected);
     }
 }
