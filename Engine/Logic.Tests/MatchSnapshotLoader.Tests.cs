@@ -21,12 +21,9 @@ public sealed class MatchSnapshotLoaderTests
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
-        // Arrange
-        var accessor = Mock.Of<ISnapshotAccessor>(
-            MockBehavior.Strict);
-
         // Act
-        IMatchLoader loader = new MatchSnapshotLoader(accessor);
+        IMatchLoader loader = new MatchSnapshotLoader(
+            Mock.Of<ISnapshotAccessor>(MockBehavior.Strict));
 
         // Assert
         loader.Should().BeOfType<MatchSnapshotLoader>();
@@ -56,11 +53,9 @@ public sealed class MatchSnapshotLoaderTests
         snapshot.SetupGet(x => x.MatchId)
             .Returns(matchId);
 
-        var accessor = new Mock<ISnapshotAccessor>(
-            MockBehavior.Strict);
+        var accessor = new Mock<ISnapshotAccessor>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchSnapshotContextRequest>(request =>
-                    request.MatchId == matchId),
+                It.Is<MatchSnapshotContextRequest>(request => request.MatchId == matchId),
                 token))
             .ReturnsAsync(new MatchSnapshotContext(snapshot.Object));
 
@@ -105,12 +100,10 @@ public sealed class MatchSnapshotLoaderTests
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var match = Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict);
 
         var accessor = new Mock<ISnapshotAccessor>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchSnapshotContextRequest>(request =>
-                    request.MatchId == matchId),
+                It.Is<MatchSnapshotContextRequest>(request => request.MatchId == matchId),
                 token))
             .Throws<KeyNotFoundException>();
 
@@ -118,7 +111,9 @@ public sealed class MatchSnapshotLoaderTests
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(match, token));
+            loader.LoadAsync(
+                Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict),
+                token));
 
         // Assert
         exception.Should().BeOfType<KeyNotFoundException>();
@@ -139,8 +134,7 @@ public sealed class MatchSnapshotLoaderTests
 
         var accessor = new Mock<ISnapshotAccessor>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchSnapshotContextRequest>(request =>
-                    request.MatchId == matchId),
+                It.Is<MatchSnapshotContextRequest>(request => request.MatchId == matchId),
                 token))
             .ReturnsAsync(new MatchSnapshotContext(snapshot.Object));
 

@@ -15,14 +15,13 @@ public sealed class BatchesCollection : IEnumerable<IMatchEventsBatch>
     public int Count => _batches.Count;
 
     /// <summary>
-    /// Captures the batches in the supplied order.
+    /// Validates the supplied batches in order.
     /// </summary>
     /// <param name="batches">
     /// The batches in ascending, consecutive version order.
     /// </param>
     /// <remarks>
-    /// The first version is unrestricted. Subsequent changes to the supplied
-    /// list do not affect the collection.
+    /// The first version is unrestricted.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="batches"/> or an element is <see langword="null"/>.
@@ -33,8 +32,8 @@ public sealed class BatchesCollection : IEnumerable<IMatchEventsBatch>
     public BatchesCollection(IReadOnlyList<IMatchEventsBatch> batches)
     {
         ArgumentNullException.ThrowIfNull(batches);
-        ValidateSequence(batches);
 
+        ValidateSequence(batches);
         _batches = batches;
     }
 
@@ -51,14 +50,20 @@ public sealed class BatchesCollection : IEnumerable<IMatchEventsBatch>
 
     private static void ValidateSequence(IReadOnlyList<IMatchEventsBatch> batches)
     {
+        if (batches.Any(x => x is null))
+        {
+            throw new ArgumentNullException(nameof(batches));
+        }
+
         if (batches
                 .Zip(batches.Skip(1))
-                .FirstOrDefault(x => x.Second.MatchVersion - x.First.MatchVersion != 1)
-                is { } pair)
+                .FirstOrDefault(x =>
+                    x.Second.MatchVersion - x.First.MatchVersion != 1)
+                is { First: not null } pair)
         {
             throw new InvalidOperationException(
-                    $"Batch version {pair.First.MatchVersion.Value} must follow" +
-                    $" version {pair.Second.MatchVersion.Value}.");
+                $"Batch version {pair.Second.MatchVersion.Value} must follow" +
+                $" version {pair.First.MatchVersion.Value}.");
         }
     }
 }

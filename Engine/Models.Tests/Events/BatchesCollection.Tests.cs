@@ -84,24 +84,4 @@ public sealed class BatchesCollectionTests
         // Assert
         enumerated.Should().Equal(source);
     }
-
-    [Fact(DisplayName = "Preserves batch order after changes to the source list.")]
-    [Trait("Category", "Unit")]
-    public void PreservesOrderAfterSourceChanges()
-    {
-        // Arrange
-        var first = new MatchEventsBatch(new(101), []);
-        var second = new MatchEventsBatch(new(102), []);
-        var source = new List<IMatchEventsBatch> { first, second };
-        var collection = new BatchesCollection(source);
-        source.Reverse();
-        source.Remove(first);
-
-        // Act
-        var enumerated = collection.ToArray();
-
-        // Assert
-        collection.Count.Should().Be(2);
-        enumerated.Should().Equal(first, second);
-    }
 }

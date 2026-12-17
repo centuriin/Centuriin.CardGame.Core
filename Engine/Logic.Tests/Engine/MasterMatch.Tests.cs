@@ -8,6 +8,7 @@ using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Cards;
+using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 using Centuriin.CardGame.Core.Engine.Models.Events;
@@ -156,12 +157,27 @@ public sealed class MasterMatchTests
         var lastEntityId = new EntityId(21);
         var turns = new TurnOrder([new(1), new(2)], [new(2)]);
 
-        var state = new MatchState(new TurnAutomat());
-        state.Entities.Add(card);
-        state.TurnAutomat.Restore(turns);
+        var automat = new Mock<IReadOnlyTurnAutomat>(MockBehavior.Strict);
+        automat.Setup(x => x.Capture())
+            .Returns(turns);
 
-        var entityIds = new EntityIdProvider();
-        entityIds.SetInitialId(lastEntityId);
+        var entities = new Mock<IReadOnlyEntitiesCollection>(MockBehavior.Strict);
+        entities.Setup(x => x.GetEnumerator())
+            .Returns(() => Enumerable.Repeat<EntityBase>(card, 1).GetEnumerator());
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Created);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Running));
+        var readOnlyState = state.As<IReadOnlyMatchState>();
+        readOnlyState.SetupGet(x => x.TurnAutomat)
+            .Returns(automat.Object);
+        readOnlyState.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
+
+        var entityIds = new Mock<IEntityIdProvider>(MockBehavior.Strict);
+        entityIds.SetupGet(x => x.LastEntityId)
+            .Returns(lastEntityId);
 
         var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
         producer.Setup(x => x.Produce(It.IsAny<MatchStartedEvent>()))
@@ -170,12 +186,14 @@ public sealed class MasterMatchTests
         var match = new MasterMatch(
             matchId,
             typeId,
-            state,
-            entityIds,
+            state.Object,
+            entityIds.Object,
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
             producer.Object,
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
         match.Start();
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Running);
 
         // Act
         var snapshot = match.GetSnapshot();
@@ -198,14 +216,18 @@ public sealed class MasterMatchTests
         capturedCard.Get<OwnerComponent>().Should().Be(owner);
     }
 
-    [Fact(DisplayName = "Can start an authoritative match and return its initial event batch at version one.")]
+    [Fact(DisplayName = "Starts the master with the first event batch.")]
     [Trait("Category", "Unit")]
     public void CanStartGame()
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
 
-        IMatchEvent[] events = [new MatchStartedEvent(matchId), new TurnStartedEvent(matchId, new(1))];
+        IMatchEvent[] events =
+        [
+            new MatchStartedEvent(matchId),
+            new TurnStartedEvent(matchId, new(1))
+        ];
 
         var statusChangeCalls = 0;
         var state = new Mock<IMatchState>(MockBehavior.Strict);
@@ -216,7 +238,8 @@ public sealed class MasterMatchTests
 
         var produceCalls = 0;
         var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
-        producer.Setup(x => x.Produce(It.Is<MatchStartedEvent>(e => e.MatchId == matchId)))
+        producer.Setup(x => x.Produce(It.Is<MatchStartedEvent>(e =>
+                e.MatchId == matchId)))
             .Callback(() => produceCalls++)
             .Returns(events);
 
@@ -241,15 +264,26 @@ public sealed class MasterMatchTests
         produceCalls.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Can restore a created authoritative match from its recorded start batch.")]
+    [Fact(DisplayName = "Restores the master from its recorded start.")]
     [Trait("Category", "Unit")]
     public void CanApplyRecordedStart()
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
 
-        IMatchEvent[] events = [new MatchStartedEvent(matchId), new TurnStartedEvent(matchId, new(1))];
+        IMatchEvent[] events =
+        [
+            new MatchStartedEvent(matchId),
+            new TurnStartedEvent(matchId, new(1))
+        ];
         var batch = new MatchEventsBatch(new MatchVersion(1), events);
+
+        var status = MatchStatus.Created;
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(() => status);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Running))
+            .Callback<MatchStatus>(value => status = value);
 
         var applied = new List<IMatchEvent>();
         var applier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
@@ -259,19 +293,110 @@ public sealed class MasterMatchTests
         var match = new MasterMatch(
             matchId,
             new GameTypeId(1),
-            new MatchState(new TurnAutomat()),
+            state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        match.Apply(batch);
+        match.Apply(new BatchesCollection([batch]));
 
         // Assert
-        match.State.Status.Should().Be(MatchStatus.Running);
+        status.Should().Be(MatchStatus.Running);
         applied.Should().Equal(events);
         match.Version.Should().Be(batch.MatchVersion);
+    }
+
+    [Fact(DisplayName = "Replays only the remaining events after a snapshot.")]
+    [Trait("Category", "Unit")]
+    public void CanReplayFromIntermediateSnapshot()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var typeId = new GameTypeId(1);
+        var firstPlayer = new EntityId(1);
+        var nextPlayer = new EntityId(2);
+        EntityId[] cycle = [firstPlayer, nextPlayer];
+        var started = new MatchStartedEvent(matchId);
+        var flow = new TurnFlowDefinedEvent(matchId, cycle, isCycled: true);
+        var advance = new TurnEndedEvent(matchId, firstPlayer);
+        var first = new MatchEventsBatch(new(1), [started, flow]);
+        var second = new MatchEventsBatch(new(2), [advance]);
+        var snapshot = new MatchSnapshot(
+            matchId,
+            typeId,
+            MatchStatus.Running,
+            first.MatchVersion,
+            new(2),
+            new TurnOrder([.. cycle], [.. cycle]),
+            []);
+
+        var zeroState = new Mock<IMatchState>(MockBehavior.Strict);
+        zeroState.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Running);
+
+        var fullHistory = new List<IMatchEvent>();
+        var zeroApplier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
+        zeroApplier.Setup(x => x.Apply(It.IsAny<IMatchEvent>()))
+            .Callback<IMatchEvent>(fullHistory.Add);
+
+        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
+        entities.SetupGet(x => x.IsEmpty)
+            .Returns(true);
+        entities.Setup(x => x.Add(It.IsAny<IEnumerable<EntityBase>>()));
+
+        var turns = new Mock<ITurnAutomat>(MockBehavior.Strict);
+        turns.Setup(x => x.Restore(snapshot.Turns));
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Created);
+        state.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
+        state.SetupGet(x => x.TurnAutomat)
+            .Returns(turns.Object);
+        state.Setup(x => x.ChangeStatus(snapshot.GameStatus));
+
+        var tail = new List<IMatchEvent>();
+        var snapshotApplier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
+        snapshotApplier.Setup(x => x.Apply(advance))
+            .Callback<IMatchEvent>(tail.Add);
+
+        var provider = new Mock<IEntityIdProvider>(MockBehavior.Strict);
+        provider.Setup(x => x.SetInitialId(snapshot.LastEntityId));
+
+        var fromZero = new MasterMatch(
+            matchId,
+            typeId,
+            zeroState.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            zeroApplier.Object,
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        var fromSnapshot = new MasterMatch(
+            matchId,
+            typeId,
+            state.Object,
+            provider.Object,
+            snapshotApplier.Object,
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+        fromSnapshot.LoadSnapshot(snapshot);
+        state.Reset();
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Running);
+
+        // Act
+        fromZero.Apply(new BatchesCollection([first, second]));
+        fromSnapshot.Apply(new BatchesCollection([second]));
+
+        // Assert
+        fullHistory.Should().Equal(started, flow, advance);
+        tail.Should().Equal(advance);
+        fromZero.Version.Should().Be(second.MatchVersion);
+        fromSnapshot.Version.Should().Be(fromZero.Version);
     }
 
     [Fact(DisplayName = "Validates before producing events and advancing the version.")]
@@ -306,15 +431,20 @@ public sealed class MasterMatchTests
             .Callback(() => calls.Add("produce"))
             .Returns([commandEvent]);
 
+        var started = new MatchStartedEvent(matchId);
+
+        var applier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
+        applier.Setup(x => x.Apply(started));
+
         var match = new MasterMatch(
             matchId,
             new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
-            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            applier.Object,
             producer.Object,
             validator.Object);
-        match.Apply(new MatchEventsBatch(new MatchVersion(1), []));
+        match.Apply(new BatchesCollection([new MatchEventsBatch(new(1), [started])]));
 
         // Act
         var result = match.Execute(command.Object);
@@ -348,16 +478,21 @@ public sealed class MasterMatchTests
             .Callback(() => validationCalls++)
             .Returns(CommandValidationResult.Rejected(1207));
 
+        var started = new MatchStartedEvent(matchId);
+
+        var applier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
+        applier.Setup(x => x.Apply(started));
+
         var match = new MasterMatch(
             matchId,
             new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
-            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            applier.Object,
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             validator.Object);
 
-        match.Apply(new MatchEventsBatch(new MatchVersion(1), []));
+        match.Apply(new BatchesCollection([new MatchEventsBatch(new(1), [started])]));
 
         // Act
         var result = match.Execute(command.Object);
@@ -389,15 +524,20 @@ public sealed class MasterMatchTests
         state.SetupGet(x => x.Status)
             .Returns(MatchStatus.Running);
 
+        var started = new MatchStartedEvent(matchId);
+
+        var applier = new Mock<IMatchEventApplier>(MockBehavior.Strict);
+        applier.Setup(x => x.Apply(started));
+
         var match = new MasterMatch(
             matchId,
             new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
-            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            applier.Object,
             Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
-        match.Apply(new MatchEventsBatch(version, []));
+        match.Apply(new BatchesCollection([new MatchEventsBatch(version, [started])]));
 
         state.SetupGet(x => x.Status)
             .Returns(status);
@@ -494,7 +634,7 @@ public sealed class MasterMatchTests
         match.Version.Should().Be(MatchVersion.Default);
     }
 
-    [Theory(DisplayName = "Cannot start an authoritative match outside the created state.")]
+    [Theory(DisplayName = "Requires a created master to start.")]
     [InlineData(MatchStatus.Running)]
     [InlineData(MatchStatus.Finished)]
     [InlineData(MatchStatus.Aborted)]
@@ -516,8 +656,7 @@ public sealed class MasterMatchTests
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        var exception = Record.Exception(() =>
-            match.Start());
+        var exception = Record.Exception(() => match.Start());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
@@ -548,8 +687,7 @@ public sealed class MasterMatchTests
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        var exception = Record.Exception(() =>
-            match.Start());
+        var exception = Record.Exception(() => match.Start());
 
         // Assert
         exception.Should().BeOfType<InvalidOperationException>();
