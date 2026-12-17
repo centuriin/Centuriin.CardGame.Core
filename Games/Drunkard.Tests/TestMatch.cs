@@ -2,9 +2,11 @@ using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Drunkard.Commands;
 using Centuriin.CardGame.Core.Engine.Logic;
+using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
+using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Cards;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
@@ -143,7 +145,7 @@ internal sealed class TestMatch : IDisposable
             var replica = factory.Create<ReplicaMatch>(Id, s_gameTypeId);
             await LoadAsync(services, replica, token);
 
-            replica.Apply(Startup);
+            replica.Apply(new BatchesCollection([Startup]));
 
             _replayScope = scope;
 
@@ -224,9 +226,11 @@ internal sealed class TestMatch : IDisposable
 
             var services = new ServiceCollection()
                 .AddCardGameEngine()
-                .AddSingleton<IMatchContextAccessor<MatchGameProfileContext>>(
+                .AddSingleton<IMatchContextAccessor<
+                    MatchGameProfileContextRequest, MatchGameProfileContext>>(
                     new ProfileContextAccessor())
-                .AddSingleton<IMatchContextAccessor<MatchSnapshotContext>>(
+                .AddSingleton<IMatchContextAccessor<
+                    MatchSnapshotContextRequest, MatchSnapshotContext>>(
                     new SnapshotContextAccessor(scenario, deck))
                 .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
                 .AddSingleton<IRandomProvider>(new TestRandomProvider(shuffleOrder))
@@ -255,19 +259,18 @@ internal sealed class TestMatch : IDisposable
     }
 
     private sealed class ProfileContextAccessor :
-        IMatchContextAccessor<MatchGameProfileContext>
+        IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>
     {
         private readonly IGameProfile _profile = new GameModule().GameProfile;
 
-        public Task<MatchGameProfileContext> GetContextAsync(MatchId matchId, CancellationToken token) =>
-            Task.FromResult<MatchGameProfileContext>(new ProfileContext(matchId, _profile));
-
-        private sealed record ProfileContext(MatchId MatchId, IGameProfile Profile) :
-            MatchGameProfileContext;
+        public Task<MatchGameProfileContext> GetContextAsync(
+            MatchGameProfileContextRequest request,
+            CancellationToken token) =>
+            Task.FromResult(new MatchGameProfileContext(request.MatchId, _profile));
     }
 
     private sealed class SnapshotContextAccessor :
-        IMatchContextAccessor<MatchSnapshotContext>
+        IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>
     {
         private readonly TestScenario? _scenario;
         private readonly ImmutableArray<TestCard> _deck;
@@ -283,7 +286,7 @@ internal sealed class TestMatch : IDisposable
         }
 
         public Task<MatchSnapshotContext> GetContextAsync(
-            MatchId matchId,
+            MatchSnapshotContextRequest request,
             CancellationToken token)
         {
             var entities = new TestGameStateBuilder()
@@ -302,7 +305,7 @@ internal sealed class TestMatch : IDisposable
             var lastId = entities.Max(entity => entity.Id);
 
             var snapshot = new MatchSnapshot(
-                matchId,
+                request.MatchId,
                 s_gameTypeId,
                 MatchStatus.Created,
                 MatchVersion.Default,

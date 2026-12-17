@@ -171,7 +171,7 @@ public sealed class DrunkardIntegrationTests
         for (var pair = 0; pair < DISPUTES; pair++)
         {
             var opening = match.PlayNext();
-            replica.Apply(opening);
+            replica.Apply(new BatchesCollection([opening]));
 
             opening.Events.Should().Equal(
                 new PlayCardEvent(match.Id, match.GetActorId(first)),
@@ -181,7 +181,8 @@ public sealed class DrunkardIntegrationTests
             replica.State.TurnAutomat.ActivePlayer.Should().Be(second);
 
             var dispute = match.PlayNext();
-            replica.Apply(includeDisputeEvents ? dispute : CreateLegacyBatch(dispute));
+            replica.Apply(new BatchesCollection(
+                [includeDisputeEvents ? dispute : CreateLegacyBatch(dispute)]));
 
             dispute.Events.Should().Equal(
                 new PlayCardEvent(match.Id, match.GetActorId(second)),
@@ -204,7 +205,7 @@ public sealed class DrunkardIntegrationTests
         var finish = match.RunUntilFinished(commandsAfterDisputes);
         foreach (var batch in finish)
         {
-            replica.Apply(batch);
+            replica.Apply(new BatchesCollection([batch]));
         }
 
         // Assert
@@ -252,10 +253,10 @@ public sealed class DrunkardIntegrationTests
         var replica = await match.StartReplayAsync(token);
 
         var firstPlay = match.PlayNext();
-        replica.Apply(firstPlay);
+        replica.Apply(new BatchesCollection([firstPlay]));
 
         var firstBattle = match.PlayNext();
-        replica.Apply(firstBattle);
+        replica.Apply(new BatchesCollection([firstBattle]));
 
         var queen = scenario.HandA[0].Id;
         var ace = scenario.HandB[0].Id;
@@ -264,10 +265,11 @@ public sealed class DrunkardIntegrationTests
 
         // Act
         var opening = match.PlayNext();
-        replica.Apply(opening);
+        replica.Apply(new BatchesCollection([opening]));
 
         var dispute = match.PlayNext();
-        replica.Apply(includeDisputeEvents ? dispute : CreateLegacyBatch(dispute));
+        replica.Apply(new BatchesCollection(
+            [includeDisputeEvents ? dispute : CreateLegacyBatch(dispute)]));
 
         // Assert
         firstPlay.OfType<HandRefilledEvent>().Should().BeEmpty();
@@ -303,7 +305,7 @@ public sealed class DrunkardIntegrationTests
         var finish = match.RunUntilFinished(commandsAfterRefill);
         foreach (var batch in finish)
         {
-            replica.Apply(batch);
+            replica.Apply(new BatchesCollection([batch]));
         }
 
         // Assert
@@ -391,7 +393,7 @@ public sealed class DrunkardIntegrationTests
         // Act
         foreach (var batch in batches)
         {
-            replica.Apply(batch);
+            replica.Apply(new BatchesCollection([batch]));
         }
 
         // Assert
