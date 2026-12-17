@@ -33,6 +33,10 @@ public readonly record struct MatchVersion : IComparable<MatchVersion>
     /// <inheritdoc/>
     public int CompareTo(MatchVersion other) => Value.CompareTo(other.Value);
 
+    public static implicit operator int(MatchVersion version) => version.Value;
+
+    public static implicit operator MatchVersion(int version) => new(version);
+
     /// <summary>
     /// Returns the next sequential value.
     /// </summary>
@@ -47,6 +51,12 @@ public readonly record struct MatchVersion : IComparable<MatchVersion>
     /// </exception>
     public static MatchVersion operator ++(MatchVersion version) =>
         new(version.Value + 1);
+
+    public static MatchVersion operator +(MatchVersion first, MatchVersion second) =>
+        new(first.Value + second.Value);
+
+    public static MatchVersion operator -(MatchVersion first, MatchVersion second) =>
+        new(first.Value - second.Value);
 
     /// <summary>
     /// Compares versions.

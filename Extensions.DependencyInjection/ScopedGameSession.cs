@@ -75,13 +75,13 @@ internal sealed class ScopedGameSession : IMatchSession
     }
 
     /// <inheritdoc/>
-    public async Task RestoreAsync(CancellationToken token)
+    public async Task SynchronizeAsync(CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
         token.ThrowIfCancellationRequested();
 
-        await _session.RestoreAsync(token);
+        await _session.SynchronizeAsync(token);
     }
 
     /// <inheritdoc/>

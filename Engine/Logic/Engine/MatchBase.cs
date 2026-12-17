@@ -115,39 +115,34 @@ public abstract class MatchBase : IMatch
     }
 
     /// <inheritdoc/>
-    public void Apply(IMatchEventsBatch batch)
+    public void Apply(BatchesCollection batches)
     {
-        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(batches);
 
-        if (batch.Events.FirstOrDefault(x => x.MatchId != Id) is { } incorrect)
+        if (batches.Count == 0)
         {
-            throw new InvalidOperationException(
-                $"Batch contains incorrect related match id event {incorrect.MatchId}" +
-                $" and is not applicable to current match id {Id.Value}");
+            return;
         }
 
-        if (batch.MatchVersion.Value - Version.Value != VERSION_INCREMENT)
-        {
-            throw new InvalidOperationException(
-                $"Batch version {batch.MatchVersion.Value} should be greater than" +
-                $" current version {Version.Value}");
-        }
+        ValidateHistory(batches);
 
         if (State.Status is MatchStatus.Created
-            && Version == MatchVersion.Default
-            && batch.Events.FirstOrDefault() is MatchStartedEvent started)
+            && Version == MatchVersion.Default)
         {
             _state.ChangeStatus(MatchStatus.Running);
         }
 
         ThrowIfNotRunning();
 
-        foreach (var @event in batch)
+        foreach (var batch in batches)
         {
-            _eventApplier.Apply(@event);
-        }
+            foreach (var @event in batch.Events)
+            {
+                _eventApplier.Apply(@event);
+            }
 
-        Version = batch.MatchVersion;
+            Version = batch.MatchVersion;
+        }
     }
 
     /// <inheritdoc/>
@@ -230,6 +225,34 @@ public abstract class MatchBase : IMatch
     /// The command outcome and match version.
     /// </returns>
     protected abstract IEngineResult ExecuteCore(ICommand command);
+
+    private void ValidateHistory(BatchesCollection batches)
+    {
+        var first = batches[0];
+
+        if (first.MatchVersion - Version != VERSION_INCREMENT)
+        {
+            throw new InvalidOperationException(
+                $"Batch version {first.MatchVersion.Value} must follow" +
+                $" current version {Version.Value}.");
+        }
+
+        if (Version == MatchVersion.Default
+            && first.Events.FirstOrDefault() is not MatchStartedEvent)
+        {
+            throw new InvalidOperationException(
+                $"Match {Id.Value} history must begin with a start event.");
+        }
+
+        if (batches
+                .SelectMany(x => x)
+                .FirstOrDefault(x => x.MatchId != Id) is { } incorrect)
+        {
+            throw new InvalidOperationException(
+                $"Batch contains an event for match {incorrect.MatchId.Value}" +
+                $" and cannot be applied to match {Id.Value}.");
+        }
+    }
 
     private void ThrowIfNotRunning()
     {

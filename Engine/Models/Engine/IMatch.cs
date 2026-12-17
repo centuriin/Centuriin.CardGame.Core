@@ -57,21 +57,25 @@ public interface IMatch
     public void LoadSnapshot(IMatchSnapshot snapshot);
 
     /// <summary>
-    /// Replays a batch without producing new events.
+    /// Replays recorded batches without producing new events.
     /// </summary>
-    /// <param name="batch">
-    /// The event batch for the next version.
+    /// <param name="batches">
+    /// The consecutive batches beginning at the next version, or an empty collection.
     /// </param>
     /// <remarks>
-    /// A newly created match requires a start event first.
+    /// From version zero, the first event must be a <see cref="MatchStartedEvent"/>.
+    /// The match validates the history before replay and advances its version after
+    /// each applied batch. An empty collection leaves the match unchanged.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="batch"/> is <see langword="null"/>.
+    /// <paramref name="batches"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The match, version, or match state is invalid for this batch.
+    /// An event targets another match, the first batch version skips or repeats
+    /// history, replay from version zero lacks a start event, or the match status
+    /// does not allow replay.
     /// </exception>
-    public void Apply(IMatchEventsBatch batch);
+    public void Apply(BatchesCollection batches);
 
     /// <summary>
     /// Starts a created match.
