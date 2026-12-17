@@ -230,7 +230,7 @@ public abstract class MatchBase : IMatch
     {
         var first = batches[0];
 
-        if (first.MatchVersion - Version != VERSION_INCREMENT)
+        if (first.MatchVersion.Value - Version.Value != VERSION_INCREMENT)
         {
             throw new InvalidOperationException(
                 $"Batch version {first.MatchVersion.Value} must follow" +

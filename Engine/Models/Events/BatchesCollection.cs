@@ -58,7 +58,7 @@ public sealed class BatchesCollection : IEnumerable<IMatchEventsBatch>
         if (batches
                 .Zip(batches.Skip(1))
                 .FirstOrDefault(x =>
-                    x.Second.MatchVersion - x.First.MatchVersion != 1)
+                    x.Second.MatchVersion.Value - x.First.MatchVersion.Value != 1)
                 is { First: not null } pair)
         {
             throw new InvalidOperationException(
