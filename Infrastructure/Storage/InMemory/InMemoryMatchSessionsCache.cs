@@ -14,39 +14,45 @@ public sealed class InMemoryMatchSessionsCache : IMatchSessionsCache
     private readonly ConcurrentDictionary<MatchId, IMatchSession> _sessions = [];
 
     /// <inheritdoc/>
-    public async ValueTask AddAsync(IMatchSession session, CancellationToken token)
+    public ValueTask AddAsync(IMatchSession session, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(session);
 
         token.ThrowIfCancellationRequested();
 
-        _sessions[session.MatchId] = session;
+        var matchId = session.MatchId;
+
+        if (!_sessions.TryAdd(matchId, session))
+        {
+            throw new InvalidOperationException(
+                $"A session for match {matchId.Value} is already cached.");
+        }
+
+        return ValueTask.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public async ValueTask<IMatchSession?> FindAsync(
-        MatchId matchId,
-        CancellationToken token)
+    public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        return _sessions.TryGetValue(matchId, out var session)
-            ? session
-            : null;
+        _sessions.TryGetValue(matchId, out var session);
+
+        return new(session);
     }
 
     /// <inheritdoc/>
-    public async ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token)
+    public ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        _ = _sessions.Remove(matchId, out var session);
+        _sessions.TryRemove(matchId, out var session);
 
-        return session;
+        return new(session);
     }
 
     /// <inheritdoc/>
-    public async ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token)
+    public ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
@@ -54,6 +60,6 @@ public sealed class InMemoryMatchSessionsCache : IMatchSessionsCache
 
         _sessions.Clear();
 
-        return sessions;
+        return new(sessions);
     }
 }

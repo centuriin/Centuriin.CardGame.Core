@@ -6,6 +6,9 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 /// <summary>
 /// Stores active match sessions by match identifier.
 /// </summary>
+/// <remarks>
+/// The caller retains responsibility for disposing sessions stored in the cache.
+/// </remarks>
 public interface IMatchSessionsCache
 {
     /// <summary>
@@ -26,7 +29,7 @@ public interface IMatchSessionsCache
     public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token);
 
     /// <summary>
-    /// Adds or replaces the cached session for a match identifier.
+    /// Adds a session for a match identifier that has no cached session.
     /// </summary>
     /// <param name="session">
     /// The match session.
@@ -34,8 +37,15 @@ public interface IMatchSessionsCache
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <remarks>
+    /// A failed insertion leaves the session uncached and preserves any existing
+    /// session for the same match identifier.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="session"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// A session is already cached for the same match identifier.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -43,7 +53,7 @@ public interface IMatchSessionsCache
     public ValueTask AddAsync(IMatchSession session, CancellationToken token);
 
     /// <summary>
-    /// Removes and disposes any cached session for the match.
+    /// Removes the cached session for the match.
     /// </summary>
     /// <param name="matchId">
     /// The match identifier.
@@ -51,10 +61,25 @@ public interface IMatchSessionsCache
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <returns>
+    /// The removed session, or <see langword="null"/> if none was cached.
+    /// </returns>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
     public ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token);
 
+    /// <summary>
+    /// Removes all cached sessions.
+    /// </summary>
+    /// <param name="token">
+    /// The cancellation token.
+    /// </param>
+    /// <returns>
+    /// The sessions removed from the cache.
+    /// </returns>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
     public ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token);
 }

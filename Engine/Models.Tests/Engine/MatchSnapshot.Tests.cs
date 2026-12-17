@@ -19,7 +19,6 @@ public sealed class MatchSnapshotTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(4);
         var version = new MatchVersion(7);
         var lastEntityId = new EntityId(12);
 
@@ -30,7 +29,6 @@ public sealed class MatchSnapshotTests
         // Act
         var snapshot = new MatchSnapshot(
             matchId,
-            typeId,
             MatchStatus.Running,
             version,
             lastEntityId,
@@ -41,7 +39,6 @@ public sealed class MatchSnapshotTests
         snapshot.Should().BeEquivalentTo(new
         {
             MatchId = matchId,
-            TypeId = typeId,
             GameStatus = MatchStatus.Running,
             Version = version,
             LastEntityId = lastEntityId,
@@ -65,7 +62,6 @@ public sealed class MatchSnapshotTests
         // Act
         var snapshot = new MatchSnapshot(
             new(Guid.NewGuid()),
-            new(4),
             MatchStatus.Running,
             new(7),
             new(2),
@@ -88,7 +84,6 @@ public sealed class MatchSnapshotTests
         // Act
         var exception = Record.Exception(() => new MatchSnapshot(
             new(Guid.NewGuid()),
-            new(4),
             MatchStatus.Created,
             MatchVersion.Default,
             EntityId.Default,
@@ -106,7 +101,6 @@ public sealed class MatchSnapshotTests
         // Act
         var exception = Record.Exception(() => new MatchSnapshot(
             new(Guid.NewGuid()),
-            new(4),
             MatchStatus.Created,
             MatchVersion.Default,
             EntityId.Default,
@@ -130,7 +124,6 @@ public sealed class MatchSnapshotTests
         // Act
         var exception = Record.Exception(() => new MatchSnapshot(
             matchId,
-            new(4),
             MatchStatus.Created,
             MatchVersion.Default,
             id,
@@ -149,7 +142,6 @@ public sealed class MatchSnapshotTests
         var card = new Card(new(5), [new OwnerComponent(new(2))]);
         IMatchSnapshot source = new MatchSnapshot(
             new(Guid.NewGuid()),
-            new(4),
             MatchStatus.Finished,
             new(7),
             new(5),

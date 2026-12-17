@@ -28,14 +28,12 @@ public sealed class ReplicaMatchTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(1);
 
         var state = Mock.Of<IMatchState>(MockBehavior.Strict);
 
         // Act
         var match = new ReplicaMatch(
             matchId,
-            typeId,
             state,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -43,7 +41,6 @@ public sealed class ReplicaMatchTests
 
         // Assert
         match.Id.Should().Be(matchId);
-        match.TypeId.Should().Be(typeId);
         match.State.Should().BeSameAs(state);
         match.Version.Should().Be(MatchVersion.Default);
     }
@@ -56,7 +53,6 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() =>
             new ReplicaMatch(
                 new(Guid.NewGuid()),
-                new(1),
                 state: null!,
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
                 Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -74,7 +70,6 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() =>
             new ReplicaMatch(
                 new(Guid.NewGuid()),
-                new(1),
                 Mock.Of<IMatchState>(MockBehavior.Strict),
                 entityIdProvider: null!,
                 Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -92,7 +87,6 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() =>
             new ReplicaMatch(
                 new(Guid.NewGuid()),
-                new(1),
                 Mock.Of<IMatchState>(MockBehavior.Strict),
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
                 eventApplier: null!,
@@ -110,7 +104,6 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() =>
             new ReplicaMatch(
                 new(Guid.NewGuid()),
-                new(1),
                 Mock.Of<IMatchState>(MockBehavior.Strict),
                 Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
                 Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -126,12 +119,10 @@ public sealed class ReplicaMatchTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(1);
         var card = new Card(new(2));
         var lastEntityId = new EntityId(42);
         var snapshot = new MatchSnapshot(
             matchId,
-            typeId,
             MatchStatus.Running,
             new MatchVersion(3),
             lastEntityId,
@@ -170,7 +161,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            typeId,
             state.Object,
             provider.Object,
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -192,10 +182,8 @@ public sealed class ReplicaMatchTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(1);
         var snapshot = new MatchSnapshot(
             matchId,
-            typeId,
             MatchStatus.Created,
             new MatchVersion(3),
             new EntityId(42),
@@ -222,7 +210,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            typeId,
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -243,7 +230,6 @@ public sealed class ReplicaMatchTests
         // Arrange
         var match = CreateMatch(
             new(Guid.NewGuid()),
-            new(1),
             Mock.Of<IMatchState>(MockBehavior.Strict));
 
         // Act
@@ -253,16 +239,13 @@ public sealed class ReplicaMatchTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Theory(DisplayName = "Rejects a snapshot for a different match or game type.")]
-    [InlineData("00000000-0000-0000-0000-000000000002", 1)]
-    [InlineData("00000000-0000-0000-0000-000000000001", 2)]
+    [Fact(DisplayName = "Rejects a snapshot for a different match.")]
     [Trait("Category", "Unit")]
-    public void CanNotLoadSnapshotWithDifferentIdentity(string snapshotId, int typeId)
+    public void CanNotLoadSnapshotForDifferentMatch()
     {
         // Arrange
         var snapshot = new MatchSnapshot(
-            new(Guid.Parse(snapshotId)),
-            new(typeId),
+            new(Guid.NewGuid()),
             MatchStatus.Running,
             new(3),
             new(42),
@@ -270,8 +253,7 @@ public sealed class ReplicaMatchTests
             [new Card(new(2))]);
 
         var match = CreateMatch(
-            new(Guid.Parse("00000000-0000-0000-0000-000000000001")),
-            new(1),
+            new(Guid.NewGuid()),
             Mock.Of<IMatchState>(MockBehavior.Strict));
 
         // Act
@@ -291,10 +273,8 @@ public sealed class ReplicaMatchTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(1);
         var snapshot = new MatchSnapshot(
             matchId,
-            typeId,
             MatchStatus.Created,
             new(3),
             new(42),
@@ -305,7 +285,7 @@ public sealed class ReplicaMatchTests
         state.SetupGet(x => x.Status)
             .Returns(status);
 
-        var match = CreateMatch(matchId, typeId, state.Object);
+        var match = CreateMatch(matchId, state.Object);
 
         // Act
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
@@ -321,10 +301,8 @@ public sealed class ReplicaMatchTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(1);
         var snapshot = new MatchSnapshot(
             matchId,
-            typeId,
             MatchStatus.Running,
             new(3),
             new(42),
@@ -341,7 +319,7 @@ public sealed class ReplicaMatchTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var match = CreateMatch(matchId, typeId, state.Object);
+        var match = CreateMatch(matchId, state.Object);
 
         // Act
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
@@ -358,13 +336,10 @@ public sealed class ReplicaMatchTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var typeId = new GameTypeId(1);
 
         var snapshot = new Mock<IMatchSnapshot>(MockBehavior.Strict);
         snapshot.SetupGet(x => x.MatchId)
             .Returns(matchId);
-        snapshot.SetupGet(x => x.TypeId)
-            .Returns(typeId);
         snapshot.SetupGet(x => x.Turns)
             .Returns(turns!);
 
@@ -378,7 +353,7 @@ public sealed class ReplicaMatchTests
         state.SetupGet(x => x.Entities)
             .Returns(entities.Object);
 
-        var match = CreateMatch(matchId, typeId, state.Object);
+        var match = CreateMatch(matchId, state.Object);
 
         // Act
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot.Object));
@@ -402,7 +377,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             new(Guid.NewGuid()),
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -441,7 +415,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -485,7 +458,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -531,7 +503,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -560,7 +531,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             new(Guid.NewGuid()),
-            new GameTypeId(1),
             Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -596,7 +566,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -628,7 +597,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -650,7 +618,6 @@ public sealed class ReplicaMatchTests
         // Arrange
         var match = new ReplicaMatch(
             new(Guid.NewGuid()),
-            new GameTypeId(1),
             Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -672,7 +639,6 @@ public sealed class ReplicaMatchTests
 
         var match = CreateMatch(
             matchId,
-            new(1),
             Mock.Of<IMatchState>(MockBehavior.Strict));
 
         // Act
@@ -712,7 +678,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -736,7 +701,6 @@ public sealed class ReplicaMatchTests
         // Arrange
         var match = CreateMatch(
             new(Guid.NewGuid()),
-            new(1),
             Mock.Of<IMatchState>(MockBehavior.Strict));
 
         // Act
@@ -754,7 +718,6 @@ public sealed class ReplicaMatchTests
         var matchId = new MatchId(Guid.NewGuid());
         var snapshot = new MatchSnapshot(
             matchId,
-            new(1),
             MatchStatus.Running,
             new(100),
             new(5),
@@ -800,7 +763,6 @@ public sealed class ReplicaMatchTests
         var matchId = new MatchId(Guid.NewGuid());
         var snapshot = new MatchSnapshot(
             matchId,
-            new(1),
             MatchStatus.Running,
             new(100),
             new(5),
@@ -837,7 +799,6 @@ public sealed class ReplicaMatchTests
         var card = new Card(new(5));
         var snapshot = new MatchSnapshot(
             matchId,
-            new(1),
             MatchStatus.Running,
             new(100),
             card.Id,
@@ -887,7 +848,6 @@ public sealed class ReplicaMatchTests
 
         var source = new ReplicaMatch(
             matchId,
-            new(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -896,7 +856,6 @@ public sealed class ReplicaMatchTests
 
         var target = CreateMatch(
             new(Guid.NewGuid()),
-            new(1),
             Mock.Of<IMatchState>(MockBehavior.Strict));
 
         // Act
@@ -914,7 +873,6 @@ public sealed class ReplicaMatchTests
         // Arrange
         var match = CreateMatch(
             new(Guid.NewGuid()),
-            new(1),
             Mock.Of<IMatchState>(MockBehavior.Strict));
 
         // Act
@@ -952,7 +910,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -991,7 +948,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -1016,7 +972,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             new(Guid.NewGuid()),
-            new GameTypeId(1),
             Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -1037,7 +992,6 @@ public sealed class ReplicaMatchTests
         // Arrange
         var match = new ReplicaMatch(
             new(Guid.NewGuid()),
-            new GameTypeId(1),
             Mock.Of<IMatchState>(MockBehavior.Strict),
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -1080,7 +1034,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             matchId,
-            new GameTypeId(1),
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             applier.Object,
@@ -1130,7 +1083,6 @@ public sealed class ReplicaMatchTests
 
         var match = new ReplicaMatch(
             snapshot.MatchId,
-            snapshot.TypeId,
             state.Object,
             provider.Object,
             applier,
@@ -1143,11 +1095,9 @@ public sealed class ReplicaMatchTests
 
     private static ReplicaMatch CreateMatch(
         MatchId matchId,
-        GameTypeId typeId,
         IMatchState state) =>
         new(
             matchId,
-            typeId,
             state,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),

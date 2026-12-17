@@ -33,7 +33,7 @@ builder.Services
     .AddSingleton<IApplicationHandler<NewMatchEventsBatchCreatedEvent>>(sp =>
         sp.GetRequiredService<ConsoleMatchJournal>());
 
-using var host = builder.Build();
+await using var host = builder.Build();
 
 await host.StartAsync();
 

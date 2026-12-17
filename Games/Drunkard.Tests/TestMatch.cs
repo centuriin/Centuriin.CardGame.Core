@@ -32,8 +32,6 @@ internal sealed class TestMatch : IDisposable
 {
     private const int RECENT_COMMANDS = 3;
 
-    private static readonly GameTypeId s_gameTypeId = new(1);
-
     private readonly ServiceProvider _services;
     private readonly IServiceScope _scope;
     private readonly IMatch _game;
@@ -142,7 +140,7 @@ internal sealed class TestMatch : IDisposable
         {
             var services = scope.ServiceProvider;
             var factory = services.GetRequiredService<IMatchFactory>();
-            var replica = factory.Create<ReplicaMatch>(Id, s_gameTypeId);
+            var replica = factory.Create<ReplicaMatch>(Id);
             await LoadAsync(services, replica, token);
 
             replica.Apply(new BatchesCollection([Startup]));
@@ -244,7 +242,7 @@ internal sealed class TestMatch : IDisposable
                 var matchId = new MatchId(Guid.CreateVersion7());
 
                 var factory = scopedServices.GetRequiredService<IMatchFactory>();
-                var match = factory.Create<MasterMatch>(matchId, s_gameTypeId);
+                var match = factory.Create<MasterMatch>(matchId);
                 await LoadAsync(scopedServices, match, token);
 
                 return new TestMatch(services, scope, match, scenario?.Name ?? "Fixed deal");
@@ -306,7 +304,6 @@ internal sealed class TestMatch : IDisposable
 
             var snapshot = new MatchSnapshot(
                 request.MatchId,
-                s_gameTypeId,
                 MatchStatus.Created,
                 MatchVersion.Default,
                 lastId,

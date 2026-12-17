@@ -8,7 +8,11 @@ namespace Centuriin.CardGame.Core.Application.Models;
 /// Runs match lifecycle operations and commands.
 /// </summary>
 /// <remarks>
-/// Serialize all session access. Dispose the session or remove it from the cache.
+/// Serialize all session access and finish using the session before it is closed.
+/// A session obtained from a session manager is borrowed. Leave calls to
+/// <see cref="IDisposable.Dispose"/> and <see cref="IAsyncDisposable.DisposeAsync"/>
+/// to the manager and avoid <see langword="using"/> and <c>await using</c> for
+/// borrowed references.
 /// </remarks>
 public interface IMatchSession : IDisposable, IAsyncDisposable
 {

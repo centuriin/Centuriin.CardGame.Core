@@ -30,15 +30,12 @@ public sealed class MatchSessionTests
     {
         // Arrange
         var matchId = new MatchId(Guid.NewGuid());
-        var gameTypeId = new GameTypeId(4);
         var version = new MatchVersion(6);
         var state = Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict);
 
         var match = new Mock<IMatch>(MockBehavior.Strict);
         match.SetupGet(x => x.Id)
             .Returns(matchId);
-        match.SetupGet(x => x.TypeId)
-            .Returns(gameTypeId);
         match.SetupGet(x => x.Version)
             .Returns(version);
         match.SetupGet(x => x.State)
@@ -52,7 +49,6 @@ public sealed class MatchSessionTests
 
         // Assert
         session.MatchId.Should().Be(matchId);
-        session.GameTypeId.Should().Be(gameTypeId);
         session.Version.Should().Be(version);
         session.State.Should().BeSameAs(state);
     }
