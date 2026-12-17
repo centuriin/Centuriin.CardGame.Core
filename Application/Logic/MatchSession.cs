@@ -10,7 +10,6 @@ using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
-using Centuriin.CardGame.Core.Engine.Models.Events;
 
 namespace Centuriin.CardGame.Core.Application.Logic;
 
@@ -159,35 +158,22 @@ public sealed class MatchSession : IMatchSession
     }
 
     /// <inheritdoc/>
-    public async Task RestoreAsync(CancellationToken token)
+    public async Task SynchronizeAsync(CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
         token.ThrowIfCancellationRequested();
 
         var context = await _restorationContextAccessor.GetContextAsync(
-            new(MatchId), 
+            new(MatchId, Version),
             token);
 
-        var version = Version;
-        var batches = context.Batches
-            .SkipWhile(batch => batch.MatchVersion <= version)
-            .ToList();
-
-        if (batches.Count == 0)
+        if (context.Batches.Count == 0)
         {
             return;
         }
 
-        if (version == MatchVersion.Default && batches[0].FirstOrDefault() is not MatchStartedEvent)
-        {
-            throw new InvalidOperationException($"Game {MatchId.Value} history must begin with a start event.");
-        }
-
-        foreach (var batch in batches)
-        {
-            _game.Apply(batch);
-        }
+        _game.Apply(context.Batches);
 
         await _dispatcher.PublishAsync(
             new MatchRestoredEvent(_game.Id, _game.Version),

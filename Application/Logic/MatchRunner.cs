@@ -53,7 +53,7 @@ public sealed class MatchRunner : IMatchRunner
 
         try
         {
-            await session.RestoreAsync(token);
+            await session.SynchronizeAsync(token);
             await _sessionsCache.AddAsync(session, token);
         }
         catch

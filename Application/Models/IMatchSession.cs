@@ -84,23 +84,26 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     public Task<CommandResult> ExecuteAsync(ICommand command, CancellationToken token);
 
     /// <summary>
-    /// Replays batches after the current version.
+    /// Reads and replays recorded batches strictly after the current version.
     /// </summary>
     /// <param name="token">
     /// The cancellation token.
     /// </param>
     /// <exception cref="InvalidOperationException">
-    /// An event targets another match, a version is skipped or repeated,
-    /// or replay from version zero lacks an initial start event.
+    /// The context or an event targets another match, a version is out of order,
+    /// skipped, or repeated, replay from version zero lacks a start event,
+    /// or the match status does not allow replay.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
     /// The session has been disposed.
     /// </exception>
     /// <remarks>
-    /// Publishes one restoration notification only if batches were replayed.
+    /// An empty response leaves the match unchanged. A successful replay of a
+    /// nonempty response publishes one restoration notification.
+    /// Replay and publication failures propagate without retry or guaranteed rollback.
     /// </remarks>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public Task RestoreAsync(CancellationToken token);
+    public Task SynchronizeAsync(CancellationToken token);
 }

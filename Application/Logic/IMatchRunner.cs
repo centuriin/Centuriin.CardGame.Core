@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 public interface IMatchRunner
 {
     /// <summary>
-    /// Restores and caches a new session, starting the match if needed.
+    /// Synchronizes and caches a new session, then starts the match if it is created.
     /// </summary>
     /// <param name="description">
     /// The match description.
@@ -24,7 +24,8 @@ public interface IMatchRunner
     /// <paramref name="description"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// A session already exists for the match.
+    /// A session already exists for the match, or synchronization or startup
+    /// rejected the match history or state.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
