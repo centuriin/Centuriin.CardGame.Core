@@ -21,7 +21,7 @@ using IMatchRestorationContextAccessor = IMatchContextAccessor<MatchRestorationC
 public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     where TMatch : IMatch
 {
-    private readonly IMatchFactory _gameFactory;
+    private readonly IMatchFactory _matchFactory;
     private readonly IEnumerable<IMatchLoader> _loaders;
     private readonly IMatchRestorationContextAccessor _contextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
@@ -53,7 +53,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
         IApplicationDispatcher<IMatchApplicationEvent> _dispatcher)
     {
         ArgumentNullException.ThrowIfNull(gameFactory);
-        _gameFactory = gameFactory;
+        _matchFactory = gameFactory;
 
         ArgumentNullException.ThrowIfNull(loaders);
         _loaders = loaders;
@@ -67,12 +67,10 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
 
     /// <inheritdoc/>
     public async Task<IMatchSession> CreateAsync(
-        MatchDescription description,
+        MatchId matchId,
         CancellationToken token)
     {
-        var match = _gameFactory.Create<TMatch>(
-            description.MatchId,
-            description.GameTypeId);
+        var match = _matchFactory.Create<TMatch>(matchId);
 
         foreach (var loader in _loaders)
         {

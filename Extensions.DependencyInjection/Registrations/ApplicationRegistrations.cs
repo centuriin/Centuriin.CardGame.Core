@@ -53,7 +53,7 @@ public static partial class ApplicationRegistrations
 
             .AddSingleton<IMatchSessionFactory, ScopedGameSessionFactory>()
 
-            .AddScoped<IMatchRunner, MatchRunner>()
+            .AddSingleton<IMatchSessionManager, MatchSessionManager>()
 
             .AddApplicationDispatcher<IMatchApplicationEvent>(
                 AppDomain.CurrentDomain.GetAssemblies());

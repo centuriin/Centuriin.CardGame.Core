@@ -22,9 +22,6 @@ public sealed class MasterMatch : MatchBase
     /// <param name="id">
     /// The match identifier.
     /// </param>
-    /// <param name="typeId">
-    /// The match type identifier.
-    /// </param>
     /// <param name="state">
     /// The mutable match state.
     /// </param>
@@ -47,13 +44,12 @@ public sealed class MasterMatch : MatchBase
     /// </exception>
     public MasterMatch(
         MatchId id,
-        GameTypeId typeId,
         IMatchState state,
         IEntityIdProvider entityIdProvider,
         IMatchEventApplier eventApplier,
         IMatchEventProducer eventProducer,
         ICommandValidator commandValidator)
-        : base(id, typeId, state, entityIdProvider, eventApplier, commandValidator)
+        : base(id, state, entityIdProvider, eventApplier, commandValidator)
     {
         ArgumentNullException.ThrowIfNull(eventProducer);
         _eventProducer = eventProducer;

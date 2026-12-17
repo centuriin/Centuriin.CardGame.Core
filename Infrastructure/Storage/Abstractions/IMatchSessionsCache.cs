@@ -54,5 +54,7 @@ public interface IMatchSessionsCache
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public ValueTask RemoveByGameIdAsync(MatchId matchId, CancellationToken token);
+    public ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token);
+
+    public ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token);
 }

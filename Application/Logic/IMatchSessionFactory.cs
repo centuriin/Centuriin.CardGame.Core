@@ -11,8 +11,8 @@ public interface IMatchSessionFactory
     /// <summary>
     /// Creates and loads a match session without starting it.
     /// </summary>
-    /// <param name="description">
-    /// The match description.
+    /// <param name="matchId">
+    /// The match id.
     /// </param>
     /// <param name="token">
     /// The cancellation token.
@@ -21,6 +21,6 @@ public interface IMatchSessionFactory
     /// The created match session.
     /// </returns>
     public Task<IMatchSession> CreateAsync(
-        MatchDescription description,
+        MatchId matchId,
         CancellationToken token);
 }

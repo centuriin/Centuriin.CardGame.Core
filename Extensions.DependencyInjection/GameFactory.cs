@@ -29,10 +29,9 @@ internal sealed class GameFactory : IMatchFactory
     }
 
     /// <inheritdoc/>
-    public IMatch Create<TGame>(MatchId matchId, GameTypeId typeId)
-        where TGame : IMatch
-        => ActivatorUtilities.CreateInstance<TGame>(
+    public IMatch Create<TMatch>(MatchId matchId)
+        where TMatch : IMatch
+        => ActivatorUtilities.CreateInstance<TMatch>(
             _serviceProvider,
-            matchId,
-            typeId);
+            matchId);
 }

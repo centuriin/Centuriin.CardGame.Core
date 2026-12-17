@@ -33,9 +33,6 @@ public sealed class MatchSession : IMatchSession
     public MatchId MatchId => _game.Id;
 
     /// <inheritdoc/>
-    public GameTypeId GameTypeId => _game.TypeId;
-
-    /// <inheritdoc/>
     public IReadOnlyMatchState State => _game.State;
 
     /// <inheritdoc/>

@@ -18,11 +18,6 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     public MatchId MatchId { get; }
 
     /// <summary>
-    /// Gets the match type identifier.
-    /// </summary>
-    public GameTypeId GameTypeId { get; }
-
-    /// <summary>
     /// Gets the live read-only match state.
     /// </summary>
     public IReadOnlyMatchState State { get; }

@@ -25,9 +25,6 @@ public abstract class MatchBase : IMatch
     public MatchId Id { get; }
 
     /// <inheritdoc/>
-    public GameTypeId TypeId { get; }
-
-    /// <inheritdoc/>
     public MatchVersion Version { get; protected set; } = MatchVersion.Default;
 
     /// <inheritdoc/>
@@ -66,14 +63,12 @@ public abstract class MatchBase : IMatch
     /// </exception>
     protected MatchBase(
         MatchId id,
-        GameTypeId gameTypeId,
         IMatchState state,
         IEntityIdProvider entityIds,
         IMatchEventApplier eventApplier,
         ICommandValidator commandValidator)
     {
         Id = id;
-        TypeId = gameTypeId;
 
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
@@ -92,7 +87,6 @@ public abstract class MatchBase : IMatch
     public IMatchSnapshot GetSnapshot() =>
         new MatchSnapshot(
             Id,
-            TypeId,
             State.Status,
             Version,
             EntityIdProvider.LastEntityId,
@@ -151,12 +145,11 @@ public abstract class MatchBase : IMatch
         ArgumentNullException.ThrowIfNull(snapshot);
 
         if (snapshot.MatchId != Id
-            || snapshot.TypeId != TypeId
             || _state.Status != MatchStatus.Created
             || !_state.Entities.IsEmpty)
         {
             throw new InvalidOperationException(
-                $"Snapshot cannot initialize match {Id.Value} of type {TypeId.Value}.");
+                $"Snapshot cannot initialize match {Id.Value}.");
         }
 
         var turns = snapshot.Turns;

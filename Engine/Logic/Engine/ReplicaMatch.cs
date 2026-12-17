@@ -19,9 +19,6 @@ public sealed class ReplicaMatch : MatchBase
     /// <param name="id">
     /// The match identifier.
     /// </param>
-    /// <param name="typeId">
-    /// The match type identifier.
-    /// </param>
     /// <param name="state">
     /// The mutable match state.
     /// </param>
@@ -41,12 +38,11 @@ public sealed class ReplicaMatch : MatchBase
     /// </exception>
     public ReplicaMatch(
         MatchId id,
-        GameTypeId typeId,
         IMatchState state,
         IEntityIdProvider entityIdProvider,
         IMatchEventApplier eventApplier,
         ICommandValidator commandValidator)
-        : base(id, typeId, state, entityIdProvider, eventApplier, commandValidator)
+        : base(id, state, entityIdProvider, eventApplier, commandValidator)
     {
     }
 

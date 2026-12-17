@@ -1,4 +1,6 @@
-﻿using Centuriin.CardGame.Core.Application.Logic;
+﻿using System.Diagnostics;
+
+using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Console;
@@ -40,8 +42,7 @@ try
     using var scope = host.Services.CreateScope();
 
     var descriptionsCreator = scope.ServiceProvider.GetRequiredService<IMatchDescriptionsCreator>();
-    var gameRunner = scope.ServiceProvider.GetRequiredService<IMatchRunner>();
-    var sessions = scope.ServiceProvider.GetRequiredService<IMatchSessionsCache>();
+    var sessionsManager = scope.ServiceProvider.GetRequiredService<IMatchSessionManager>();
     var eventsRepository = scope.ServiceProvider.GetRequiredService<IMatchEventsRepository>();
 
     var description = await descriptionsCreator.CreateAsync(
@@ -50,9 +51,11 @@ try
         [new(Guid.NewGuid()), new(Guid.NewGuid())],
         CancellationToken.None);
 
-    var session = await gameRunner.RunGameAsync(description, CancellationToken.None);
+    var session = await sessionsManager.OpenAsync(description.MatchId, CancellationToken.None);
 
-    Centuriin.CardGame.Core.Console.MatchState originalState;
+    Debug.Assert(session is not null);
+
+    MatchState originalState;
     var acceptedCommands = 0;
 
     try
@@ -63,20 +66,20 @@ try
             acceptedCommands++;
         }
 
-        originalState = new Centuriin.CardGame.Core.Console.MatchState(session);
+        originalState = new MatchState(session);
     }
     finally
     {
-        await sessions.RemoveByGameIdAsync(session.MatchId, CancellationToken.None);
+        await sessionsManager.CloseAsync(session.MatchId, CancellationToken.None);
     }
 
     Console.WriteLine($"Accepted commands before restoration: {acceptedCommands}.");
 
-    var restored = await gameRunner.RunGameAsync(description, CancellationToken.None);
+    var restored = await sessionsManager.OpenAsync(description.MatchId, CancellationToken.None);
 
     try
     {
-        if (!originalState.HasSameValues(new Centuriin.CardGame.Core.Console.MatchState(restored)))
+        if (!originalState.HasSameValues(new MatchState(restored)))
         {
             throw new InvalidOperationException("Restored match state differs from the original state.");
         }
@@ -110,7 +113,7 @@ try
     }
     finally
     {
-        await sessions.RemoveByGameIdAsync(restored.MatchId, CancellationToken.None);
+        await sessionsManager.CloseAsync(restored.MatchId, CancellationToken.None);
     }
 }
 finally

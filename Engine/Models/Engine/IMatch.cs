@@ -19,11 +19,6 @@ public interface IMatch
     public MatchId Id { get; }
 
     /// <summary>
-    /// Gets the registered match type identifier.
-    /// </summary>
-    public GameTypeId TypeId { get; }
-
-    /// <summary>
     /// Gets the latest processed batch version.
     /// </summary>
     public MatchVersion Version { get; }

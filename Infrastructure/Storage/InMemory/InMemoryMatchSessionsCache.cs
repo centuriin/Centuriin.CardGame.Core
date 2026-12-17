@@ -36,15 +36,24 @@ public sealed class InMemoryMatchSessionsCache : IMatchSessionsCache
     }
 
     /// <inheritdoc/>
-    public async ValueTask RemoveByGameIdAsync(MatchId matchId, CancellationToken token)
+    public async ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
         _ = _sessions.Remove(matchId, out var session);
 
-        if (session is not null)
-        {
-            await session.DisposeAsync();
-        }
+        return session;
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+
+        var sessions = _sessions.Values.ToList();
+
+        _sessions.Clear();
+
+        return sessions;
     }
 }

@@ -12,9 +12,6 @@ public sealed class MatchSnapshot : IMatchSnapshot
     public MatchId MatchId { get; }
 
     /// <inheritdoc/>
-    public GameTypeId TypeId { get; }
-
-    /// <inheritdoc/>
     public MatchStatus GameStatus { get; }
 
     /// <inheritdoc/>
@@ -34,9 +31,6 @@ public sealed class MatchSnapshot : IMatchSnapshot
     /// </summary>
     /// <param name="matchId">
     /// The match identifier.
-    /// </param>
-    /// <param name="typeId">
-    /// The match type identifier.
     /// </param>
     /// <param name="gameStatus">
     /// The lifecycle status at the captured version.
@@ -58,7 +52,6 @@ public sealed class MatchSnapshot : IMatchSnapshot
     /// </exception>
     public MatchSnapshot(
         MatchId matchId,
-        GameTypeId typeId,
         MatchStatus gameStatus,
         MatchVersion version,
         EntityId lastEntityId,
@@ -69,7 +62,6 @@ public sealed class MatchSnapshot : IMatchSnapshot
         ArgumentNullException.ThrowIfNull(entities);
 
         MatchId = matchId;
-        TypeId = typeId;
         GameStatus = gameStatus;
         Version = version;
         LastEntityId = lastEntityId;
@@ -95,7 +87,6 @@ public sealed class MatchSnapshot : IMatchSnapshot
 
         return new(
             snapshot.MatchId,
-            snapshot.TypeId,
             snapshot.GameStatus,
             snapshot.Version,
             snapshot.LastEntityId,

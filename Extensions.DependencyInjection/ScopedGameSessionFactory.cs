@@ -30,17 +30,14 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
     }
 
     /// <inheritdoc/>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="description"/> is <see langword="null"/>.
-    /// </exception>
     /// <exception cref="InvalidOperationException">
     /// No scoped match session factory is registered.
     /// </exception>
     public async Task<IMatchSession> CreateAsync(
-        MatchDescription description,
+        MatchId matchId,
         CancellationToken token)
     {
-        ArgumentNullException.ThrowIfNull(description);
+        token.ThrowIfCancellationRequested();
 
         var scope = _serviceScopeFactory.CreateAsyncScope();
 
@@ -53,7 +50,7 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
 
             var session = new ScopedGameSession(
                 scope,
-                await factory.CreateAsync(description, token));
+                await factory.CreateAsync(matchId, token));
 
             return session;
         }

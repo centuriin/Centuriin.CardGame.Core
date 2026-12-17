@@ -14,11 +14,6 @@ public interface IMatchSnapshot
     public MatchId MatchId { get; }
 
     /// <summary>
-    /// Gets the saved match type identifier.
-    /// </summary>
-    public GameTypeId TypeId { get; }
-
-    /// <summary>
     /// Gets the match status stored in the snapshot.
     /// </summary>
     public MatchStatus GameStatus { get; }

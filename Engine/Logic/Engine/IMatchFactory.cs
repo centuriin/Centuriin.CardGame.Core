@@ -17,12 +17,9 @@ public interface IMatchFactory
     /// <param name="matchId">
     /// The match identifier.
     /// </param>
-    /// <param name="typeId">
-    /// The match type identifier.
-    /// </param>
     /// <returns>
     /// The new match instance.
     /// </returns>
-    public IMatch Create<TMatch>(MatchId matchId, GameTypeId typeId)
+    public IMatch Create<TMatch>(MatchId matchId)
         where TMatch : IMatch;
 }

@@ -86,7 +86,6 @@ public sealed class MasterMatchSnapshotContextAccessor :
 
         var initialSnapshot = new MatchSnapshot(
             description.MatchId,
-            description.GameTypeId,
             MatchStatus.Created,
             MatchVersion.Default,
             context.LastEntityId,
