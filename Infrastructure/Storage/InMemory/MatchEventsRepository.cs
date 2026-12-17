@@ -27,7 +27,7 @@ internal sealed class MatchEventsRepository : IMatchEventsRepository
     }
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<IMatchEventsBatch>> ReadAfterAsync(
+    public Task<BatchesCollection> ReadAfterAsync(
         MatchId matchId,
         MatchVersion version,
         CancellationToken token)
@@ -36,14 +36,14 @@ internal sealed class MatchEventsRepository : IMatchEventsRepository
 
         if (!_batches.TryGetValue(matchId, out var queue))
         {
-            return Task.FromResult<IReadOnlyList<IMatchEventsBatch>>([]);
+            return Task.FromResult(new BatchesCollection([]));
         }
 
-        var history = queue
-            .Where(record => record.MatchVersion > version)
-            .OrderBy(record => record.MatchVersion)
-            .ToList();
-
-        return Task.FromResult<IReadOnlyList<IMatchEventsBatch>>(history);
+        return Task.FromResult(
+            new BatchesCollection(
+                queue
+                    .Where(record => record.MatchVersion > version)
+                    .OrderBy(record => record.MatchVersion)
+                    .ToList()));
     }
 }

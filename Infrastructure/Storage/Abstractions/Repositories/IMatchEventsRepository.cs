@@ -44,15 +44,16 @@ public interface IMatchEventsRepository
     /// The cancellation token.
     /// </param>
     /// <returns>
-    /// Batches after <paramref name="version"/>, ordered by version.
+    /// Consecutive batches after <paramref name="version"/>, ordered by version.
+    /// The collection is empty when there are no later batches.
     /// </returns>
-    /// <remarks>
-    /// Preserves duplicate versions.
-    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The selected history contains a duplicate version or a gap between batches.
+    /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public Task<IReadOnlyList<IMatchEventsBatch>> ReadAfterAsync(
+    public Task<BatchesCollection> ReadAfterAsync(
         MatchId matchId,
         MatchVersion version,
         CancellationToken token);
