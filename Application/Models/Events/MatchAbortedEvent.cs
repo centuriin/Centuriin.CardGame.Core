@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Application.Models.Events;
 /// The match identifier.
 /// </param>
 /// <param name="MatchVersion">
-/// The operation's match version.
+/// The last fully applied batch version.
 /// </param>
 public sealed record class MatchAbortedEvent(
     MatchId MatchId,

@@ -8,13 +8,9 @@ namespace Centuriin.CardGame.Core.Application.Models;
 /// Runs match lifecycle operations and commands.
 /// </summary>
 /// <remarks>
-/// Serialize all session access and finish using the session before it is closed.
-/// A session obtained from a session manager is borrowed. Leave calls to
-/// <see cref="IDisposable.Dispose"/> and <see cref="IAsyncDisposable.DisposeAsync"/>
-/// to the manager and avoid <see langword="using"/> and <c>await using</c> for
-/// borrowed references.
+/// A game error makes the session unavailable for subsequent operations.
 /// </remarks>
-public interface IMatchSession : IDisposable, IAsyncDisposable
+public interface IMatchSession
 {
     /// <summary>
     /// Gets the match identifier.
@@ -32,16 +28,22 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     public MatchVersion Version { get; }
 
     /// <summary>
-    /// Starts the match and publishes a startup notification.
+    /// Starts a created match and publishes a startup notification.
     /// </summary>
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <remarks>
+    /// Starting leaves matches in all other states unchanged.
+    /// </remarks>
     /// <exception cref="ObjectDisposedException">
-    /// The session has been disposed.
+    /// The session has been aborted or disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The match is not in the created state or the startup result is unsupported.
+    /// The startup result is unsupported.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// The engine encountered a game error during startup.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -70,12 +72,13 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
-    /// The session has been disposed.
+    /// The session has been aborted or disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The command targets another match, the match status is invalid, the command
-    /// type is unregistered, a rule found an invalid match state, or the result is
-    /// unsupported.
+    /// The command result is unsupported.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// The engine encountered a game error while processing the command.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -89,12 +92,13 @@ public interface IMatchSession : IDisposable, IAsyncDisposable
     /// The cancellation token.
     /// </param>
     /// <exception cref="InvalidOperationException">
-    /// The context or an event targets another match, a version is out of order,
-    /// skipped, or repeated, replay from version zero lacks a start event,
-    /// or the match status does not allow replay.
+    /// The restoration context contains invalid history.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// The engine encountered a game error while replaying the recorded history.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
-    /// The session has been disposed.
+    /// The session has been aborted or disposed.
     /// </exception>
     /// <remarks>
     /// An empty response leaves the match unchanged. A successful replay of a

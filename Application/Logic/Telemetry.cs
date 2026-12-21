@@ -31,12 +31,12 @@ public static class Telemetry
     /// <exception cref="ArgumentNullException">
     /// <paramref name="session"/> is <see langword="null"/>.
     /// </exception>
-    internal static Activity? StartGameSessionActivity(IMatchSession session)
+    internal static Activity? StartMatchSessionActivity(IMatchSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
         var activity = Source.StartActivity(
-            "GameSession",
+            "MatchSession",
             ActivityKind.Internal);
 
         activity?.SetTag("match.id", session.MatchId.Value);
@@ -87,12 +87,12 @@ public static class Telemetry
     /// <returns>
     /// The activity, or <see langword="null"/> if no listener requests it.
     /// </returns>
-    internal static IDisposable? StartGameActivity(
+    internal static IDisposable? StartMatchActivity(
         MatchId matchId,
         ActivityContext context)
     {
         var activity = Source.StartActivity(
-            "StartGame",
+            "StartMatch",
             ActivityKind.Internal,
             parentContext: context);
 
