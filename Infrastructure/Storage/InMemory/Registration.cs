@@ -29,7 +29,7 @@ public static class Registration
             .AddSingleton<IMatchDescriptionRepository, MatchDescriptionRepository>()
             .AddSingleton<IMatchSnapshotsRepository, MatchSnapshotsRepository>()
             .AddSingleton<IMatchEventsRepository, MatchEventsRepository>()
-            .AddSingleton<IMatchRepository, MatchRepository>()
+            .AddSingleton<IMatchesRepository, MatchesRepository>()
 
             .AddSingleton<IMatchSessionsCache, InMemoryMatchSessionsCache>()
             .AddSingleton<IGameModulesCache, InMemoryGameModulesCache>();
