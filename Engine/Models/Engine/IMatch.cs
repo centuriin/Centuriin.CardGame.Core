@@ -45,9 +45,9 @@ public interface IMatch
     /// <exception cref="ArgumentNullException">
     /// <paramref name="snapshot"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The match is populated or not in the created state, the snapshot belongs to
-    /// another match or type, or the turn order is incomplete.
+    /// another match, the turn order is incomplete, or snapshot application failed.
     /// </exception>
     public void LoadSnapshot(IMatchSnapshot snapshot);
 
@@ -65,10 +65,10 @@ public interface IMatch
     /// <exception cref="ArgumentNullException">
     /// <paramref name="batches"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// An event targets another match, the first batch version skips or repeats
     /// history, replay from version zero lacks a start event, or the match status
-    /// does not allow replay.
+    /// does not allow replay or an event could not be applied.
     /// </exception>
     public void Apply(BatchesCollection batches);
 
@@ -78,8 +78,8 @@ public interface IMatch
     /// <returns>
     /// The startup outcome and match version.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
-    /// The match is not in the created state.
+    /// <exception cref="EngineException">
+    /// The match is not in the created state or startup processing failed.
     /// </exception>
     public IEngineResult Start();
 
@@ -99,9 +99,14 @@ public interface IMatch
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The command targets another match, the match status is invalid, the command
-    /// type is unregistered, or a rule found an invalid match state.
+    /// type is unregistered, or command processing failed.
     /// </exception>
     public IEngineResult Execute(ICommand command);
+
+    /// <summary>
+    /// Marks the match as aborted.
+    /// </summary>
+    public void Abort();
 }

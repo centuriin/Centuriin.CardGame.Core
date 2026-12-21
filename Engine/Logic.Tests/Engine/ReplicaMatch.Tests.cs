@@ -223,6 +223,50 @@ public sealed class ReplicaMatchTests
         match.Version.Should().Be(MatchVersion.Default);
     }
 
+    [Fact(DisplayName = "Wraps a snapshot restore failure without adopting its version.")]
+    [Trait("Category", "Unit")]
+    public void WrapsSnapshotRestoreFailure()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+        var turns = new TurnOrder([], []);
+        var snapshot = new MatchSnapshot(
+            matchId,
+            MatchStatus.Running,
+            new(3),
+            new(42),
+            turns,
+            []);
+
+        var entities = new Mock<IEntitiesCollection>(MockBehavior.Strict);
+        entities.SetupGet(x => x.IsEmpty)
+            .Returns(true);
+
+        var automat = new Mock<ITurnAutomat>(MockBehavior.Strict);
+        automat.Setup(x => x.Restore(turns))
+            .Throws<InvalidOperationException>();
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Created);
+        state.SetupGet(x => x.Entities)
+            .Returns(entities.Object);
+        state.SetupGet(x => x.TurnAutomat)
+            .Returns(automat.Object);
+        state.Setup(x => x.ChangeStatus(MatchStatus.Running));
+
+        var match = CreateMatch(matchId, state.Object);
+
+        // Act
+        var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
+        var cause = exception?.InnerException;
+
+        // Assert
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
     [Fact(DisplayName = "Cannot load a null snapshot.")]
     [Trait("Category", "Unit")]
     public void CanNotLoadNullSnapshot()
@@ -260,7 +304,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -291,7 +335,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -325,7 +369,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -359,7 +403,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.LoadSnapshot(snapshot.Object));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -541,7 +585,7 @@ public sealed class ReplicaMatchTests
             match.Apply(new BatchesCollection([batch])));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -576,7 +620,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.Apply(batches));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         appliedCalls.Should().Be(1);
         match.Version.Should().Be(new MatchVersion(1));
     }
@@ -607,7 +651,7 @@ public sealed class ReplicaMatchTests
             match.Apply(new BatchesCollection([batch])));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -646,7 +690,7 @@ public sealed class ReplicaMatchTests
             [new MatchEventsBatch(new(1), [new TurnStartedEvent(matchId, new(1))])])));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -785,7 +829,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.Apply(batches));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(snapshot.Version);
     }
 
@@ -826,7 +870,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.Apply(batches));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(snapshot.Version);
     }
 
@@ -862,7 +906,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => target.Apply(batches));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         target.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -880,7 +924,7 @@ public sealed class ReplicaMatchTests
             match.Apply(new BatchesCollection([new MatchEventsBatch(new(1), [])])));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -957,7 +1001,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.Execute(command.Object));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -981,7 +1025,7 @@ public sealed class ReplicaMatchTests
         var exception = Record.Exception(() => match.Execute(command.Object));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -1005,7 +1049,7 @@ public sealed class ReplicaMatchTests
         match.Version.Should().Be(MatchVersion.Default);
     }
 
-    [Fact(DisplayName = "Stops on failure without advancing the version.")]
+    [Fact(DisplayName = "Keeps the last fully applied batch version on replay failure.")]
     [Trait("Category", "Unit")]
     public void CanPropagateEventApplicationFailure()
     {
@@ -1013,12 +1057,13 @@ public sealed class ReplicaMatchTests
         var matchId = new MatchId(Guid.NewGuid());
 
         var first = new MatchStartedEvent(matchId);
-
         var second = new TurnStartedEvent(matchId, new(1));
+        var third = new TurnEndedEvent(matchId, new(1));
 
-        var batch = new MatchEventsBatch(
-            new(1),
-            [first, second, new TurnEndedEvent(matchId, new(1))]);
+        var firstBatch = new MatchEventsBatch(new(1), [first]);
+        var secondBatch = new MatchEventsBatch(
+            new(2),
+            [second, third, new TurnStartedEvent(matchId, new(2))]);
 
         var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
@@ -1029,7 +1074,9 @@ public sealed class ReplicaMatchTests
         applier.Setup(x => x.Apply(first))
             .Callback(() => applied.Add(first));
         applier.Setup(x => x.Apply(second))
-            .Callback(() => applied.Add(second))
+            .Callback(() => applied.Add(second));
+        applier.Setup(x => x.Apply(third))
+            .Callback(() => applied.Add(third))
             .Throws<InvalidOperationException>();
 
         var match = new ReplicaMatch(
@@ -1041,12 +1088,14 @@ public sealed class ReplicaMatchTests
 
         // Act
         var exception = Record.Exception(() =>
-            match.Apply(new BatchesCollection([batch])));
+            match.Apply(new BatchesCollection([firstBatch, secondBatch])));
+        var cause = exception?.InnerException;
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
-        applied.Should().Equal(first, second);
-        match.Version.Should().Be(MatchVersion.Default);
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
+        applied.Should().Equal(first, second, third);
+        match.Version.Should().Be(new MatchVersion(1));
     }
 
     public static TheoryData<TurnOrder?> IncompleteTurnOrders => new()

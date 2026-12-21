@@ -13,7 +13,7 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// This configuration builder.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The configuration is frozen or a default system is already registered.
     /// </exception>
     public IConfigurableGamePipeline UseDefaultProfile();
@@ -27,7 +27,7 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The configuration is frozen or the system type is already registered.
     /// </exception>
     public IConfigurableSystem Add<TSystem>()
@@ -45,7 +45,7 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// Configuration is frozen, the new type is registered,
     /// or the preceding system is missing.
     /// </exception>
@@ -65,7 +65,7 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// Configuration is frozen, the new type is registered, or its successor is missing.
     /// </exception>
     public IConfigurableSystem AddBefore<TFollowingSystem, TSystem>()
@@ -84,7 +84,7 @@ public interface IConfigurableGamePipeline
     /// <returns>
     /// The configuration of the newly added system.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// Configuration is frozen, the new type is registered, or the old type is missing.
     /// </exception>
     public IConfigurableSystem Replace<TReplaceableSystem, TSystem>()

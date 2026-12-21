@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.Profiles.Commands;
@@ -42,7 +43,7 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
 
         if (!_generalRules.TryAdd(typeof(TRule), factory => factory.Create<TRule>()))
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"General rule {typeof(TRule).Name} already added.");
         }
 
@@ -62,7 +63,7 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
 
         if (!_validations.TryAdd(typeof(TCommand), configurable))
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Command {typeof(TCommand).Name} already added.");
         }
 
@@ -73,7 +74,7 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
     {
         if (_isFrozen)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 "Cannot change a frozen configuration.");
         }
     }
@@ -124,7 +125,7 @@ internal sealed class ConfigurableCommandValidator : IConfigurableCommandValidat
             if (!_ruleTypes.Add(typeof(TRule)))
             {
 
-                throw new InvalidOperationException(
+                throw new EngineException(
                     $"Rule {typeof(TRule).Name} for command" +
                     $" {typeof(TCommand).Name} already added.");
             }

@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.Models.Events;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Events;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Events;
 
@@ -18,6 +19,9 @@ public interface IMatchEventProducer
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// A game error occurred while applying an event or producing its successors.
     /// </exception>
     public IReadOnlyList<IMatchEvent> Produce(IMatchEvent @event);
 }

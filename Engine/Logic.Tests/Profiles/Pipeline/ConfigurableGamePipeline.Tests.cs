@@ -1,6 +1,7 @@
 using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Logic.Profiles.Pipeline;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.ECS;
 using Centuriin.CardGame.Core.Engine.Models.Events;
 
@@ -181,7 +182,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.Add<DefaultDealerSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot subscribe a system to the same event twice.")]
@@ -200,7 +201,7 @@ public sealed class ConfigurableGamePipelineTests
                 .ForEvent<MatchStartedEvent>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot subscribe a system to an event it does not handle.")]
@@ -218,7 +219,7 @@ public sealed class ConfigurableGamePipelineTests
                 .ForEvent<CardDealtEvent>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot insert after a system that does not exist.")]
@@ -233,7 +234,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.AddAfter<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot insert before a system that does not exist.")]
@@ -248,7 +249,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.AddBefore<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot replace a system that does not exist.")]
@@ -263,7 +264,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot replace a system with another system already in the pipeline.")]
@@ -280,7 +281,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot append a system to a frozen pipeline.")]
@@ -297,7 +298,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.Add<DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot insert after a system in a frozen pipeline.")]
@@ -314,7 +315,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.AddAfter<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot insert before a system in a frozen pipeline.")]
@@ -331,7 +332,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.AddBefore<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot replace a system in a frozen pipeline.")]
@@ -348,7 +349,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.Replace<DefaultDealerSystem, DefaultCardMovementSystem>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot apply the default profile to a frozen pipeline.")]
@@ -365,7 +366,7 @@ public sealed class ConfigurableGamePipelineTests
             pipeline.UseDefaultProfile());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot add subscriptions through a retained builder after freezing.")]
@@ -384,7 +385,7 @@ public sealed class ConfigurableGamePipelineTests
                 .ForEvent<MatchStartedEvent>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     public interface IDualSubscriberSystem :

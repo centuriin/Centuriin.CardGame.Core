@@ -19,13 +19,16 @@ public interface ICoreLogger
     /// <summary>
     /// Writes an error message.
     /// </summary>
+    /// <param name="exception">
+    /// Exception.
+    /// </param>
     /// <param name="message">
     /// The message template.
     /// </param>
     /// <param name="args">
     /// The message arguments.
     /// </param>
-    public void LogError(string message, params object[] args);
+    public void LogError(Exception exception, string message, params object[] args);
 
     /// <summary>
     /// Writes a warning message.

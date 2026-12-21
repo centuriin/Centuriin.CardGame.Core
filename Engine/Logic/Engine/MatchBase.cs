@@ -3,6 +3,7 @@ using Centuriin.CardGame.Core.Engine.Logic.ECS.Factories;
 using Centuriin.CardGame.Core.Engine.Logic.Events;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
+using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Engine.Results;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
@@ -40,9 +41,6 @@ public abstract class MatchBase : IMatch
     /// </summary>
     /// <param name="id">
     /// The match identifier.
-    /// </param>
-    /// <param name="gameTypeId">
-    /// The identifier of the registered match type.
     /// </param>
     /// <param name="state">
     /// The mutable match state.
@@ -84,28 +82,20 @@ public abstract class MatchBase : IMatch
     }
 
     /// <inheritdoc/>
-    public IMatchSnapshot GetSnapshot() =>
-        new MatchSnapshot(
-            Id,
-            State.Status,
-            Version,
-            EntityIdProvider.LastEntityId,
-            State.TurnAutomat.Capture(),
-            State.Entities);
-
-    /// <inheritdoc/>
     public IEngineResult Start()
     {
         if (State.Status is not MatchStatus.Created)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Game status should be {MatchStatus.Created}," +
                 $" but found {State.Status}.");
         }
 
+        var result = StartCore();
+
         _state.ChangeStatus(MatchStatus.Running);
 
-        return StartCore();
+        return result;
     }
 
     /// <inheritdoc/>
@@ -126,45 +116,31 @@ public abstract class MatchBase : IMatch
             _state.ChangeStatus(MatchStatus.Running);
         }
 
-        ThrowIfNotRunning();
+        if (State.Status is not MatchStatus.Running)
+        {
+            throw new EngineException(
+                $"Game status should be {MatchStatus.Running}," +
+                $" but found {State.Status}.");
+        }
 
         foreach (var batch in batches)
         {
             foreach (var @event in batch.Events)
             {
-                _eventApplier.Apply(@event);
+                try
+                {
+                    _eventApplier.Apply(@event);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new EngineException(
+                        $"Could not replay event {@event.GetType().Name}.",
+                        ex);
+                }
             }
 
             Version = batch.MatchVersion;
         }
-    }
-
-    /// <inheritdoc/>
-    public void LoadSnapshot(IMatchSnapshot snapshot)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-
-        if (snapshot.MatchId != Id
-            || _state.Status != MatchStatus.Created
-            || !_state.Entities.IsEmpty)
-        {
-            throw new InvalidOperationException(
-                $"Snapshot cannot initialize match {Id.Value}.");
-        }
-
-        var turns = snapshot.Turns;
-        if (turns is null || turns.Cycle.IsDefault || turns.Queue.IsDefault)
-        {
-            throw new InvalidOperationException(
-                $"Snapshot for match {Id.Value} has no turn order.");
-        }
-
-        _state.ChangeStatus(snapshot.GameStatus);
-        _state.TurnAutomat.Restore(turns);
-        _state.Entities.Add(snapshot.Entities.Select(entity => entity.Copy()));
-        EntityIdProvider.SetInitialId(snapshot.LastEntityId);
-
-        Version = snapshot.Version;
     }
 
     /// <inheritdoc/>
@@ -174,7 +150,7 @@ public abstract class MatchBase : IMatch
 
         if (command.MatchId != Id)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Command match id {command.MatchId.Value} should be equal to" +
                 $" current match id {Id.Value}");
         }
@@ -188,16 +164,77 @@ public abstract class MatchBase : IMatch
                     MatchStatus.Created => CommandReason.MATCH_NOT_STARTED,
                     MatchStatus.Finished => CommandReason.MATCH_FINISHED,
                     MatchStatus.Aborted => CommandReason.MATCH_ABORTED,
-                    _ => throw new InvalidOperationException(
+                    _ => throw new EngineException(
                         $"Invalid match status {State.Status}.")
                 });
         }
 
-        var validation = _commandValidator.Validate(command);
+        CommandValidationResult validation;
+
+        try
+        {
+            validation = _commandValidator.Validate(command);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new EngineException(
+                $"Could not validate command {command.GetType().Name}.",
+                ex);
+        }
 
         return validation.IsValid
             ? ExecuteCore(command)
             : new RejectedResult(Version, validation.StatusCode);
+    }
+
+    /// <inheritdoc/>
+    public void Abort() => _state.ChangeStatus(MatchStatus.Aborted);
+
+    /// <inheritdoc/>
+    public IMatchSnapshot GetSnapshot() =>
+        new MatchSnapshot(
+            Id,
+            State.Status,
+            Version,
+            EntityIdProvider.LastEntityId,
+            State.TurnAutomat.Capture(),
+            State.Entities);
+
+    /// <inheritdoc/>
+    public void LoadSnapshot(IMatchSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        if (snapshot.MatchId != Id
+            || _state.Status != MatchStatus.Created
+            || !_state.Entities.IsEmpty)
+        {
+            throw new EngineException(
+                $"Snapshot cannot initialize match {Id.Value}.");
+        }
+
+        var turns = snapshot.Turns;
+        if (turns is null || turns.Cycle.IsDefault || turns.Queue.IsDefault)
+        {
+            throw new EngineException(
+                $"Snapshot for match {Id.Value} has no turn order.");
+        }
+
+        try
+        {
+            _state.ChangeStatus(snapshot.GameStatus);
+            _state.TurnAutomat.Restore(turns);
+            _state.Entities.Add(snapshot.Entities.Select(entity => entity.Copy()));
+            EntityIdProvider.SetInitialId(snapshot.LastEntityId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new EngineException(
+                $"Snapshot could not initialize match {Id.Value}.",
+                ex);
+        }
+
+        Version = snapshot.Version;
     }
 
     /// <summary>
@@ -225,7 +262,7 @@ public abstract class MatchBase : IMatch
 
         if (first.MatchVersion.Value - Version.Value != VERSION_INCREMENT)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Batch version {first.MatchVersion.Value} must follow" +
                 $" current version {Version.Value}.");
         }
@@ -233,7 +270,7 @@ public abstract class MatchBase : IMatch
         if (Version == MatchVersion.Default
             && first.Events.FirstOrDefault() is not MatchStartedEvent)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Match {Id.Value} history must begin with a start event.");
         }
 
@@ -241,19 +278,9 @@ public abstract class MatchBase : IMatch
                 .SelectMany(x => x)
                 .FirstOrDefault(x => x.MatchId != Id) is { } incorrect)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Batch contains an event for match {incorrect.MatchId.Value}" +
                 $" and cannot be applied to match {Id.Value}.");
-        }
-    }
-
-    private void ThrowIfNotRunning()
-    {
-        if (State.Status is not MatchStatus.Running)
-        {
-            throw new InvalidOperationException(
-                $"Game status should be {MatchStatus.Running}," +
-                $" but found {State.Status}.");
         }
     }
 }

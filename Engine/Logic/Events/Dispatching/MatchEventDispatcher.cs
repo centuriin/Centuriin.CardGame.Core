@@ -1,4 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 using Centuriin.CardGame.Core.Engine.Models.Events;
 
@@ -111,7 +112,7 @@ public sealed class MatchEventDispatcher :
 
         if (!_producingSubscribers.TryGetValue(eventType, out var subscribersGroup))
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"No subscribers for {eventType.Name} event type.");
         }
 
@@ -136,7 +137,7 @@ public sealed class MatchEventDispatcher :
 
         if (!_consumingSubscribers.TryGetValue(eventType, out var subscribersGroup))
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"No subscribers for {eventType.Name} event type.");
         }
 
@@ -267,7 +268,7 @@ public sealed class MatchEventDispatcher :
         /// <inheritdoc/>
         public void Deliver(
             IMatchEvent @event,
-            IReadOnlyMatchState readOnlyGameState,
+            IReadOnlyMatchState readOnlyState,
             IMatchEventBusWriter eventBusWriter)
         {
             foreach (var subscriber in Subscribers)
@@ -280,7 +281,17 @@ public sealed class MatchEventDispatcher :
                         @event.GetType().Name);
                 }
 
-                subscriber.OnEvent((TEvent)@event, readOnlyGameState, eventBusWriter);
+                try
+                {
+                    subscriber.OnEvent((TEvent)@event, readOnlyState, eventBusWriter);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new EngineException(
+                        $"System {subscriber.GetType().Name} failed while producing" +
+                        $" events for {@event.GetType().Name}.",
+                        ex);
+                }
             }
         }
     }
@@ -305,9 +316,7 @@ public sealed class MatchEventDispatcher :
         public List<IConsumingSubscriber<TEvent>> Subscribers { get; } = [];
 
         /// <inheritdoc/>
-        public void Deliver(
-            IMatchEvent @event,
-            IMatchState readOnlyGameState)
+        public void Deliver(IMatchEvent @event, IMatchState state)
         {
             foreach (var subscriber in Subscribers)
             {
@@ -319,7 +328,17 @@ public sealed class MatchEventDispatcher :
                         @event.GetType().Name);
                 }
 
-                subscriber.OnEvent((TEvent)@event, readOnlyGameState);
+                try
+                {
+                    subscriber.OnEvent((TEvent)@event, state);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new EngineException(
+                        $"System {subscriber.GetType().Name} failed while applying" +
+                        $" {@event.GetType().Name}.",
+                        ex);
+                }
             }
         }
     }

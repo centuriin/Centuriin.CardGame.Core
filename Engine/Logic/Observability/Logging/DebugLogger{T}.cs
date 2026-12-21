@@ -21,7 +21,7 @@ public sealed class DebugLogger<T> : ICoreLogger<T>
     public bool IsEnabled(LogLevel logLevel) => true;
 
     /// <inheritdoc/>
-    public void LogError(string message, params object[] args) =>
+    public void LogError(Exception exception, string message, params object[] args) =>
         Debug.WriteLine($"[ERROR]: {message} {GetArgsLine(args)}");
 
 

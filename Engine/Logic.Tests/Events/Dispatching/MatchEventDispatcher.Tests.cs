@@ -171,7 +171,7 @@ public sealed class MatchEventDispatcherTests
                 Mock.Of<IProducingSubscriber<MatchStartedEvent>>(MockBehavior.Strict)));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Can deliver to matching producing event types and subscribers in registration order.")]
@@ -314,7 +314,7 @@ public sealed class MatchEventDispatcherTests
         ((IProducingSubscriberDispatcher)dispatcher).Publish(@event);
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
 
         calls.Should().Be(1);
     }
@@ -360,7 +360,7 @@ public sealed class MatchEventDispatcherTests
         exception.Should().BeOfType<ObjectDisposedException>();
     }
 
-    [Fact(DisplayName = "Can propagate a producing subscriber failure and stop delivery.")]
+    [Fact(DisplayName = "Wraps a producing subscriber failure and stops delivery.")]
     [Trait("Category", "Unit")]
     public void CanPropagateProducingSubscriberFailure()
     {
@@ -390,10 +390,11 @@ public sealed class MatchEventDispatcherTests
         // Act
         var exception = Record.Exception(() =>
             ((IProducingSubscriberDispatcher)dispatcher).Publish(@event));
+        var cause = exception?.InnerException;
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
-
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
         calls.Should().Be(1);
     }
 
@@ -534,7 +535,7 @@ public sealed class MatchEventDispatcherTests
                 Mock.Of<IConsumingSubscriber<MatchStartedEvent>>(MockBehavior.Strict)));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Can deliver to matching consuming event types and subscribers in registration order.")]
@@ -671,7 +672,7 @@ public sealed class MatchEventDispatcherTests
         ((IConsumingSubscriberDispatcher)dispatcher).Publish(@event);
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
 
         calls.Should().Be(1);
     }
@@ -717,7 +718,7 @@ public sealed class MatchEventDispatcherTests
         exception.Should().BeOfType<ObjectDisposedException>();
     }
 
-    [Fact(DisplayName = "Can propagate a consuming subscriber failure and stop delivery.")]
+    [Fact(DisplayName = "Wraps a consuming subscriber failure and stops delivery.")]
     [Trait("Category", "Unit")]
     public void CanPropagateConsumingSubscriberFailure()
     {
@@ -745,11 +746,43 @@ public sealed class MatchEventDispatcherTests
         // Act
         var exception = Record.Exception(() =>
             ((IConsumingSubscriberDispatcher)dispatcher).Publish(@event));
+        var cause = exception?.InnerException;
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
-
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
         calls.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Passes consuming subscriber argument failures through.")]
+    [Trait("Category", "Unit")]
+    public void PropagatesConsumingSubscriberArgumentFailure()
+    {
+        // Arrange
+        var @event = new MatchStartedEvent(new MatchId(Guid.NewGuid()));
+        var state = Mock.Of<IMatchState>(MockBehavior.Strict);
+
+        var logger = new Mock<ICoreLogger<MatchEventDispatcher>>(MockBehavior.Strict);
+        logger.Setup(x => x.IsEnabled(LogLevel.Debug))
+            .Returns(false);
+
+        var subscriber = new Mock<IConsumingSubscriber<MatchStartedEvent>>(
+            MockBehavior.Strict);
+        subscriber.Setup(x => x.OnEvent(@event, state))
+            .Throws<ArgumentNullException>();
+
+        var dispatcher = new MatchEventDispatcher(
+            state,
+            Mock.Of<IMatchEventBusWriter>(MockBehavior.Strict),
+            logger.Object);
+        dispatcher.Register(subscriber.Object);
+
+        // Act
+        var exception = Record.Exception(() =>
+            ((IConsumingSubscriberDispatcher)dispatcher).Publish(@event));
+
+        // Assert
+        exception.Should().BeOfType<ArgumentNullException>();
     }
 
     [Fact(DisplayName = "Can log consuming subscriber delivery when debug logging is enabled.")]

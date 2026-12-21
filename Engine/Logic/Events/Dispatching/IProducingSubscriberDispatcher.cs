@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.Models.Events;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Events;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
 
@@ -18,6 +19,9 @@ public interface IProducingSubscriberDispatcher
     /// </exception>
     /// <exception cref="ObjectDisposedException">
     /// The dispatcher has been disposed.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// A subscriber could not produce successor events.
     /// </exception>
     /// <remarks>
     /// Visits compatible types and each type's subscribers in registration order.
@@ -57,7 +61,7 @@ public interface IProducingSubscriberDispatcher
     /// <exception cref="ObjectDisposedException">
     /// The dispatcher has been disposed.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// No subscribers are registered for the specified event type.
     /// </exception>
     public void Unregister<TEvent>(IProducingSubscriber<TEvent> subscriber)

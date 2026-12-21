@@ -1,4 +1,5 @@
-﻿using Centuriin.CardGame.Core.Engine.Models.Events;
+﻿using Centuriin.CardGame.Core.Engine.Models;
+using Centuriin.CardGame.Core.Engine.Models.Events;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Events;
 
@@ -15,6 +16,9 @@ public interface IMatchEventApplier
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="event"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// A game error occurred while applying the event.
     /// </exception>
     public void Apply(IMatchEvent @event);
 }

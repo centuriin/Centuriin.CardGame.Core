@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Engine.Logic.Commands;
 using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
@@ -177,7 +178,7 @@ public sealed class CommandValidatorTests
             validator.Validate(command));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot validate a null command.")]
@@ -256,11 +257,11 @@ public sealed class CommandValidatorTests
         var result = validator.Validate(command);
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         result.Should().Be(CommandValidationResult.Passed);
     }
 
-    [Fact(DisplayName = "Can propagate a rule failure without evaluating later rules.")]
+    [Fact(DisplayName = "Wraps a rule failure without evaluating later rules.")]
     [Trait("Category", "Unit")]
     public void CanPropagateRuleFailure()
     {
@@ -287,8 +288,38 @@ public sealed class CommandValidatorTests
         // Act
         var exception = Record.Exception(() =>
             validator.Validate(command));
+        var cause = exception?.InnerException;
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
+    }
+
+    [Fact(DisplayName = "Passes through an already classified rule failure.")]
+    [Trait("Category", "Unit")]
+    public void PropagatesEngineExceptionWithoutWrapping()
+    {
+        // Arrange
+        var state = Mock.Of<IReadOnlyMatchState>(MockBehavior.Strict);
+        var command = Mock.Of<ICommand>(MockBehavior.Strict);
+
+        var rule = new Mock<ICommandRule>(MockBehavior.Strict);
+        rule.Setup(x => x.Check(command, state))
+            .Throws<EngineException>();
+
+        var logger = new Mock<ICoreLogger<CommandValidator>>(MockBehavior.Strict);
+        logger.Setup(x => x.IsEnabled(LogLevel.Debug))
+            .Returns(false);
+
+        var validator = new CommandValidator(logger.Object, state);
+        validator.AddValidation(command.GetType(), [rule.Object]);
+
+        // Act
+        var exception = Record.Exception(() => validator.Validate(command));
+        var cause = exception?.InnerException;
+
+        // Assert
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeNull();
     }
 }

@@ -56,21 +56,42 @@ public sealed class MasterMatch : MatchBase
     }
 
     /// <inheritdoc/>
-    protected override ExecutedResult StartCore()
-    {
-        var events = _eventProducer.Produce(new MatchStartedEvent(Id));
-
-        var batch = new MatchEventsBatch(
-            ++Version,
-            events);
-
-        return new(batch);
-    }
+    protected override ExecutedResult StartCore() =>
+        ProduceBatch(new MatchStartedEvent(Id));
 
     /// <inheritdoc/>
     protected override ExecutedResult ExecuteCore(ICommand command)
     {
-        var events = _eventProducer.Produce(command.YieldMatchEvent());
+        IMatchEvent @event;
+
+        try
+        {
+            @event = command.YieldMatchEvent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new EngineException(
+                $"Command {command.GetType().Name} failed to generate an event.",
+                ex);
+        }
+
+        return ProduceBatch(@event);
+    }
+
+    private ExecutedResult ProduceBatch(IMatchEvent @event)
+    {
+        IReadOnlyList<IMatchEvent> events;
+
+        try
+        {
+            events = _eventProducer.Produce(@event);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new EngineException(
+                $"Could not produce events for {@event.GetType().Name}.",
+                ex);
+        }
 
         var batch = new MatchEventsBatch(
             ++Version,

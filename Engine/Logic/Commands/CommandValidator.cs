@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Models.Engine.State;
@@ -50,7 +51,7 @@ public sealed class CommandValidator : ICommandValidator
 
         if (_validationMap.TryGetValue(commandType, out var _))
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Validation for {commandType.Name} already added.");
         }
 
@@ -64,7 +65,7 @@ public sealed class CommandValidator : ICommandValidator
 
         if (!_validationMap.TryGetValue(command.GetType(), out var rules))
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"Cannot validate command {command.GetType().Name}, " +
                 "no rules are registered.");
         }
@@ -78,7 +79,19 @@ public sealed class CommandValidator : ICommandValidator
 
         foreach (var rule in rules)
         {
-            var result = rule.Check(command, _gameState);
+            CommandValidationResult result;
+
+            try
+            {
+                result = rule.Check(command, _gameState);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new EngineException(
+                    $"Rule {rule.GetType().Name} failed for command" +
+                    $" {command.GetType().Name}.",
+                    ex);
+            }
 
             if (!result.IsValid)
             {

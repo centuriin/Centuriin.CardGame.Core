@@ -21,7 +21,7 @@ public interface IConfigurableCommandValidator
     /// <returns>
     /// This configuration builder.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The configuration is frozen or the general rule is already registered.
     /// </exception>
     public IConfigurableCommandValidator AddGeneralRule<TRule>()
@@ -36,7 +36,7 @@ public interface IConfigurableCommandValidator
     /// <returns>
     /// The validation configuration for the command type.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The configuration is frozen or the command type is already registered.
     /// </exception>
     public IConfigurableCommandValidation<TCommand> AddValidation<TCommand>()

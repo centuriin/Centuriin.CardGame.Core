@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 
@@ -22,7 +23,7 @@ public interface ICommandValidator
     /// <exception cref="ArgumentNullException">
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// The command's concrete type is not registered, or a rule found an invalid
     /// match state.
     /// </exception>
@@ -41,7 +42,7 @@ public interface ICommandValidator
     /// <paramref name="commandType"/> or <paramref name="rules"/> is
     /// <see langword="null"/>.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EngineException">
     /// Validation rules were already registered for the command type.
     /// </exception>
     public void AddValidation(Type commandType, ImmutableList<ICommandRule> rules);

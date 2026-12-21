@@ -1,5 +1,6 @@
 using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
 using Centuriin.CardGame.Core.Engine.Logic.Profiles.Commands;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
 
@@ -96,7 +97,7 @@ public sealed class ConfigurableCommandValidatorTests
             builder.AddValidation<ICommand>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot register the same general rule twice.")]
@@ -112,7 +113,7 @@ public sealed class ConfigurableCommandValidatorTests
             builder.AddGeneralRule<IGeneralRule>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot register the same rule twice for one command.")]
@@ -128,7 +129,7 @@ public sealed class ConfigurableCommandValidatorTests
             validation.AddRule<ISpecificRule>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot register command validations after freezing.")]
@@ -144,7 +145,7 @@ public sealed class ConfigurableCommandValidatorTests
             builder.AddValidation<ICommand>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot register general rules after freezing.")]
@@ -160,7 +161,7 @@ public sealed class ConfigurableCommandValidatorTests
             builder.AddGeneralRule<IGeneralRule>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     [Fact(DisplayName = "Cannot add rules through a retained command builder after freezing.")]
@@ -178,7 +179,7 @@ public sealed class ConfigurableCommandValidatorTests
             validation.AddRule<ISpecificRule>());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
     }
 
     public interface ISpecificRule : ICommandRule<ICommand>;

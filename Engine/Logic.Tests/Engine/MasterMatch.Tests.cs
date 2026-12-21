@@ -561,7 +561,7 @@ public sealed class MasterMatchTests
         var exception = Record.Exception(() => match.Execute(command.Object));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -586,7 +586,7 @@ public sealed class MasterMatchTests
         var exception = Record.Exception(() => match.Execute(command.Object));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
@@ -635,26 +635,27 @@ public sealed class MasterMatchTests
         var exception = Record.Exception(() => match.Start());
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
         match.Version.Should().Be(MatchVersion.Default);
     }
 
-    [Fact(DisplayName = "Can propagate an event producer failure to the caller.")]
+    [Fact(DisplayName = "Wraps a producer failure without advancing the version.")]
     [Trait("Category", "Unit")]
     public void CanPropagateProducerFailure()
     {
         // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+
         var state = new Mock<IMatchState>(MockBehavior.Strict);
         state.SetupGet(x => x.Status)
             .Returns(MatchStatus.Created);
-        state.Setup(x => x.ChangeStatus(MatchStatus.Running));
 
         var producer = new Mock<IMatchEventProducer>(MockBehavior.Strict);
-        producer.Setup(x => x.Produce(It.IsAny<MatchStartedEvent>()))
+        producer.Setup(x => x.Produce(new MatchStartedEvent(matchId)))
             .Throws<InvalidOperationException>();
 
         var match = new MasterMatch(
-            new(Guid.NewGuid()),
+            matchId,
             state.Object,
             Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
             Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
@@ -663,8 +664,50 @@ public sealed class MasterMatchTests
 
         // Act
         var exception = Record.Exception(() => match.Start());
+        var cause = exception?.InnerException;
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
+        match.Version.Should().Be(MatchVersion.Default);
+    }
+
+    [Fact(DisplayName = "Wraps command event generation failure before production.")]
+    [Trait("Category", "Unit")]
+    public void WrapsCommandEventGenerationFailure()
+    {
+        // Arrange
+        var matchId = new MatchId(Guid.NewGuid());
+
+        var state = new Mock<IMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Running);
+
+        var command = new Mock<ICommand>(MockBehavior.Strict);
+        command.SetupGet(x => x.MatchId)
+            .Returns(matchId);
+        command.Setup(x => x.YieldMatchEvent())
+            .Throws<InvalidOperationException>();
+
+        var validator = new Mock<ICommandValidator>(MockBehavior.Strict);
+        validator.Setup(x => x.Validate(command.Object))
+            .Returns(CommandValidationResult.Passed);
+
+        var match = new MasterMatch(
+            matchId,
+            state.Object,
+            Mock.Of<IEntityIdProvider>(MockBehavior.Strict),
+            Mock.Of<IMatchEventApplier>(MockBehavior.Strict),
+            Mock.Of<IMatchEventProducer>(MockBehavior.Strict),
+            validator.Object);
+
+        // Act
+        var exception = Record.Exception(() => match.Execute(command.Object));
+        var cause = exception?.InnerException;
+
+        // Assert
+        exception.Should().BeOfType<EngineException>();
+        cause.Should().BeOfType<InvalidOperationException>();
+        match.Version.Should().Be(MatchVersion.Default);
     }
 }

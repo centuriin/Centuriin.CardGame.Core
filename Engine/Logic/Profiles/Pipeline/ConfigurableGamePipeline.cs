@@ -1,5 +1,6 @@
 using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.ECS;
 using Centuriin.CardGame.Core.Engine.Models.Events;
 using Centuriin.CardGame.Core.Engine.Models.Profiles.Pipeline;
@@ -124,14 +125,14 @@ internal sealed class ConfigurableGamePipeline : IConfigurableGamePipeline
     private LinkedListNode<ConfigurableSystem> GetNode<TSystem>()
         where TSystem : ISystem
         => FindNode<TSystem>()
-            ?? throw new InvalidOperationException(
+            ?? throw new EngineException(
                 $"System {typeof(TSystem).Name} does not exist.");
 
     private void ThrowIfFrozen()
     {
         if (_isFrozen)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 "Game pipeline builder is already built.");
         }
     }
@@ -141,7 +142,7 @@ internal sealed class ConfigurableGamePipeline : IConfigurableGamePipeline
     {
         if (FindNode<TSystem>() is not null)
         {
-            throw new InvalidOperationException(
+            throw new EngineException(
                 $"System {typeof(TSystem).Name} already added.");
         }
     }
@@ -201,7 +202,7 @@ internal sealed class ConfigurableGamePipeline : IConfigurableGamePipeline
 
             if (!_eventTypes.Add(eventType))
             {
-                throw new InvalidOperationException(
+                throw new EngineException(
                     $"Event {eventType.Name} for system" +
                     $" {systemType.Name} already added.");
             }
@@ -209,7 +210,7 @@ internal sealed class ConfigurableGamePipeline : IConfigurableGamePipeline
             if (!typeof(IConsumingSubscriber<TEvent>).IsAssignableFrom(systemType)
                 && !typeof(IProducingSubscriber<TEvent>).IsAssignableFrom(systemType))
             {
-                throw new InvalidOperationException(
+                throw new EngineException(
                     $"System {systemType.Name} does not subscribe" +
                     $" to {eventType.Name}.");
             }
