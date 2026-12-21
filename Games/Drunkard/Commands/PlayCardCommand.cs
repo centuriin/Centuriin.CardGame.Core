@@ -17,5 +17,5 @@ namespace Centuriin.CardGame.Core.Drunkard.Commands;
 public sealed record class PlayCardCommand(MatchId MatchId, PlayerId Actor) : ICommand
 {
     /// <inheritdoc/>
-    public IMatchEvent YieldGameEvent() => new PlayCardEvent(MatchId, Actor);
+    public IMatchEvent YieldMatchEvent() => new PlayCardEvent(MatchId, Actor);
 }

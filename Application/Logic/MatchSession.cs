@@ -22,6 +22,8 @@ public sealed class MatchSession : IMatchSession
 {
     private bool _isDisposed;
 
+    private readonly SemaphoreSlim _semaphore = new(1, 1);
+
     private readonly Activity? _sessionActivity;
     private readonly ActivityContext _activityContext;
 
@@ -75,29 +77,38 @@ public sealed class MatchSession : IMatchSession
     /// <inheritdoc/>
     public async Task StartAsync(CancellationToken token)
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-
         token.ThrowIfCancellationRequested();
 
-        using var _ = Telemetry.StartGameActivity(_game.Id, _activityContext);
+        await _semaphore.WaitAsync(token);
 
-        var engineResult = _game.Start();
-
-        await (engineResult switch
+        try
         {
-            ExecutedResult executed =>
-                _dispatcher.PublishAsync(
-                    new MatchRunningEvent(_game.Id, executed.Batch),
-                    token),
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-            PreparedResult prepared =>
-                _dispatcher.PublishAsync(
-                    new MatchPreparedEvent(_game.Id, prepared.MatchVersion),
-                    token),
+            using var _ = Telemetry.StartGameActivity(_game.Id, _activityContext);
 
-            _ => throw new InvalidOperationException(
-                $"Engine result type {engineResult.GetType().Name} can't be handled.")
-        });
+            var engineResult = _game.Start();
+
+            await (engineResult switch
+            {
+                ExecutedResult executed =>
+                    _dispatcher.PublishAsync(
+                        new MatchRunningEvent(_game.Id, executed.Batch),
+                        token),
+
+                PreparedResult prepared =>
+                    _dispatcher.PublishAsync(
+                        new MatchPreparedEvent(_game.Id, prepared.MatchVersion),
+                        token),
+
+                _ => throw new InvalidOperationException(
+                    $"Engine result type {engineResult.GetType().Name} can't be handled.")
+            });
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 
     /// <inheritdoc/>
@@ -105,76 +116,94 @@ public sealed class MatchSession : IMatchSession
         ICommand command,
         CancellationToken token)
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-
         ArgumentNullException.ThrowIfNull(command);
 
         token.ThrowIfCancellationRequested();
 
-        using var _ = Telemetry.StartCommandActivity(command, _activityContext);
+        await _semaphore.WaitAsync(token);
 
-        var engineResult = _game.Execute(command);
-
-        switch (engineResult)
+        try
         {
-            case ExecutedResult executed:
-                await _dispatcher.PublishAsync(
-                    new NewMatchEventsBatchCreatedEvent(_game.Id, executed.Batch),
-                    token);
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-                return new(CommandStatus.Executed, executed.MatchVersion);
+            using var _ = Telemetry.StartCommandActivity(command, _activityContext);
 
-            case RejectedResult rejected:
-                await _dispatcher.PublishAsync(
-                    new MatchCommandDeclinedEvent(
-                        _game.Id,
+            var engineResult = _game.Execute(command);
+
+            switch (engineResult)
+            {
+                case ExecutedResult executed:
+                    await _dispatcher.PublishAsync(
+                        new NewMatchEventsBatchCreatedEvent(_game.Id, executed.Batch),
+                        token);
+
+                    return new(CommandStatus.Executed, executed.MatchVersion);
+
+                case RejectedResult rejected:
+                    await _dispatcher.PublishAsync(
+                        new MatchCommandDeclinedEvent(
+                            _game.Id,
+                            rejected.MatchVersion,
+                            command,
+                            rejected.StatusCode),
+                        token);
+
+                    return new(
+                        CommandStatus.Rejected,
                         rejected.MatchVersion,
-                        command,
-                        rejected.StatusCode),
-                    token);
+                        rejected.StatusCode);
 
-                return new(
-                    CommandStatus.Rejected,
-                    rejected.MatchVersion,
-                    rejected.StatusCode);
+                case PreparedResult prepared:
+                    await _dispatcher.PublishAsync(
+                        new MatchCommandPreparedEvent(
+                            _game.Id,
+                            prepared.MatchVersion,
+                            command),
+                        token);
 
-            case PreparedResult prepared:
-                await _dispatcher.PublishAsync(
-                    new MatchCommandPreparedEvent(
-                        _game.Id,
-                        prepared.MatchVersion,
-                        command),
-                    token);
+                    return new(CommandStatus.Prepared, prepared.MatchVersion);
 
-                return new(CommandStatus.Prepared, prepared.MatchVersion);
-
-            default:
-                throw new InvalidOperationException(
-                    $"Engine result type {engineResult.GetType().Name} can't be handled.");
+                default:
+                    throw new InvalidOperationException(
+                        $"Engine result type {engineResult.GetType().Name} can't be handled.");
+            }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <inheritdoc/>
     public async Task SynchronizeAsync(CancellationToken token)
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-
         token.ThrowIfCancellationRequested();
 
-        var context = await _restorationContextAccessor.GetContextAsync(
-            new(MatchId, Version),
-            token);
+        await _semaphore.WaitAsync(token);
 
-        if (context.Batches.Count == 0)
+        try
         {
-            return;
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+            var context = await _restorationContextAccessor.GetContextAsync(
+                new(MatchId, Version),
+                token);
+
+            if (context.Batches.Count == 0)
+            {
+                return;
+            }
+
+            _game.Apply(context.Batches);
+
+            await _dispatcher.PublishAsync(
+                new MatchRestoredEvent(_game.Id, _game.Version),
+                token);
         }
-
-        _game.Apply(context.Batches);
-
-        await _dispatcher.PublishAsync(
-            new MatchRestoredEvent(_game.Id, _game.Version),
-            token);
+        finally 
+        { 
+            _semaphore.Release(); 
+        }
     }
 
     /// <inheritdoc/>
@@ -186,6 +215,7 @@ public sealed class MatchSession : IMatchSession
         }
 
         _sessionActivity?.Dispose();
+        _semaphore.Dispose();
 
         _isDisposed = true;
     }
@@ -199,6 +229,7 @@ public sealed class MatchSession : IMatchSession
         }
 
         _sessionActivity?.Dispose();
+        _semaphore.Dispose();
 
         _isDisposed = true;
 

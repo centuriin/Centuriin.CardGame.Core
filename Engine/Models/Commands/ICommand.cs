@@ -23,5 +23,5 @@ public interface ICommand
     /// <returns>
     /// The initial domain event for this command.
     /// </returns>
-    public IMatchEvent YieldGameEvent();
+    public IMatchEvent YieldMatchEvent();
 }

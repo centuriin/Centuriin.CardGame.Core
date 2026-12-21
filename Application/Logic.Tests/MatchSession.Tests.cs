@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
@@ -24,6 +26,8 @@ using IRestorationAccessor =
 
 public sealed class MatchSessionTests
 {
+    private static readonly TimeSpan s_waitTimeout = TimeSpan.FromSeconds(5);
+
     [Fact(DisplayName = "Exposes the match identity, state, and version.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
@@ -264,6 +268,168 @@ public sealed class MatchSessionTests
         result.Status.Should().Be(CommandStatus.Prepared);
         result.Version.Should().Be(version);
         result.StatusCode.Should().Be(CommandReason.NONE);
+    }
+
+    [Fact(DisplayName = "Serializes commands through publication in the same session.")]
+    [Trait("Category", "Unit")]
+    public async Task WaitsForPreviousCommandPublicationAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var firstCommand = new TestCommand(matchId, PlayerId.System);
+        var secondCommand = new TestCommand(matchId, new(Guid.NewGuid()));
+        var firstBatch = new TestBatch(new(7));
+        var secondBatch = new TestBatch(new(8));
+        var publicationStarted = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var publication = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var calls = new ConcurrentQueue<(ICommand Command, bool PublicationCompleted)>();
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.Setup(x => x.Execute(firstCommand))
+            .Callback(() => calls.Enqueue((firstCommand, publication.Task.IsCompleted)))
+            .Returns(new ExecutedResult(firstBatch));
+        match.Setup(x => x.Execute(secondCommand))
+            .Callback(() => calls.Enqueue((secondCommand, publication.Task.IsCompleted)))
+            .Returns(new ExecutedResult(secondBatch));
+
+        var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.Batch, firstBatch)),
+                token))
+            .Callback(() => publicationStarted.SetResult())
+            .Returns(publication.Task);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.Batch, secondBatch)),
+                token))
+            .Returns(Task.CompletedTask);
+
+        using var session = new MatchSession(
+            match.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object);
+
+        // Act
+        var firstExecution = session.ExecuteAsync(firstCommand, token);
+        Task<CommandResult> secondExecution;
+        bool secondWasWaiting;
+
+        try
+        {
+            await Task.WhenAny(publicationStarted.Task, firstExecution)
+                .WaitAsync(s_waitTimeout, token);
+            secondExecution = session.ExecuteAsync(secondCommand, token);
+            secondWasWaiting = !secondExecution.IsCompleted;
+        }
+        finally
+        {
+            publication.SetResult();
+        }
+
+        var results = await Task.WhenAll(firstExecution, secondExecution)
+            .WaitAsync(s_waitTimeout, token);
+
+        // Assert
+        secondWasWaiting.Should().BeTrue();
+        calls.Should().Equal((firstCommand, false), (secondCommand, true));
+        results.Should().Equal(
+            new CommandResult(CommandStatus.Executed, firstBatch.MatchVersion),
+            new CommandResult(CommandStatus.Executed, secondBatch.MatchVersion));
+    }
+
+    [Fact(DisplayName = "Cancels one waiting command and then executes the next.")]
+    [Trait("Category", "Unit")]
+    public async Task CancelsWaitingCommandWithoutBlockingNextAsync()
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        var token = cancellation.Token;
+        var testToken = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var firstCommand = new TestCommand(matchId, PlayerId.System);
+        var waitingCommand = new TestCommand(matchId, new(Guid.NewGuid()));
+        var nextCommand = new TestCommand(matchId, new(Guid.NewGuid()));
+        var firstBatch = new TestBatch(new(7));
+        var nextBatch = new TestBatch(new(8));
+        var publicationStarted = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var publication = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var calls = new ConcurrentQueue<(ICommand Command, bool PublicationCompleted)>();
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.Setup(x => x.Execute(firstCommand))
+            .Callback(() => calls.Enqueue((firstCommand, publication.Task.IsCompleted)))
+            .Returns(new ExecutedResult(firstBatch));
+        match.Setup(x => x.Execute(nextCommand))
+            .Callback(() => calls.Enqueue((nextCommand, publication.Task.IsCompleted)))
+            .Returns(new ExecutedResult(nextBatch));
+
+        var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.Batch, firstBatch)),
+                testToken))
+            .Callback(() => publicationStarted.SetResult())
+            .Returns(publication.Task);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.Batch, nextBatch)),
+                testToken))
+            .Returns(Task.CompletedTask);
+
+        using var session = new MatchSession(
+            match.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object);
+
+        // Act
+        var firstExecution = session.ExecuteAsync(firstCommand, testToken);
+        Task<CommandResult> nextExecution;
+        Exception? exception;
+        bool commandWasWaiting;
+        bool nextWasWaiting;
+
+        try
+        {
+            await Task.WhenAny(publicationStarted.Task, firstExecution)
+                .WaitAsync(s_waitTimeout, testToken);
+            var waitingExecution = session.ExecuteAsync(waitingCommand, token);
+            commandWasWaiting = !waitingExecution.IsCompleted;
+            cancellation.Cancel();
+            exception = await Record.ExceptionAsync(() =>
+                waitingExecution.WaitAsync(s_waitTimeout, testToken));
+
+            nextExecution = session.ExecuteAsync(nextCommand, testToken);
+            nextWasWaiting = !nextExecution.IsCompleted;
+        }
+        finally
+        {
+            publication.SetResult();
+        }
+
+        var results = await Task.WhenAll(firstExecution, nextExecution)
+            .WaitAsync(s_waitTimeout, testToken);
+
+        // Assert
+        commandWasWaiting.Should().BeTrue();
+        exception.Should().BeOfType<OperationCanceledException>();
+        nextWasWaiting.Should().BeTrue();
+        calls.Should().Equal((firstCommand, false), (nextCommand, true));
+        results.Should().Equal(
+            new CommandResult(CommandStatus.Executed, firstBatch.MatchVersion),
+            new CommandResult(CommandStatus.Executed, nextBatch.MatchVersion));
     }
 
     [Fact(DisplayName = "A disposed session rejects a command before execution.")]
@@ -737,6 +903,6 @@ public sealed class MatchSessionTests
 
     private sealed record TestCommand(MatchId MatchId, PlayerId Actor) : ICommand
     {
-        public IMatchEvent YieldGameEvent() => throw new NotSupportedException();
+        public IMatchEvent YieldMatchEvent() => throw new NotSupportedException();
     }
 }

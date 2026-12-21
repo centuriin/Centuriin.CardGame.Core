@@ -400,7 +400,7 @@ public sealed class MasterMatchTests
         var command = new Mock<ICommand>(MockBehavior.Strict);
         command.SetupGet(x => x.MatchId)
             .Returns(matchId);
-        command.Setup(x => x.YieldGameEvent())
+        command.Setup(x => x.YieldMatchEvent())
             .Callback(() => calls.Add("command"))
             .Returns(commandEvent);
 

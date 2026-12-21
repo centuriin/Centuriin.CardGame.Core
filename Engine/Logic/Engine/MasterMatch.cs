@@ -58,9 +58,11 @@ public sealed class MasterMatch : MatchBase
     /// <inheritdoc/>
     protected override ExecutedResult StartCore()
     {
+        var events = _eventProducer.Produce(new MatchStartedEvent(Id));
+
         var batch = new MatchEventsBatch(
             ++Version,
-            _eventProducer.Produce(new MatchStartedEvent(Id)));
+            events);
 
         return new(batch);
     }
@@ -68,11 +70,11 @@ public sealed class MasterMatch : MatchBase
     /// <inheritdoc/>
     protected override ExecutedResult ExecuteCore(ICommand command)
     {
-        var @event = command.YieldGameEvent();
+        var events = _eventProducer.Produce(command.YieldMatchEvent());
 
         var batch = new MatchEventsBatch(
             ++Version,
-            _eventProducer.Produce(@event));
+            events);
 
         return new(batch);
     }
