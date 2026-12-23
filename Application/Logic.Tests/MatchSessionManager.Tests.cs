@@ -1,6 +1,5 @@
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Engine.Models;
-using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 
 using FluentAssertions;
@@ -13,7 +12,7 @@ namespace Centuriin.CardGame.Core.Application.Logic.Tests;
 
 public sealed class MatchSessionManagerTests
 {
-    [Fact(DisplayName = "Accepts a session factory and a sessions cache.")]
+    [Fact(DisplayName = "Accepts a session factory and cache.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
@@ -54,217 +53,7 @@ public sealed class MatchSessionManagerTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Keeps a new session unpublished during synchronization.")]
-    [Trait("Category", "Unit")]
-    public async Task WaitsForSynchronizationBeforePublishingAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-        var synchronization = new TaskCompletionSource(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(synchronization.Task);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Returns(Task.CompletedTask);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .ReturnsAsync(session.Object);
-
-        var addedBeforeSynchronization = false;
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-        cache.Setup(x => x.AddAsync(session.Object, token))
-            .Callback(() =>
-                addedBeforeSynchronization |= !synchronization.Task.IsCompleted)
-            .Returns(ValueTask.CompletedTask);
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var opening = manager.OpenAsync(matchId, token);
-        var found = await manager.FindAsync(matchId, token);
-        var completedBeforeSynchronization = opening.IsCompleted;
-
-        synchronization.SetResult();
-        await opening.WaitAsync(token);
-
-        // Assert
-        found.Should().BeNull();
-        addedBeforeSynchronization.Should().BeFalse();
-        completedBeforeSynchronization.Should().BeFalse();
-    }
-
-    [Fact(DisplayName = "Keeps a new session unpublished during start.")]
-    [Trait("Category", "Unit")]
-    public async Task WaitsForStartBeforePublishingAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-        var start = new TaskCompletionSource(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Returns(start.Task);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .ReturnsAsync(session.Object);
-
-        var addedBeforeStart = false;
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-        cache.Setup(x => x.AddAsync(session.Object, token))
-            .Callback(() => addedBeforeStart |= !start.Task.IsCompleted)
-            .Returns(ValueTask.CompletedTask);
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var opening = manager.OpenAsync(matchId, token);
-        var found = await manager.FindAsync(matchId, token);
-        var completedBeforeStart = opening.IsCompleted;
-
-        start.SetResult();
-        await opening.WaitAsync(token);
-
-        // Assert
-        found.Should().BeNull();
-        addedBeforeStart.Should().BeFalse();
-        completedBeforeStart.Should().BeFalse();
-    }
-
-    [Fact(DisplayName = "Synchronizes, starts, and publishes a new session in order.")]
-    [Trait("Category", "Unit")]
-    public async Task OpensCreatedSessionAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-        var calls = new List<string>();
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Callback(() => calls.Add(nameof(IReadOnlyMatchState.Status)))
-            .Returns(MatchStatus.Created);
-
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Callback(() => calls.Add(nameof(IMatchSession.SynchronizeAsync)))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Callback(() => calls.Add(nameof(IMatchSession.StartAsync)))
-            .Returns(Task.CompletedTask);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .Callback(() => calls.Add(nameof(IMatchSessionFactory.CreateAsync)))
-            .ReturnsAsync(session.Object);
-
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.SetupSequence(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null))
-            .Returns(ValueTask.FromResult<IMatchSession?>(session.Object));
-        cache.Setup(x => x.AddAsync(session.Object, token))
-            .Callback(() => calls.Add(nameof(IMatchSessionsCache.AddAsync)))
-            .Returns(ValueTask.CompletedTask);
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var opened = await manager.OpenAsync(matchId, token);
-        var found = await manager.FindAsync(matchId, token);
-
-        // Assert
-        calls.Should().Equal(
-            nameof(IMatchSessionFactory.CreateAsync),
-            nameof(IMatchSession.SynchronizeAsync),
-            nameof(IReadOnlyMatchState.Status),
-            nameof(IMatchSession.StartAsync),
-            nameof(IMatchSessionsCache.AddAsync));
-        opened.Should().BeSameAs(session.Object);
-        found.Should().BeSameAs(opened);
-    }
-
-    [Theory(DisplayName = "Publishes a restored session without starting it again.")]
-    [InlineData(MatchStatus.Running)]
-    [InlineData(MatchStatus.Finished)]
-    [Trait("Category", "Unit")]
-    public async Task OpensRestoredSessionAsync(MatchStatus restoredStatus)
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-        var calls = new List<string>();
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Callback(() => calls.Add("Status"))
-            .Returns(restoredStatus);
-
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Callback(() => calls.Add(nameof(IMatchSession.SynchronizeAsync)))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .Callback(() => calls.Add(nameof(IMatchSessionFactory.CreateAsync)))
-            .ReturnsAsync(session.Object);
-
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Callback(() => calls.Add(nameof(IMatchSessionsCache.FindAsync)))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-        cache.Setup(x => x.AddAsync(session.Object, token))
-            .Callback(() => calls.Add(nameof(IMatchSessionsCache.AddAsync)))
-            .Returns(ValueTask.CompletedTask);
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var opened = await manager.OpenAsync(matchId, token);
-
-        // Assert
-        opened.Should().BeSameAs(session.Object);
-        calls.Should().Equal(
-            nameof(IMatchSessionsCache.FindAsync),
-            nameof(IMatchSessionFactory.CreateAsync),
-            nameof(IMatchSession.SynchronizeAsync),
-            "Status",
-            nameof(IMatchSessionsCache.AddAsync));
-    }
-
-    [Fact(DisplayName = "Opens another match while the first is synchronizing.")]
+    [Fact(DisplayName = "Opens another match while the first is being created.")]
     [Trait("Category", "Unit")]
     public async Task OpensIndependentMatchesAsync()
     {
@@ -273,66 +62,106 @@ public sealed class MatchSessionManagerTests
 
         var firstId = new MatchId(Guid.NewGuid());
         var secondId = new MatchId(Guid.NewGuid());
-        var synchronized = new TaskCompletionSource(
+        var creation = new TaskCompletionSource<IOwnedMatchSession>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Running);
-
-        var first = new Mock<IMatchSession>(MockBehavior.Strict);
-        first.Setup(x => x.SynchronizeAsync(token))
-            .Returns(synchronized.Task);
-        first.SetupGet(x => x.State)
-            .Returns(state.Object);
-
-        var second = new Mock<IMatchSession>(MockBehavior.Strict);
-        second.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        second.SetupGet(x => x.State)
-            .Returns(state.Object);
+        var first = Mock.Of<IOwnedMatchSession>(MockBehavior.Strict);
+        var second = Mock.Of<IOwnedMatchSession>(MockBehavior.Strict);
 
         var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
         factory.Setup(x => x.CreateAsync(firstId, token))
-            .ReturnsAsync(first.Object);
+            .Returns(creation.Task);
         factory.Setup(x => x.CreateAsync(secondId, token))
-            .ReturnsAsync(second.Object);
+            .ReturnsAsync(second);
 
-        var published = new List<IMatchSession>();
+        var published = new List<IOwnedMatchSession>();
         var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
         cache.SetupSequence(x => x.FindAsync(firstId, token))
             .Returns(ValueTask.FromResult<IMatchSession?>(null))
-            .Returns(ValueTask.FromResult<IMatchSession?>(first.Object));
+            .Returns(ValueTask.FromResult<IMatchSession?>(null))
+            .Returns(ValueTask.FromResult<IMatchSession?>(first));
         cache.SetupSequence(x => x.FindAsync(secondId, token))
             .Returns(ValueTask.FromResult<IMatchSession?>(null))
-            .Returns(ValueTask.FromResult<IMatchSession?>(second.Object));
-        cache.Setup(x => x.AddAsync(first.Object, token))
-            .Callback(() => published.Add(first.Object))
+            .Returns(ValueTask.FromResult<IMatchSession?>(second));
+        cache.Setup(x => x.AddAsync(first, token))
+            .Callback(() => published.Add(first))
             .Returns(ValueTask.CompletedTask);
-        cache.Setup(x => x.AddAsync(second.Object, token))
-            .Callback(() => published.Add(second.Object))
+        cache.Setup(x => x.AddAsync(second, token))
+            .Callback(() => published.Add(second))
             .Returns(ValueTask.CompletedTask);
 
         var manager = new MatchSessionManager(factory.Object, cache.Object);
 
         // Act
         var openingFirst = manager.OpenAsync(firstId, token);
+        var foundWhileCreating = await manager.FindAsync(firstId, token);
         var openedSecond = await manager.OpenAsync(secondId, token)
             .WaitAsync(TimeSpan.FromSeconds(5), token);
         var foundSecond = await manager.FindAsync(secondId, token);
         var firstWasPending = !openingFirst.IsCompleted;
 
-        synchronized.SetResult();
+        creation.SetResult(first);
         var openedFirst = await openingFirst.WaitAsync(token);
         var foundFirst = await manager.FindAsync(firstId, token);
 
         // Assert
+        foundWhileCreating.Should().BeNull();
         firstWasPending.Should().BeTrue();
-        openedSecond.Should().BeSameAs(second.Object);
+        openedSecond.Should().BeSameAs(second);
         foundSecond.Should().BeSameAs(openedSecond);
-        openedFirst.Should().BeSameAs(first.Object);
+        openedFirst.Should().BeSameAs(first);
         foundFirst.Should().BeSameAs(openedFirst);
-        published.Should().Equal(second.Object, first.Object);
+        published.Should().Equal(second, first);
+    }
+
+    [Fact(DisplayName = "Opens a new session after closing the previous session.")]
+    [Trait("Category", "Unit")]
+    public async Task ReopensClosedSessionAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var replacement = Mock.Of<IOwnedMatchSession>(MockBehavior.Strict);
+        var calls = new List<string>();
+
+        var previous = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
+        previous.Setup(x => x.DisposeAsync())
+            .Callback(() => calls.Add(nameof(IOwnedMatchSession.DisposeAsync)))
+            .Returns(ValueTask.CompletedTask);
+
+        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
+        factory.Setup(x => x.CreateAsync(matchId, token))
+            .Callback(() => calls.Add(nameof(IMatchSessionFactory.CreateAsync)))
+            .ReturnsAsync(replacement);
+
+        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
+        cache.Setup(x => x.RemoveAsync(matchId, token))
+            .ReturnsAsync(previous.Object);
+        cache.SetupSequence(x => x.FindAsync(matchId, token))
+            .Returns(ValueTask.FromResult<IMatchSession?>(null))
+            .Returns(ValueTask.FromResult<IMatchSession?>(null))
+            .Returns(ValueTask.FromResult<IMatchSession?>(replacement));
+        cache.Setup(x => x.AddAsync(replacement, token))
+            .Callback(() => calls.Add(nameof(IMatchSessionsCache.AddAsync)))
+            .Returns(ValueTask.CompletedTask);
+
+        var manager = new MatchSessionManager(factory.Object, cache.Object);
+
+        // Act
+        await manager.CloseAsync(matchId, token);
+        var foundAfterClose = await manager.FindAsync(matchId, token);
+        var reopened = await manager.OpenAsync(matchId, token);
+        var foundAfterReopening = await manager.FindAsync(matchId, token);
+
+        // Assert
+        foundAfterClose.Should().BeNull();
+        reopened.Should().BeSameAs(replacement);
+        foundAfterReopening.Should().BeSameAs(replacement);
+        calls.Should().Equal(
+            nameof(IOwnedMatchSession.DisposeAsync),
+            nameof(IMatchSessionFactory.CreateAsync),
+            nameof(IMatchSessionsCache.AddAsync));
     }
 
     [Fact(DisplayName = "Propagates a failure during creation.")]
@@ -376,7 +205,7 @@ public sealed class MatchSessionManagerTests
         var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
         factory.Setup(x => x.CreateAsync(matchId, token))
             .Callback(() => cancellation.Cancel())
-            .Returns(() => Task.FromCanceled<IMatchSession>(token));
+            .Returns(() => Task.FromCanceled<IOwnedMatchSession>(token));
 
         var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
         cache.Setup(x => x.FindAsync(matchId, token))
@@ -390,172 +219,6 @@ public sealed class MatchSessionManagerTests
 
         // Assert
         exception.Should().BeOfType<TaskCanceledException>();
-    }
-
-    [Fact(DisplayName = "Propagates a failure during synchronization.")]
-    [Trait("Category", "Unit")]
-    public async Task PropagatesFailureDuringSynchronizationAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Throws<IOException>();
-        session.Setup(x => x.DisposeAsync())
-            .Callback(() => disposeCalls++)
-            .Returns(ValueTask.CompletedTask);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .ReturnsAsync(session.Object);
-
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var exception = await Record.ExceptionAsync(() =>
-            manager.OpenAsync(matchId, token));
-
-        // Assert
-        exception.Should().BeOfType<IOException>();
-        disposeCalls.Should().Be(1);
-    }
-
-    [Fact(DisplayName = "Cleans up when synchronization is canceled.")]
-    [Trait("Category", "Unit")]
-    public async Task HandlesCancellationDuringSynchronizationAsync()
-    {
-        // Arrange
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
-        var token = cancellation.Token;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Callback(() => cancellation.Cancel())
-            .Returns(() => Task.FromCanceled(token));
-        session.Setup(x => x.DisposeAsync())
-            .Callback(() => disposeCalls++)
-            .Returns(ValueTask.CompletedTask);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .ReturnsAsync(session.Object);
-
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var exception = await Record.ExceptionAsync(() =>
-            manager.OpenAsync(matchId, token));
-
-        // Assert
-        exception.Should().BeOfType<TaskCanceledException>();
-        disposeCalls.Should().Be(1);
-    }
-
-    [Fact(DisplayName = "Propagates a failure during startup.")]
-    [Trait("Category", "Unit")]
-    public async Task PropagatesFailureDuringStartAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
-        var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Throws<IOException>();
-        session.Setup(x => x.DisposeAsync())
-            .Callback(() => disposeCalls++)
-            .Returns(ValueTask.CompletedTask);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .ReturnsAsync(session.Object);
-
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var exception = await Record.ExceptionAsync(() =>
-            manager.OpenAsync(matchId, token));
-
-        // Assert
-        exception.Should().BeOfType<IOException>();
-        disposeCalls.Should().Be(1);
-    }
-
-    [Fact(DisplayName = "Cleans up when startup is canceled.")]
-    [Trait("Category", "Unit")]
-    public async Task HandlesCancellationDuringStartAsync()
-    {
-        // Arrange
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
-        var token = cancellation.Token;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
-        var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Callback(() => cancellation.Cancel())
-            .Returns(() => Task.FromCanceled(token));
-        session.Setup(x => x.DisposeAsync())
-            .Callback(() => disposeCalls++)
-            .Returns(ValueTask.CompletedTask);
-
-        var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
-        factory.Setup(x => x.CreateAsync(matchId, token))
-            .ReturnsAsync(session.Object);
-
-        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
-        cache.Setup(x => x.FindAsync(matchId, token))
-            .Returns(ValueTask.FromResult<IMatchSession?>(null));
-
-        var manager = new MatchSessionManager(factory.Object, cache.Object);
-
-        // Act
-        var exception = await Record.ExceptionAsync(() =>
-            manager.OpenAsync(matchId, token));
-
-        // Assert
-        exception.Should().BeOfType<TaskCanceledException>();
-        disposeCalls.Should().Be(1);
     }
 
     [Fact(DisplayName = "Propagates a failure during publication.")]
@@ -567,18 +230,8 @@ public sealed class MatchSessionManagerTests
 
         var matchId = new MatchId(Guid.NewGuid());
 
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
         var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Returns(Task.CompletedTask);
+        var session = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         session.Setup(x => x.DisposeAsync())
             .Callback(() => disposeCalls++)
             .Returns(ValueTask.CompletedTask);
@@ -615,18 +268,8 @@ public sealed class MatchSessionManagerTests
 
         var matchId = new MatchId(Guid.NewGuid());
 
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
         var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
-        session.Setup(x => x.StartAsync(token))
-            .Returns(Task.CompletedTask);
+        var session = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         session.Setup(x => x.DisposeAsync())
             .Callback(() => disposeCalls++)
             .Returns(ValueTask.CompletedTask);
@@ -653,9 +296,9 @@ public sealed class MatchSessionManagerTests
         disposeCalls.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Reopens from recorded startup after publication fails.")]
+    [Fact(DisplayName = "Reopens after publication fails.")]
     [Trait("Category", "Unit")]
-    public async Task ReopensFromRecordedStartupAsync()
+    public async Task ReopensAfterPublicationFailureAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -663,33 +306,12 @@ public sealed class MatchSessionManagerTests
         var matchId = new MatchId(Guid.NewGuid());
         var calls = new List<string>();
 
-        var created = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        created.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Created);
-
-        var running = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        running.SetupGet(x => x.Status)
-            .Callback(() => calls.Add("Read restored status"))
-            .Returns(MatchStatus.Running);
-
-        var first = new Mock<IMatchSession>(MockBehavior.Strict);
-        first.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        first.SetupGet(x => x.State)
-            .Returns(created.Object);
-        first.Setup(x => x.StartAsync(token))
-            .Callback(() => calls.Add("Record startup"))
-            .Returns(Task.CompletedTask);
+        var first = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         first.Setup(x => x.DisposeAsync())
             .Callback(() => calls.Add("Dispose failed session"))
             .Returns(ValueTask.CompletedTask);
 
-        var restored = new Mock<IMatchSession>(MockBehavior.Strict);
-        restored.Setup(x => x.SynchronizeAsync(token))
-            .Callback(() => calls.Add("Replay recorded startup"))
-            .Returns(Task.CompletedTask);
-        restored.SetupGet(x => x.State)
-            .Returns(running.Object);
+        var restored = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
 
         var factory = new Mock<IMatchSessionFactory>(MockBehavior.Strict);
         factory.SetupSequence(x => x.CreateAsync(matchId, token))
@@ -724,11 +346,8 @@ public sealed class MatchSessionManagerTests
         reopened.Should().BeSameAs(restored.Object);
         foundAfterRetry.Should().BeSameAs(reopened);
         calls.Should().Equal(
-            "Record startup",
             "Fail publication",
             "Dispose failed session",
-            "Replay recorded startup",
-            "Read restored status",
             "Publish restored session");
     }
 
@@ -740,7 +359,7 @@ public sealed class MatchSessionManagerTests
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var existing = Mock.Of<IMatchSession>(MockBehavior.Strict);
+        var existing = Mock.Of<IOwnedMatchSession>(MockBehavior.Strict);
 
         var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
         cache.Setup(x => x.FindAsync(matchId, token))
@@ -768,18 +387,10 @@ public sealed class MatchSessionManagerTests
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var existing = Mock.Of<IMatchSession>(MockBehavior.Strict);
-
-        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
-        state.SetupGet(x => x.Status)
-            .Returns(MatchStatus.Running);
+        var existing = Mock.Of<IOwnedMatchSession>(MockBehavior.Strict);
 
         var disposeCalls = 0;
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
-        session.Setup(x => x.SynchronizeAsync(token))
-            .Returns(Task.CompletedTask);
-        session.SetupGet(x => x.State)
-            .Returns(state.Object);
+        var session = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         session.Setup(x => x.DisposeAsync())
             .Callback(() => disposeCalls++)
             .Returns(ValueTask.CompletedTask);
@@ -844,11 +455,11 @@ public sealed class MatchSessionManagerTests
             TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = new List<string>();
 
-        var session = new Mock<IMatchSession>(MockBehavior.Strict);
+        var session = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         session.Setup(x => x.DisposeAsync())
             .Callback(() =>
             {
-                calls.Add(nameof(IMatchSession.DisposeAsync));
+                calls.Add(nameof(IOwnedMatchSession.DisposeAsync));
                 disposing.SetResult();
             })
             .Returns(new ValueTask(disposed.Task));
@@ -883,7 +494,7 @@ public sealed class MatchSessionManagerTests
         wasPending.Should().BeTrue();
         calls.Should().Equal(
             nameof(IMatchSessionsCache.RemoveAsync),
-            nameof(IMatchSession.DisposeAsync));
+            nameof(IOwnedMatchSession.DisposeAsync));
     }
 
     [Fact(DisplayName = "Rejects a canceled token before closing.")]
@@ -958,17 +569,17 @@ public sealed class MatchSessionManagerTests
         var closedId = new MatchId(Guid.NewGuid());
         var calls = new List<string>();
 
-        var closed = new Mock<IMatchSession>(MockBehavior.Strict);
+        var closed = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         closed.Setup(x => x.DisposeAsync())
             .Callback(() => calls.Add("Close prior session"))
             .Returns(ValueTask.CompletedTask);
 
-        var first = new Mock<IMatchSession>(MockBehavior.Strict);
+        var first = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         first.Setup(x => x.DisposeAsync())
             .Callback(() => calls.Add("Dispose first remaining session"))
             .Returns(ValueTask.CompletedTask);
 
-        var second = new Mock<IMatchSession>(MockBehavior.Strict);
+        var second = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         second.Setup(x => x.DisposeAsync())
             .Callback(() => calls.Add("Dispose second remaining session"))
             .Returns(ValueTask.CompletedTask);
@@ -1009,13 +620,13 @@ public sealed class MatchSessionManagerTests
         var disposeFirst = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var first = new Mock<IMatchSession>(MockBehavior.Strict);
+        var first = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         first.Setup(x => x.DisposeAsync())
             .Callback(() => disposing.SetResult())
             .Returns(new ValueTask(disposeFirst.Task));
 
         var secondDisposeCalls = 0;
-        var second = new Mock<IMatchSession>(MockBehavior.Strict);
+        var second = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
         second.Setup(x => x.DisposeAsync())
             .Callback(() => secondDisposeCalls++)
             .Returns(ValueTask.CompletedTask);

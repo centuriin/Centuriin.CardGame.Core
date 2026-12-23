@@ -51,12 +51,19 @@ public static partial class ApplicationRegistrations
                 typeof(IMatchContextAccessor<,>),
                 typeof(ScopedGameContextAccessor<,>))
 
-            .AddSingleton<IMatchSessionFactory, ScopedGameSessionFactory>()
+            .AddSingleton<IMatchSessionFactory, ScopedMatchSessionFactory>()
 
-            .AddSingleton<IMatchSessionManager, MatchSessionManager>()
+            .AddSingleton<IMatchSessionManager, MatchSessionManager>();
 
-            .AddApplicationDispatcher<IMatchApplicationEvent>(
-                AppDomain.CurrentDomain.GetAssemblies());
+        // Close the session before notifying external handlers.
+        services.Insert(
+            0,
+            ServiceDescriptor.Scoped<
+                IApplicationHandler<MatchAbortedEvent>,
+                MatchAbortedHandler>());
+
+        services.AddApplicationDispatcher<IMatchApplicationEvent>(
+            AppDomain.CurrentDomain.GetAssemblies());
 
         return options.IsMaster switch
         {
@@ -87,7 +94,10 @@ public static partial class ApplicationRegistrations
             .FromAssemblies(modules)
             .AddClasses(classes => classes
                 .AssignableTo(typeof(IApplicationHandler<>))
-                .Where(type => !type.ContainsGenericParameters))
+                .Where(type =>
+                    !type.ContainsGenericParameters
+                    && type != typeof(MatchAbortedHandler)
+                    && type != typeof(MasterMatchAbortedHandler)))
             .As(handlerType => contracts.Where(
                 contract => contract.IsAssignableFrom(handlerType)))
             .WithScopedLifetime());

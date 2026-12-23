@@ -51,13 +51,6 @@ public sealed class MatchSessionManager : IMatchSessionManager, IAsyncDisposable
 
         try
         {
-            await session.SynchronizeAsync(token);
-
-            if (session.State.Status is MatchStatus.Created)
-            {
-                await session.StartAsync(token);
-            }
-
             await _cache.AddAsync(session, token);
 
             return session;
@@ -80,7 +73,7 @@ public sealed class MatchSessionManager : IMatchSessionManager, IAsyncDisposable
             ?? throw new InvalidOperationException(
                 $"Session {matchId.Value} is not open.");
 
-        await session.DisposeAsync();
+        await DisposeIfPossibleAsync(session);
     }
 
     /// <inheritdoc/>
@@ -105,9 +98,21 @@ public sealed class MatchSessionManager : IMatchSessionManager, IAsyncDisposable
 
         foreach (var session in sessions)
         {
-            await session.DisposeAsync();
+            await DisposeIfPossibleAsync(session);
         }
 
         _disposed = true;
+    }
+
+    private static async Task DisposeIfPossibleAsync(IMatchSession session)
+    {
+        if (session is IAsyncDisposable asyncDisposable)
+        {
+            await asyncDisposable.DisposeAsync();
+        }
+        else if (session is IDisposable disposable)
+        {
+            disposable.Dispose();
+        }
     }
 }

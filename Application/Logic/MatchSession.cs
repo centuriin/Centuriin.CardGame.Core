@@ -3,6 +3,7 @@
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Context;
@@ -18,27 +19,32 @@ using IMatchRestorationContextAccessor = IMatchContextAccessor<MatchRestorationC
 /// <summary>
 /// Runs engine operations and publishes session notifications.
 /// </summary>
-public sealed class MatchSession : IMatchSession
+public sealed class MatchSession : IOwnedMatchSession
 {
     private bool _isDisposed;
+    private bool _isAborted;
 
+    // Queued operations must acquire and release the semaphore after an abort.
+    // It has no wait handle because operations use WaitAsync.
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     private readonly Activity? _sessionActivity;
     private readonly ActivityContext _activityContext;
 
-    private readonly IMatch _game;
+    private readonly IMatch _match;
     private readonly IMatchRestorationContextAccessor _restorationContextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
 
-    /// <inheritdoc/>
-    public MatchId MatchId => _game.Id;
+    private readonly ICoreLogger<MatchSession> _logger;
 
     /// <inheritdoc/>
-    public IReadOnlyMatchState State => _game.State;
+    public MatchId MatchId => _match.Id;
 
     /// <inheritdoc/>
-    public MatchVersion Version => _game.Version;
+    public IReadOnlyMatchState State => _match.State;
+
+    /// <inheritdoc/>
+    public MatchVersion Version => _match.Version;
 
     /// <summary>
     /// Creates a <see cref="MatchSession"/>.
@@ -52,17 +58,22 @@ public sealed class MatchSession : IMatchSession
     /// <param name="dispatcher">
     /// The dispatcher used to publish application notifications.
     /// </param>
+    /// <param name="logger">
+    /// The diagnostic logger.
+    /// </param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="match"/>, <paramref name="restorationContextAccessor"/>, or
-    /// <paramref name="dispatcher"/> is <see langword="null"/>.
+    /// <paramref name="match"/>, <paramref name="restorationContextAccessor"/>,
+    /// <paramref name="dispatcher"/>, or <paramref name="logger"/> is
+    /// <see langword="null"/>.
     /// </exception>
     public MatchSession(
         IMatch match,
         IMatchRestorationContextAccessor restorationContextAccessor,
-        IApplicationDispatcher<IMatchApplicationEvent> dispatcher)
+        IApplicationDispatcher<IMatchApplicationEvent> dispatcher,
+        ICoreLogger<MatchSession> logger)
     {
         ArgumentNullException.ThrowIfNull(match);
-        _game = match;
+        _match = match;
 
         ArgumentNullException.ThrowIfNull(restorationContextAccessor);
         _restorationContextAccessor = restorationContextAccessor;
@@ -70,7 +81,10 @@ public sealed class MatchSession : IMatchSession
         ArgumentNullException.ThrowIfNull(dispatcher);
         _dispatcher = dispatcher;
 
-        _sessionActivity = Telemetry.StartGameSessionActivity(this);
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
+
+        _sessionActivity = Telemetry.StartMatchSessionActivity(this);
         _activityContext = _sessionActivity?.Context ?? default;
     }
 
@@ -81,33 +95,58 @@ public sealed class MatchSession : IMatchSession
 
         await _semaphore.WaitAsync(token);
 
+        EngineException? failure = null;
+
         try
         {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            ThrowIfUnavailable();
 
-            using var _ = Telemetry.StartGameActivity(_game.Id, _activityContext);
+            if (_match.State.Status is not MatchStatus.Created)
+            {
+                return;
+            }
 
-            var engineResult = _game.Start();
+            using var _ = Telemetry.StartMatchActivity(_match.Id, _activityContext);
+
+            IEngineResult engineResult;
+
+            try
+            {
+                engineResult = _match.Start();
+            }
+            catch (EngineException ex)
+            {
+                MarkAborted();
+
+                failure = ex;
+                throw;
+            }
 
             await (engineResult switch
             {
                 ExecutedResult executed =>
                     _dispatcher.PublishAsync(
-                        new MatchRunningEvent(_game.Id, executed.Batch),
+                        new MatchRunningEvent(_match.Id, executed.Batch),
                         token),
 
                 PreparedResult prepared =>
                     _dispatcher.PublishAsync(
-                        new MatchPreparedEvent(_game.Id, prepared.MatchVersion),
+                        new MatchPreparedEvent(_match.Id, prepared.MatchVersion),
                         token),
 
                 _ => throw new InvalidOperationException(
-                    $"Engine result type {engineResult.GetType().Name} can't be handled.")
+                    $"Engine result type {engineResult.GetType().Name}" +
+                    " can't be handled.")
             });
         }
         finally
         {
             _semaphore.Release();
+
+            if (failure is not null)
+            {
+                await PublishAbortAsync(failure);
+            }
         }
     }
 
@@ -122,19 +161,33 @@ public sealed class MatchSession : IMatchSession
 
         await _semaphore.WaitAsync(token);
 
+        EngineException? failure = null;
+
         try
         {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            ThrowIfUnavailable();
 
             using var _ = Telemetry.StartCommandActivity(command, _activityContext);
 
-            var engineResult = _game.Execute(command);
+            IEngineResult engineResult;
+
+            try
+            {
+                engineResult = _match.Execute(command);
+            }
+            catch (EngineException ex)
+            {
+                MarkAborted();
+
+                failure = ex;
+                throw;
+            }
 
             switch (engineResult)
             {
                 case ExecutedResult executed:
                     await _dispatcher.PublishAsync(
-                        new NewMatchEventsBatchCreatedEvent(_game.Id, executed.Batch),
+                        new NewMatchEventsBatchCreatedEvent(_match.Id, executed.Batch),
                         token);
 
                     return new(CommandStatus.Executed, executed.MatchVersion);
@@ -142,7 +195,7 @@ public sealed class MatchSession : IMatchSession
                 case RejectedResult rejected:
                     await _dispatcher.PublishAsync(
                         new MatchCommandDeclinedEvent(
-                            _game.Id,
+                            _match.Id,
                             rejected.MatchVersion,
                             command,
                             rejected.StatusCode),
@@ -156,7 +209,7 @@ public sealed class MatchSession : IMatchSession
                 case PreparedResult prepared:
                     await _dispatcher.PublishAsync(
                         new MatchCommandPreparedEvent(
-                            _game.Id,
+                            _match.Id,
                             prepared.MatchVersion,
                             command),
                         token);
@@ -165,12 +218,18 @@ public sealed class MatchSession : IMatchSession
 
                 default:
                     throw new InvalidOperationException(
-                        $"Engine result type {engineResult.GetType().Name} can't be handled.");
+                        $"Engine result type {engineResult.GetType().Name}" +
+                        " can't be handled.");
             }
         }
         finally
         {
             _semaphore.Release();
+
+            if (failure is not null)
+            {
+                await PublishAbortAsync(failure);
+            }
         }
     }
 
@@ -181,9 +240,11 @@ public sealed class MatchSession : IMatchSession
 
         await _semaphore.WaitAsync(token);
 
+        EngineException? failure = null;
+
         try
         {
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            ThrowIfUnavailable();
 
             var context = await _restorationContextAccessor.GetContextAsync(
                 new(MatchId, Version),
@@ -194,15 +255,30 @@ public sealed class MatchSession : IMatchSession
                 return;
             }
 
-            _game.Apply(context.Batches);
+            try
+            {
+                _match.Apply(context.Batches);
+            }
+            catch (EngineException ex)
+            {
+                MarkAborted();
+
+                failure = ex;
+                throw;
+            }
 
             await _dispatcher.PublishAsync(
-                new MatchRestoredEvent(_game.Id, _game.Version),
+                new MatchRestoredEvent(_match.Id, _match.Version),
                 token);
         }
-        finally 
-        { 
-            _semaphore.Release(); 
+        finally
+        {
+            _semaphore.Release();
+
+            if (failure is not null)
+            {
+                await PublishAbortAsync(failure);
+            }
         }
     }
 
@@ -214,25 +290,34 @@ public sealed class MatchSession : IMatchSession
             return;
         }
 
-        _sessionActivity?.Dispose();
-        _semaphore.Dispose();
-
         _isDisposed = true;
+
+        _sessionActivity?.Dispose();
     }
 
     /// <inheritdoc/>
     public ValueTask DisposeAsync()
     {
-        if (_isDisposed)
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        _sessionActivity?.Dispose();
-        _semaphore.Dispose();
-
-        _isDisposed = true;
+        Dispose();
 
         return ValueTask.CompletedTask;
+    }
+
+    private void ThrowIfUnavailable() =>
+        ObjectDisposedException.ThrowIf(_isAborted || _isDisposed, this);
+
+    private void MarkAborted()
+    {
+        _isAborted = true;
+        _match.Abort();
+    }
+
+    private async Task PublishAbortAsync(EngineException failure)
+    {
+        _logger.LogError(failure, failure.Message);
+
+        await _dispatcher.PublishAsync(
+            new MatchAbortedEvent(MatchId, Version),
+            CancellationToken.None);
     }
 }

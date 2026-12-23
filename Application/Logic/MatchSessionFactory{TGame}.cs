@@ -3,6 +3,7 @@ using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
+using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
@@ -25,6 +26,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     private readonly IEnumerable<IMatchLoader> _loaders;
     private readonly IMatchRestorationContextAccessor _contextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
+    private readonly ICoreLogger<MatchSession> _logger;
 
     /// <summary>
     /// Creates a <see cref="MatchSessionFactory{TMatch}"/>.
@@ -38,19 +40,23 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     /// <param name="contextAccessor">
     /// The restoration context accessor for new sessions.
     /// </param>
-    /// <param name="_dispatcher">
+    /// <param name="dispatcher">
     /// The notification dispatcher for new sessions.
+    /// </param>
+    /// <param name="logger">
+    /// The diagnostic logger for new sessions.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="gameFactory"/>, <paramref name="loaders"/>,
-    /// <paramref name="contextAccessor"/>, or <paramref name="_dispatcher"/> is
-    /// <see langword="null"/>.
+    /// <paramref name="contextAccessor"/>, <paramref name="dispatcher"/>, or
+    /// <paramref name="logger"/> is <see langword="null"/>.
     /// </exception>
     public MatchSessionFactory(
         IMatchFactory gameFactory,
         IEnumerable<IMatchLoader> loaders,
         IMatchRestorationContextAccessor contextAccessor,
-        IApplicationDispatcher<IMatchApplicationEvent> _dispatcher)
+        IApplicationDispatcher<IMatchApplicationEvent> dispatcher,
+        ICoreLogger<MatchSession> logger)
     {
         ArgumentNullException.ThrowIfNull(gameFactory);
         _matchFactory = gameFactory;
@@ -61,15 +67,20 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
         ArgumentNullException.ThrowIfNull(contextAccessor);
         _contextAccessor = contextAccessor;
 
-        ArgumentNullException.ThrowIfNull(_dispatcher);
-        this._dispatcher = _dispatcher;
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        _dispatcher = dispatcher;
+
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
     }
 
     /// <inheritdoc/>
-    public async Task<IMatchSession> CreateAsync(
+    public async Task<IOwnedMatchSession> CreateAsync(
         MatchId matchId,
         CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+
         var match = _matchFactory.Create<TMatch>(matchId);
 
         foreach (var loader in _loaders)
@@ -77,6 +88,22 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
             await loader.LoadAsync(match, token);
         }
 
-        return new MatchSession(match, _contextAccessor, _dispatcher);
+        var session = new MatchSession(
+            match,
+            _contextAccessor,
+            _dispatcher,
+            _logger);
+
+        try
+        {
+            await session.SynchronizeAsync(token);
+
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
     }
 }

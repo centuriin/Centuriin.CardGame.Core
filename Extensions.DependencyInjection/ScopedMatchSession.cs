@@ -89,6 +89,8 @@ internal sealed class ScopedMatchSession : IOwnedMatchSession
             return;
         }
 
+        _isDisposed = true;
+
         _session.Dispose();
         _scope.Dispose();
     }
@@ -100,6 +102,8 @@ internal sealed class ScopedMatchSession : IOwnedMatchSession
         {
             return;
         }
+
+        _isDisposed = true;
 
         await _session.DisposeAsync();
         await _scope.DisposeAsync();

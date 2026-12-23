@@ -15,6 +15,7 @@ namespace Centuriin.CardGame.Core.Application.Logic.Context.Master;
 public sealed class MasterMatchSnapshotContextAccessor :
     IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>
 {
+    private readonly IMatchesRepository _matchesRepository;
     private readonly IMatchDescriptionRepository _descriptionRepository;
     private readonly IMatchSnapshotsRepository _snapshotsRepository;
     private readonly IMatchInitializer _gameInitializer;
@@ -23,6 +24,9 @@ public sealed class MasterMatchSnapshotContextAccessor :
     /// <summary>
     /// Creates a <see cref="MasterMatchSnapshotContextAccessor"/>.
     /// </summary>
+    /// <param name="matchesRepository">
+    /// The repository for authoritative match status.
+    /// </param>
     /// <param name="descriptionRepository">
     /// The match description repository.
     /// </param>
@@ -36,16 +40,20 @@ public sealed class MasterMatchSnapshotContextAccessor :
     /// The diagnostic logger.
     /// </param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="descriptionRepository"/>, <paramref name="snapshotsRepository"/>,
-    /// <paramref name="gameInitializer"/>, or <paramref name="logger"/> is
-    /// <see langword="null"/>.
+    /// <paramref name="matchesRepository"/>, <paramref name="descriptionRepository"/>,
+    /// <paramref name="snapshotsRepository"/>, <paramref name="gameInitializer"/>,
+    /// or <paramref name="logger"/> is <see langword="null"/>.
     /// </exception>
     public MasterMatchSnapshotContextAccessor(
+        IMatchesRepository matchesRepository,
         IMatchDescriptionRepository descriptionRepository,
         IMatchSnapshotsRepository snapshotsRepository,
         IMatchInitializer gameInitializer,
         ICoreLogger<MasterMatchSnapshotContextAccessor> logger)
     {
+        ArgumentNullException.ThrowIfNull(matchesRepository);
+        _matchesRepository = matchesRepository;
+
         ArgumentNullException.ThrowIfNull(descriptionRepository);
         _descriptionRepository = descriptionRepository;
 
@@ -61,7 +69,7 @@ public sealed class MasterMatchSnapshotContextAccessor :
 
     /// <inheritdoc/>
     /// <exception cref="InvalidOperationException">
-    /// Neither a snapshot nor a description exists for the match.
+    /// The match was aborted, or neither a snapshot nor a description exists for it.
     /// </exception>
     public async Task<MatchSnapshotContext> GetContextAsync(
         MatchSnapshotContextRequest request,
@@ -69,7 +77,15 @@ public sealed class MasterMatchSnapshotContextAccessor :
     {
         token.ThrowIfCancellationRequested();
 
-        var snapshot = await _snapshotsRepository.FindAsync(request.MatchId, token);
+        var matchId = request.MatchId;
+
+        if (await _matchesRepository.FindStatusAsync(matchId, token)
+            is MatchStatus.Aborted)
+        {
+            throw new InvalidOperationException($"Match {matchId.Value} was aborted.");
+        }
+
+        var snapshot = await _snapshotsRepository.FindAsync(matchId, token);
 
         if (snapshot is not null)
         {
@@ -78,9 +94,9 @@ public sealed class MasterMatchSnapshotContextAccessor :
             return new(snapshot);
         }
 
-        var description = await _descriptionRepository.FindAsync(request.MatchId, token)
+        var description = await _descriptionRepository.FindAsync(matchId, token)
             ?? throw new InvalidOperationException(
-                $"Can't find match description for match: {request.MatchId.Value}");
+                $"Can't find match description for match: {matchId.Value}");
 
         var context = await _gameInitializer.InitializeAsync(description, token);
 

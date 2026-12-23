@@ -2,6 +2,7 @@
 using Centuriin.CardGame.Core.Application.Logic.Context.Master;
 using Centuriin.CardGame.Core.Application.Logic.Modulation.Initialization;
 using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
+using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Context;
@@ -29,6 +30,13 @@ public static partial class ApplicationRegistrations
         this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // Record the status before the shared handler closes the session.
+        services.Insert(
+            0,
+            ServiceDescriptor.Scoped<
+                IApplicationHandler<MatchAbortedEvent>,
+                MasterMatchAbortedHandler>());
 
         return services
             .AddStartups()

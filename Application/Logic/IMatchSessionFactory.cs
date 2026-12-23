@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 public interface IMatchSessionFactory
 {
     /// <summary>
-    /// Creates a match session, loads its snapshot, and replays its recorded history.
+    /// Loads the match, creates its session, and replays its recorded history.
     /// </summary>
     /// <param name="matchId">
     /// The match id.
@@ -22,7 +22,8 @@ public interface IMatchSessionFactory
     /// </returns>
     /// <remarks>
     /// Startup is a separate operation. Failed initialization releases the session
-    /// and its resources.
+    /// and its resources. Loader failures propagate without aborting the match.
+    /// An engine error during replay aborts the match.
     /// </remarks>
     /// <exception cref="EngineException">
     /// A game error occurred while loading the match or replaying its history.
