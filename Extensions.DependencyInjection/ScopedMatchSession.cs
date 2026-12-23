@@ -11,12 +11,12 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 /// <summary>
 /// Owns a match session and its service scope.
 /// </summary>
-internal sealed class ScopedGameSession : IMatchSession
+internal sealed class ScopedMatchSession : IOwnedMatchSession
 {
     private bool _isDisposed;
 
     private readonly AsyncServiceScope _scope;
-    private readonly IMatchSession _session;
+    private readonly IOwnedMatchSession _session;
 
     /// <inheritdoc/>
     public MatchId MatchId => _session.MatchId;
@@ -28,7 +28,7 @@ internal sealed class ScopedGameSession : IMatchSession
     public MatchVersion Version => _session.Version;
 
     /// <summary>
-    /// Creates a <see cref="ScopedGameSession"/>.
+    /// Creates a <see cref="ScopedMatchSession"/>.
     /// </summary>
     /// <param name="scope">
     /// The dependency injection scope owned by the session.
@@ -39,7 +39,7 @@ internal sealed class ScopedGameSession : IMatchSession
     /// <exception cref="ArgumentNullException">
     /// <paramref name="session"/> is <see langword="null"/>.
     /// </exception>
-    public ScopedGameSession(AsyncServiceScope scope, IMatchSession session)
+    public ScopedMatchSession(AsyncServiceScope scope, IOwnedMatchSession session)
     {
         _scope = scope;
 
@@ -62,9 +62,9 @@ internal sealed class ScopedGameSession : IMatchSession
         ICommand command,
         CancellationToken token)
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-
         ArgumentNullException.ThrowIfNull(command);
+
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
 
         token.ThrowIfCancellationRequested();
 
@@ -91,8 +91,6 @@ internal sealed class ScopedGameSession : IMatchSession
 
         _session.Dispose();
         _scope.Dispose();
-
-        _isDisposed = true;
     }
 
     /// <inheritdoc/>
@@ -105,7 +103,5 @@ internal sealed class ScopedGameSession : IMatchSession
 
         await _session.DisposeAsync();
         await _scope.DisposeAsync();
-
-        _isDisposed = true;
     }
 }

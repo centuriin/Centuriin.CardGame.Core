@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-
-using Centuriin.CardGame.Core.Application.Logic;
+﻿using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Console;
@@ -8,7 +6,6 @@ using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Hosting;
-using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
@@ -53,13 +50,16 @@ try
 
     var session = await sessionsManager.OpenAsync(description.MatchId, CancellationToken.None);
 
-    Debug.Assert(session is not null);
-
     MatchState originalState;
     var acceptedCommands = 0;
 
     try
     {
+        if (session.State.Status is MatchStatus.Created)
+        {
+            await session.StartAsync(CancellationToken.None);
+        }
+
         while (acceptedCommands < commandLimit && session.State.Status is MatchStatus.Running)
         {
             await PlayCardAsync(session);
@@ -70,7 +70,7 @@ try
     }
     finally
     {
-        await sessionsManager.CloseAsync(session.MatchId, CancellationToken.None);
+        await CloseIfActiveAsync(sessionsManager, session);
     }
 
     Console.WriteLine($"Accepted commands before restoration: {acceptedCommands}.");
@@ -113,7 +113,7 @@ try
     }
     finally
     {
-        await sessionsManager.CloseAsync(restored.MatchId, CancellationToken.None);
+        await CloseIfActiveAsync(sessionsManager, restored);
     }
 }
 finally
@@ -122,6 +122,18 @@ finally
 }
 
 return 0;
+
+static async Task CloseIfActiveAsync(
+    IMatchSessionManager manager,
+    IMatchSession session)
+{
+    if (ReferenceEquals(
+            await manager.FindAsync(session.MatchId, CancellationToken.None),
+            session))
+    {
+        await manager.CloseAsync(session.MatchId, CancellationToken.None);
+    }
+}
 
 static async Task PlayCardAsync(IMatchSession session)
 {

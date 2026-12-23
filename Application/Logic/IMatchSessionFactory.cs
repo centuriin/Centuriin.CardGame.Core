@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 public interface IMatchSessionFactory
 {
     /// <summary>
-    /// Creates and loads a match session without starting it.
+    /// Creates a match session, loads its snapshot, and replays its recorded history.
     /// </summary>
     /// <param name="matchId">
     /// The match id.
@@ -18,9 +18,19 @@ public interface IMatchSessionFactory
     /// The cancellation token.
     /// </param>
     /// <returns>
-    /// The created match session.
+    /// The initialized session, owned by the caller.
     /// </returns>
-    public Task<IMatchSession> CreateAsync(
+    /// <remarks>
+    /// Startup is a separate operation. Failed initialization releases the session
+    /// and its resources.
+    /// </remarks>
+    /// <exception cref="EngineException">
+    /// A game error occurred while loading the match or replaying its history.
+    /// </exception>
+    /// <exception cref="OperationCanceledException">
+    /// <paramref name="token"/> requested cancellation.
+    /// </exception>
+    public Task<IOwnedMatchSession> CreateAsync(
         MatchId matchId,
         CancellationToken token);
 }

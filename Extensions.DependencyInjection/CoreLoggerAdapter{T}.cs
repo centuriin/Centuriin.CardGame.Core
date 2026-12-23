@@ -41,8 +41,8 @@ internal sealed class CoreLoggerAdapter<T> : MyEngine.ICoreLogger<T>
         _logger.LogDebug(message, args);
 
     /// <inheritdoc/>
-    public void LogError(string message, params object[] args) =>
-        _logger.LogError(message, args);
+    public void LogError(Exception exception, string message, params object[] args) =>
+        _logger.LogError(exception, message, args);
 
     /// <inheritdoc/>
     public void LogInformation(string message, params object[] args) =>

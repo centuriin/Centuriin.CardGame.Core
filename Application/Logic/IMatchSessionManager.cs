@@ -28,13 +28,15 @@ public interface IMatchSessionManager
     /// The active session owned by this manager.
     /// </returns>
     /// <remarks>
-    /// A failed open releases any session created for the attempt. Initialization
-    /// failures propagate and may leave previously written history available
-    /// for the next open.
+    /// Opening applies the snapshot and recorded history before publishing the session.
+    /// A failed open releases the session created for the attempt.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
-    /// A session is already open for the match, or initialization fails because
-    /// of an invalid state.
+    /// A session is already open, an authoritative match is recorded as aborted,
+    /// or initialization encounters an invalid configuration or data source state.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// A game error occurred while loading the match or replaying its history.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
     /// The manager has been disposed.

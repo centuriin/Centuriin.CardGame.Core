@@ -9,12 +9,12 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 /// <summary>
 /// Creates and loads a session in its own service scope.
 /// </summary>
-internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
+internal sealed class ScopedMatchSessionFactory : IMatchSessionFactory
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
     /// <summary>
-    /// Creates a <see cref="ScopedGameSessionFactory"/>.
+    /// Creates a <see cref="ScopedMatchSessionFactory"/>.
     /// </summary>
     /// <param name="serviceScopeFactory">
     /// The factory used to create a dedicated scope for each session.
@@ -22,7 +22,7 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
     /// <exception cref="ArgumentNullException">
     /// <paramref name="serviceScopeFactory"/> is <see langword="null"/>.
     /// </exception>
-    public ScopedGameSessionFactory(
+    public ScopedMatchSessionFactory(
         IServiceScopeFactory serviceScopeFactory)
     {
         ArgumentNullException.ThrowIfNull(serviceScopeFactory);
@@ -33,7 +33,7 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
     /// <exception cref="InvalidOperationException">
     /// No scoped match session factory is registered.
     /// </exception>
-    public async Task<IMatchSession> CreateAsync(
+    public async Task<IOwnedMatchSession> CreateAsync(
         MatchId matchId,
         CancellationToken token)
     {
@@ -48,7 +48,7 @@ internal sealed class ScopedGameSessionFactory : IMatchSessionFactory
             var factory =
                 provider.GetRequiredKeyedService<IMatchSessionFactory>("scoped");
 
-            var session = new ScopedGameSession(
+            var session = new ScopedMatchSession(
                 scope,
                 await factory.CreateAsync(matchId, token));
 
