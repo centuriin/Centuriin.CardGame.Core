@@ -7,21 +7,38 @@ using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Entities.Players;
 using Centuriin.CardGame.Core.Hosting;
 using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
-using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+
+using OpenTelemetry.Trace;
+
+using Serilog;
 
 using Drunkard = Centuriin.CardGame.Core.Drunkard;
 
 var commandLimit = 10;
 var drunkardGameTypeId = new GameTypeId(1);
 
-var builder = GameHost.CreateBuilder(opt =>
-    opt
-        .SetModules([new(drunkardGameTypeId, new Drunkard.GameModule())])
-        .SetIsMaster(true)
-        .UseStorage(x => x.UseInMemoryStorage()));
+var builder = GameHost.CreateMasterBuilder(options => 
+    options
+        .AddModule(drunkardGameTypeId, new Drunkard.GameModule())
+        .UseInMemoryStorage());
 
+builder.Configuration.AddJsonFile(
+    Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
+    optional: false);
+
+builder.Services.AddSerilog(logger => logger.ReadFrom.Configuration(builder.Configuration));
+
+if (args.Contains("--trace", StringComparer.Ordinal))
+{
+    builder.Services
+        .AddOpenTelemetry()
+        .WithTracing(tracing => tracing
+            .AddSource(Telemetry.ACTIVITY_SOURCE_NAME)
+            .AddConsoleExporter());
+}
 
 builder.Services
     .AddSingleton<ConsoleMatchJournal>()
@@ -30,7 +47,7 @@ builder.Services
     .AddSingleton<IApplicationHandler<NewMatchEventsBatchCreatedEvent>>(sp =>
         sp.GetRequiredService<ConsoleMatchJournal>());
 
-await using var host = builder.Build();
+using var host = builder.Build();
 
 await host.StartAsync();
 

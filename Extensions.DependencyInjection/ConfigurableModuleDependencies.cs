@@ -6,22 +6,28 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registers ordinary dependencies and the module's keyed description factory.
+/// Registers the module's dependencies and tracks its description factory declaration.
 /// </summary>
 internal sealed class ConfigurableModuleDependencies : IConfigurableModuleDependencies
 {
     private readonly IServiceCollection _services;
     private readonly string _moduleKey;
+    private readonly bool _registerMatchDescriptionFactory;
 
     public bool HasMatchDescriptionFactory { get; private set; }
 
-    public ConfigurableModuleDependencies(IServiceCollection services, string moduleKey)
+    public ConfigurableModuleDependencies(
+        IServiceCollection services,
+        string moduleKey,
+        bool registerMatchDescriptionFactory)
     {
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
 
         ArgumentNullException.ThrowIfNull(moduleKey);
         _moduleKey = moduleKey;
+
+        _registerMatchDescriptionFactory = registerMatchDescriptionFactory;
     }
 
     /// <inheritdoc/>
@@ -53,7 +59,11 @@ internal sealed class ConfigurableModuleDependencies : IConfigurableModuleDepend
                 $"Module '{_moduleKey}' already declared a match description factory.");
         }
 
-        _services.AddKeyedScoped<IMatchDescriptionFactory, TFactory>(_moduleKey);
+        if (_registerMatchDescriptionFactory)
+        {
+            _services.AddKeyedScoped<IMatchDescriptionFactory, TFactory>(_moduleKey);
+        }
+
         HasMatchDescriptionFactory = true;
 
         return this;

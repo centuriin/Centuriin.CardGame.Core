@@ -17,36 +17,79 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 public static partial class ApplicationRegistrations
 {
     /// <summary>
-    /// Registers application services for authoritative matches or replicas.
+    /// Registers application services for authoritative matches.
     /// </summary>
     /// <param name="services">
     /// The target service collection.
     /// </param>
-    /// <param name="setupBuilder">
-    /// The options callback, or <see langword="null"/> for a replica without modules.
+    /// <param name="setup">
+    /// Configures at least one local game module and any additional dependencies.
     /// </param>
     /// <returns>
     /// The configured service collection.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="services"/> is <see langword="null"/>.
+    /// <paramref name="services"/> or <paramref name="setup"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// A module omitted its match description factory or declared it more than once.
+    /// The configuration omits game modules or a module declares an invalid set of dependencies.
     /// </exception>
-    public static IServiceCollection AddCardGameApplication(
+    public static IServiceCollection AddCardGameMasterApplication(
         this IServiceCollection services,
-        Action<RegistrationOptionsBuilder>? setupBuilder = null)
+        Action<GameMasterOptionsBuilder> setup)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(setup);
 
-        var builder = new RegistrationOptionsBuilder();
-        setupBuilder?.Invoke(builder);
+        var builder = new GameMasterOptionsBuilder(services);
+        setup(builder);
 
-        var options = builder.Build();
+        return services.AddCardGameApplication(builder.Modules, isMaster: true);
+    }
+
+    /// <summary>
+    /// Registers application services for match replicas.
+    /// </summary>
+    /// <param name="services">
+    /// The target service collection.
+    /// </param>
+    /// <param name="setup">
+    /// Configures at least one local game module and any additional dependencies.
+    /// </param>
+    /// <returns>
+    /// The configured service collection.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> or <paramref name="setup"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration omits game modules or a module declares an invalid set of dependencies.
+    /// </exception>
+    public static IServiceCollection AddCardGameReplicaApplication(
+        this IServiceCollection services,
+        Action<GameReplicaOptionsBuilder> setup)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(setup);
+
+        var builder = new GameReplicaOptionsBuilder(services);
+        setup(builder);
+
+        return services.AddCardGameApplication(builder.Modules, isMaster: false);
+    }
+
+    private static IServiceCollection AddCardGameApplication(
+        this IServiceCollection services,
+        IReadOnlyDictionary<GameTypeId, IGameModule> modules,
+        bool isMaster)
+    {
+        if (modules.Count == 0)
+        {
+            throw new InvalidOperationException("At least one game module must be added.");
+        }
 
         services
-            .AddModules(options.Modules)
+            .AddModules(modules, isMaster)
             .AddSingleton(
                 typeof(IMatchContextAccessor<,>),
                 typeof(ScopedGameContextAccessor<,>))
@@ -65,11 +108,9 @@ public static partial class ApplicationRegistrations
         services.AddApplicationDispatcher<IMatchApplicationEvent>(
             AppDomain.CurrentDomain.GetAssemblies());
 
-        return options.IsMaster switch
-        {
-            true => services.ConfigureAsMaster(),
-            false => services.ConfigureAsReplica()
-        };
+        return isMaster
+            ? services.ConfigureAsMaster()
+            : services.ConfigureAsReplica();
     }
 
     private static IServiceCollection AddApplicationDispatcher<TEvent>(
@@ -111,12 +152,17 @@ public static partial class ApplicationRegistrations
 
     private static IServiceCollection AddModules(
         this IServiceCollection services,
-        IEnumerable<KeyValuePair<GameTypeId, IGameModule>> modules)
+        IReadOnlyDictionary<GameTypeId, IGameModule> modules,
+        bool isMaster)
     {
-        foreach (var (_, module) in modules)
+        foreach (var module in modules.Values)
         {
             var moduleKey = module.Key;
-            var dependencies = new ConfigurableModuleDependencies(services, moduleKey);
+            var dependencies = new ConfigurableModuleDependencies(
+                services,
+                moduleKey,
+                registerMatchDescriptionFactory: isMaster);
+
             module.Configure(dependencies);
 
             if (!dependencies.HasMatchDescriptionFactory)
@@ -125,11 +171,14 @@ public static partial class ApplicationRegistrations
                     $"Module '{moduleKey}' must declare a match description factory.");
             }
 
-            module.Configure(new ConfigurableEntityInitializers(services, moduleKey));
+            if (isMaster)
+            {
+                module.Configure(new ConfigurableEntityInitializers(services, moduleKey));
+            }
         }
 
         return services
             .AddScoped(typeof(IModulable<>), typeof(ModuleAccessor<>))
-            .AddSingleton(modules);
+            .AddSingleton<IEnumerable<KeyValuePair<GameTypeId, IGameModule>>>(modules);
     }
 }

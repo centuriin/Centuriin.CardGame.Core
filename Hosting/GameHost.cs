@@ -1,84 +1,151 @@
-﻿using Centuriin.CardGame.Core.Application.Logic;
-using Centuriin.CardGame.Core.Extensions.DependencyInjection;
+﻿using Centuriin.CardGame.Core.Extensions.DependencyInjection;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
+using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
+using Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
-using OpenTelemetry.Trace;
-
-using Serilog;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Centuriin.CardGame.Core.Hosting;
 
 /// <summary>
-/// Creates web application builders configured to host card game matches.
+/// Configures Generic Hosts for authoritative matches and replicas.
 /// </summary>
 public static class GameHost
 {
     /// <summary>
-    /// Creates a configured game host builder.
+    /// Creates a host builder for authoritative matches.
     /// </summary>
     /// <param name="setup">
-    /// The callback that configures storage and at least one game module.
+    /// Configures the game modules and storage.
     /// </param>
     /// <returns>
-    /// The web application builder with the configured host services.
+    /// The configured host builder.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="setup"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The configuration omits storage registration or game modules.
+    /// The configuration omits game modules or a module declares an invalid set of dependencies.
     /// </exception>
-    public static WebApplicationBuilder CreateBuilder(
-        Action<GameHostOptionsBuilder> setup)
+    public static HostApplicationBuilder CreateMasterBuilder(Action<GameMasterOptionsBuilder> setup)
     {
         ArgumentNullException.ThrowIfNull(setup);
 
-        var optionsBuilder = new GameHostOptionsBuilder();
-
-        setup.Invoke(optionsBuilder);
-
-        return CreateWebHostBuilder(optionsBuilder.Build());
-    }
-
-    private static WebApplicationBuilder CreateWebHostBuilder(
-        GameHostOptions options)
-    {
-        var builder = WebApplication.CreateBuilder();
-
-        builder.Services
-            .AddHostedService<StartupHostedService>()
-
-            .AddObservability(builder.Configuration)
-            .AddInfrastructure(options)
-            .AddGameCore(options);
+        var builder = CreateHostBuilder();
+        builder.Services.AddGameMaster(setup);
 
         return builder;
     }
 
-    private static IServiceCollection AddObservability(
-        this IServiceCollection services,
-        IConfiguration configuration)
-        => services
-            .AddOpenTelemetry()
-                .WithTracing(x =>
-                    x.AddSource(Telemetry.ACTIVITY_SOURCE_NAME)
-                     .AddConsoleExporter())
-            .Services
-            .AddSerilog(x => x.ReadFrom.Configuration(configuration));
+    /// <summary>
+    /// Creates a host builder for match replicas.
+    /// </summary>
+    /// <param name="setup">
+    /// Configures the local game modules and remote context sources.
+    /// </param>
+    /// <returns>
+    /// The configured host builder.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="setup"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration omits game modules or a module declares an invalid set of dependencies.
+    /// </exception>
+    public static HostApplicationBuilder CreateReplicaBuilder(Action<GameReplicaOptionsBuilder> setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
 
-    private static IServiceCollection AddInfrastructure(
-        this IServiceCollection services,
-        GameHostOptions options)
-        => options
-            .UseStorage(services);
+        var builder = CreateHostBuilder();
+        builder.Services.AddGameReplica(setup);
 
-    private static IServiceCollection AddGameCore(
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers authoritative matches and their startup service in an existing host.
+    /// </summary>
+    /// <param name="services">
+    /// The target service collection.
+    /// </param>
+    /// <param name="setup">
+    /// Configures the game modules and storage.
+    /// </param>
+    /// <returns>
+    /// The configured service collection.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> or <paramref name="setup"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration omits game modules or a module declares an invalid set of dependencies.
+    /// </exception>
+    public static IServiceCollection AddGameMaster(
         this IServiceCollection services,
-        GameHostOptions options) =>
-        services
+        Action<GameMasterOptionsBuilder> setup)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(setup);
+
+        return services
             .AddCardGameEngine()
-            .AddCardGameApplication(builder =>
-                builder
-                    .SetIsMaster(options.IsMaster)
-                    .SetModules(options.Modules));
+            .AddCardGameMasterApplication(setup)
+            .AddGameCaches()
+            .AddHostedService<StartupHostedService>();
+    }
+
+    /// <summary>
+    /// Registers match replicas in an existing host.
+    /// </summary>
+    /// <param name="services">
+    /// The target service collection.
+    /// </param>
+    /// <param name="setup">
+    /// Configures the local game modules and remote context sources.
+    /// </param>
+    /// <returns>
+    /// The configured service collection.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="services"/> or <paramref name="setup"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration omits game modules or a module declares an invalid set of dependencies.
+    /// </exception>
+    public static IServiceCollection AddGameReplica(
+        this IServiceCollection services,
+        Action<GameReplicaOptionsBuilder> setup)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(setup);
+
+        return services
+            .AddCardGameEngine()
+            .AddCardGameReplicaApplication(setup)
+            .AddGameCaches();
+    }
+
+    private static HostApplicationBuilder CreateHostBuilder()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.ConfigureContainer(
+            new DefaultServiceProviderFactory(
+                new ServiceProviderOptions
+                {
+                    ValidateOnBuild = true,
+                    ValidateScopes = true
+                }));
+
+        return builder;
+    }
+
+    private static IServiceCollection AddGameCaches(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IMatchSessionsCache, InMemoryMatchSessionsCache>();
+        services.TryAddSingleton<IGameModulesCache, InMemoryGameModulesCache>();
+
+        return services;
+    }
 }

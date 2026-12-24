@@ -1,5 +1,8 @@
 ﻿using Centuriin.CardGame.Core.Application.Logic.Modulation.Startup;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
 namespace Centuriin.CardGame.Core.Hosting;
 
 internal sealed class StartupHostedService : IHostedService
@@ -24,7 +27,9 @@ internal sealed class StartupHostedService : IHostedService
     /// <inheritdoc/>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        using var scope = _scopeFactory.CreateScope();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
 
         var starter = scope.ServiceProvider.GetRequiredService<IApplicationStarter>();
 
