@@ -22,8 +22,7 @@ var drunkardGameTypeId = new GameTypeId(1);
 var builder = GameHost.CreateMasterBuilder(options =>
     options
         .AddModule(drunkardGameTypeId, new Drunkard.GameModule())
-        .UseInMemoryStorage()
-        .ConfigureHandlers(handlers => handlers.Add<ConsoleMatchJournal>()));
+        .UseInMemoryStorage());
 
 builder.Configuration.AddJsonFile(
     Path.Combine(AppContext.BaseDirectory, "appsettings.json"),

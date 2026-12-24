@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositori
 public interface IMatchEventsRepository
 {
     /// <summary>
-    /// Stores an ordered batch of domain events for a match.
+    /// Atomically appends the next ordered batch of domain events for a match.
     /// </summary>
     /// <param name="matchId">
     /// The identifier of the match associated with the batch.
@@ -20,13 +20,22 @@ public interface IMatchEventsRepository
     /// <param name="token">
     /// The cancellation token.
     /// </param>
+    /// <remarks>
+    /// An empty history has version zero. A successful append advances the
+    /// history by one version and makes the batch available to readers.
+    /// A failed call may have committed the batch before losing confirmation.
+    /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="eventsBatch"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The batch version does not immediately follow the current history version.
+    /// This conflict leaves the history unchanged.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public Task AddAsync(
+    public Task AppendAsync(
         MatchId matchId,
         IMatchEventsBatch eventsBatch,
         CancellationToken token);
@@ -44,7 +53,8 @@ public interface IMatchEventsRepository
     /// The cancellation token.
     /// </param>
     /// <returns>
-    /// Consecutive batches after <paramref name="version"/>, ordered by version.
+    /// A consistent snapshot of consecutive batches after <paramref name="version"/>,
+    /// ordered by version.
     /// The collection is empty when there are no later batches.
     /// </returns>
     /// <exception cref="InvalidOperationException">
