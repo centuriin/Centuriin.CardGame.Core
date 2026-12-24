@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Events;
@@ -8,10 +9,10 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 internal sealed class MatchEventsRepository : IMatchEventsRepository
 {
-    private readonly ConcurrentDictionary<MatchId, ConcurrentQueue<IMatchEventsBatch>> _batches = [];
+    private readonly ConcurrentDictionary<MatchId, ImmutableList<IMatchEventsBatch>> _history = [];
 
     /// <inheritdoc/>
-    public Task AddAsync(
+    public Task AppendAsync(
         MatchId matchId,
         IMatchEventsBatch eventsBatch,
         CancellationToken token)
@@ -20,8 +21,11 @@ internal sealed class MatchEventsRepository : IMatchEventsRepository
 
         token.ThrowIfCancellationRequested();
 
-        var queue = _batches.GetOrAdd(matchId, static _ => new ConcurrentQueue<IMatchEventsBatch>());
-        queue.Enqueue(eventsBatch);
+        _history.AddOrUpdate(
+            matchId,
+            static (id, batch) => Append(id, [], batch),
+            Append,
+            eventsBatch);
 
         return Task.CompletedTask;
     }
@@ -34,16 +38,27 @@ internal sealed class MatchEventsRepository : IMatchEventsRepository
     {
         token.ThrowIfCancellationRequested();
 
-        if (!_batches.TryGetValue(matchId, out var queue))
+        if (!_history.TryGetValue(matchId, out var batches) || version.Value >= batches.Count)
         {
             return Task.FromResult(new BatchesCollection([]));
         }
 
         return Task.FromResult(
-            new BatchesCollection(
-                queue
-                    .Where(record => record.MatchVersion > version)
-                    .OrderBy(record => record.MatchVersion)
-                    .ToList()));
+            new BatchesCollection(batches.GetRange(version.Value, batches.Count - version.Value)));
+    }
+
+    private static ImmutableList<IMatchEventsBatch> Append(
+        MatchId matchId,
+        ImmutableList<IMatchEventsBatch> batches,
+        IMatchEventsBatch batch)
+    {
+        if (batch.MatchVersion.Value - batches.Count != 1)
+        {
+            throw new InvalidOperationException(
+                $"Batch version {batch.MatchVersion.Value} must follow version {batches.Count}"
+                + $" for match {matchId.Value}.");
+        }
+
+        return batches.Add(batch);
     }
 }

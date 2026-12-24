@@ -3,7 +3,7 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions.Repositories;
 
 namespace Centuriin.CardGame.Core.Application.Logic;
 
-internal sealed class MasterMatchJournalHandler :
+public sealed class MasterMatchJournalHandler :
     IApplicationHandler<MatchRunningEvent>,
     IApplicationHandler<NewMatchEventsBatchCreatedEvent>
 {

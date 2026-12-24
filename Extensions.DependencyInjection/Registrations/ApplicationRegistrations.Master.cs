@@ -48,7 +48,9 @@ public static partial class ApplicationRegistrations
     internal static ApplicationHandlersBuilder AddMasterHandlers(
         this ApplicationHandlersBuilder builder)
         => builder
+            .Add<MasterMatchJournalHandler>()
             .Add<MatchAbortedEvent, MasterMatchAbortedHandler>();
+
     private static IServiceCollection AddStartups(this IServiceCollection services) =>
         services
             .AddScoped<IApplicationStarter, ApplicationStarter>()
