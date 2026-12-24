@@ -2,6 +2,7 @@
 using Centuriin.CardGame.Core.Application.Logic.Context.Replica;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
+using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,8 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 public static partial class ApplicationRegistrations
 {
+    internal static ApplicationHandlersBuilder AddReplicaHandlers(this ApplicationHandlersBuilder handlers) => handlers;
+
     /// <summary>
     /// Registers replica sessions and remote match context accessors.
     /// </summary>
@@ -29,11 +32,11 @@ public static partial class ApplicationRegistrations
         return services
             .AddKeyedScoped<
                 IMatchSessionFactory,
-                MatchSessionFactory<ReplicaMatch>>("scoped")
+                MatchSessionFactory<ReplicaMatch>>(ServiceKeys.SCOPED)
 
             .AddKeyedScoped(
                 typeof(IMatchContextAccessor<,>),
-                "scoped",
+                ServiceKeys.SCOPED,
                 typeof(ReplicaContextAccessor<,>));
     }
 }

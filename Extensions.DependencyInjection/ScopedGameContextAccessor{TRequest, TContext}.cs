@@ -54,7 +54,7 @@ internal sealed class ScopedGameContextAccessor<TRequest, TContext> :
         using var scope = _scopeFactory.CreateScope();
 
         var scopedContextAccessor = scope.ServiceProvider
-            .GetRequiredKeyedService<IMatchContextAccessor<TRequest, TContext>>("scoped");
+            .GetRequiredKeyedService<IMatchContextAccessor<TRequest, TContext>>(ServiceKeys.SCOPED);
 
         var context = await scopedContextAccessor.GetContextAsync(request, token);
 

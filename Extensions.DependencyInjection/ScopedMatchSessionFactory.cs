@@ -46,7 +46,7 @@ internal sealed class ScopedMatchSessionFactory : IMatchSessionFactory
             var provider = scope.ServiceProvider;
 
             var factory =
-                provider.GetRequiredKeyedService<IMatchSessionFactory>("scoped");
+                provider.GetRequiredKeyedService<IMatchSessionFactory>(ServiceKeys.SCOPED);
 
             var session = new ScopedMatchSession(
                 scope,

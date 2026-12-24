@@ -47,7 +47,7 @@ internal sealed class ApplicationDispatcher<TEvent> : IApplicationDispatcher<TEv
         await using var scope = _scopeFactory.CreateAsyncScope();
 
         foreach (var handler in scope.ServiceProvider
-            .GetServices<IApplicationHandler<T>>())
+            .GetKeyedServices<IApplicationHandler<T>>(ServiceKeys.APPLICATION_SUBSCRIPTIONS))
         {
             await handler.HandleAsync(@event, token);
         }
