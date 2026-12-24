@@ -43,6 +43,7 @@ public static partial class ApplicationRegistrations
 
         var builder = new GameMasterOptionsBuilder(services);
         setup(builder);
+        builder.Build();
 
         return services.AddCardGameApplication(builder.Modules, isMaster: true);
     }
@@ -74,6 +75,7 @@ public static partial class ApplicationRegistrations
 
         var builder = new GameReplicaOptionsBuilder(services);
         setup(builder);
+        builder.Build();
 
         return services.AddCardGameApplication(builder.Modules, isMaster: false);
     }

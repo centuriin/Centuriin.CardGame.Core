@@ -14,6 +14,7 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 public abstract class GameOptionsBuilderBase<TBuilder>
     where TBuilder : GameOptionsBuilderBase<TBuilder>
 {
+    private bool _isBuilt;
     private readonly Dictionary<GameTypeId, IGameModule> _modules = new();
 
     /// <summary>
@@ -51,8 +52,20 @@ public abstract class GameOptionsBuilderBase<TBuilder>
     {
         ArgumentNullException.ThrowIfNull(module);
 
+        ThrowIfBuilt();
+
         _modules.Add(gameTypeId, module);
 
         return (TBuilder)this;
+    }
+
+    internal void Build() => _isBuilt = true;
+
+    private protected void ThrowIfBuilt()
+    {
+        if (_isBuilt)
+        {
+            throw new InvalidOperationException("Builder already built.");
+        }
     }
 }
