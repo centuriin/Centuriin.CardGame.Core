@@ -1,6 +1,4 @@
-﻿using System.Reflection;
-
-using Centuriin.CardGame.Core.Application.Logic;
+﻿using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Application.Models.Modulation;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
@@ -32,7 +30,8 @@ public static partial class ApplicationRegistrations
     /// <paramref name="services"/> or <paramref name="setup"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The configuration omits game modules or a module declares an invalid set of dependencies.
+    /// The configuration omits game modules, a module declares invalid dependencies, or
+    /// <paramref name="setup"/> attempts an invalid handler subscription operation.
     /// </exception>
     public static IServiceCollection AddCardGameMasterApplication(
         this IServiceCollection services,
@@ -42,10 +41,14 @@ public static partial class ApplicationRegistrations
         ArgumentNullException.ThrowIfNull(setup);
 
         var builder = new GameMasterOptionsBuilder(services);
-        setup(builder);
-        builder.Build();
+        builder.ConfigureHandlers(handlers => 
+            handlers
+                .AddMasterHandlers()
+                .AddCommonHandlers());
 
-        return services.AddCardGameApplication(builder.Modules, isMaster: true);
+        setup(builder);
+
+        return builder.Build(isMaster: true).ConfigureAsMaster();
     }
 
     /// <summary>
@@ -64,7 +67,8 @@ public static partial class ApplicationRegistrations
     /// <paramref name="services"/> or <paramref name="setup"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// The configuration omits game modules or a module declares an invalid set of dependencies.
+    /// The configuration omits game modules, a module declares invalid dependencies, or
+    /// <paramref name="setup"/> attempts an invalid handler subscription operation.
     /// </exception>
     public static IServiceCollection AddCardGameReplicaApplication(
         this IServiceCollection services,
@@ -74,13 +78,22 @@ public static partial class ApplicationRegistrations
         ArgumentNullException.ThrowIfNull(setup);
 
         var builder = new GameReplicaOptionsBuilder(services);
-        setup(builder);
-        builder.Build();
+        builder.ConfigureHandlers(handlers => 
+            handlers
+                .AddReplicaHandlers()
+                .AddCommonHandlers());
 
-        return services.AddCardGameApplication(builder.Modules, isMaster: false);
+        setup(builder);
+
+        return builder.Build(isMaster: false).ConfigureAsReplica();
     }
 
-    private static IServiceCollection AddCardGameApplication(
+    internal static ApplicationHandlersBuilder AddCommonHandlers(
+        this ApplicationHandlersBuilder builder) 
+        => builder
+            .Add<MatchAbortedEvent, MatchAbortedHandler>();
+
+    internal static void AddCardGameApplication(
         this IServiceCollection services,
         IReadOnlyDictionary<GameTypeId, IGameModule> modules,
         bool isMaster)
@@ -99,57 +112,6 @@ public static partial class ApplicationRegistrations
             .AddSingleton<IMatchSessionFactory, ScopedMatchSessionFactory>()
 
             .AddSingleton<IMatchSessionManager, MatchSessionManager>();
-
-        // Close the session before notifying external handlers.
-        services.Insert(
-            0,
-            ServiceDescriptor.Scoped<
-                IApplicationHandler<MatchAbortedEvent>,
-                MatchAbortedHandler>());
-
-        services.AddApplicationDispatcher<IMatchApplicationEvent>(
-            AppDomain.CurrentDomain.GetAssemblies());
-
-        return isMaster
-            ? services.ConfigureAsMaster()
-            : services.ConfigureAsReplica();
-    }
-
-    private static IServiceCollection AddApplicationDispatcher<TEvent>(
-        this IServiceCollection services,
-        params Assembly[] assemblies)
-    {
-        var modules = assemblies.Distinct().ToArray();
-
-        var contracts = modules
-            .SelectMany(assembly => assembly.GetTypes())
-            .Where(type =>
-                type.IsClass
-                && !type.IsAbstract
-                && !type.ContainsGenericParameters
-                && typeof(TEvent)
-                    .IsAssignableFrom(type))
-            .Select(type =>
-                typeof(IApplicationHandler<>).MakeGenericType(type))
-            .ToArray();
-
-        services.Scan(scan => scan
-            .FromAssemblies(modules)
-            .AddClasses(classes => classes
-                .AssignableTo(typeof(IApplicationHandler<>))
-                .Where(type =>
-                    !type.ContainsGenericParameters
-                    && type != typeof(MatchAbortedHandler)
-                    && type != typeof(MasterMatchAbortedHandler)))
-            .As(handlerType => contracts.Where(
-                contract => contract.IsAssignableFrom(handlerType)))
-            .WithScopedLifetime());
-
-        services.AddSingleton<
-            IApplicationDispatcher<TEvent>,
-            ApplicationDispatcher<TEvent>>();
-
-        return services;
     }
 
     private static IServiceCollection AddModules(

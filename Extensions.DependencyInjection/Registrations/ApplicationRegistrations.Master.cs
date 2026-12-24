@@ -7,6 +7,7 @@ using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
+using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,26 +32,23 @@ public static partial class ApplicationRegistrations
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // Record the status before the shared handler closes the session.
-        services.Insert(
-            0,
-            ServiceDescriptor.Scoped<
-                IApplicationHandler<MatchAbortedEvent>,
-                MasterMatchAbortedHandler>());
-
         return services
             .AddStartups()
             .AddContexts()
 
             .AddKeyedScoped<
                 IMatchSessionFactory,
-                MatchSessionFactory<MasterMatch>>("scoped")
+                MatchSessionFactory<MasterMatch>>(ServiceKeys.SCOPED)
 
             .AddScoped<IMatchDescriptionsCreator, MatchDescriptionsCreator>()
 
             .AddScoped<IMatchInitializer, MatchInitializer>();
     }
 
+    internal static ApplicationHandlersBuilder AddMasterHandlers(
+        this ApplicationHandlersBuilder builder)
+        => builder
+            .Add<MatchAbortedEvent, MasterMatchAbortedHandler>();
     private static IServiceCollection AddStartups(this IServiceCollection services) =>
         services
             .AddScoped<IApplicationStarter, ApplicationStarter>()
@@ -62,13 +60,13 @@ public static partial class ApplicationRegistrations
         services
             .AddKeyedScoped<
                 IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>,
-                MasterMatchSnapshotContextAccessor>("scoped")
+                MasterMatchSnapshotContextAccessor>(ServiceKeys.SCOPED)
 
             .AddKeyedScoped<
                 IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>,
-                MasterMatchGameProfileContextAccessor>("scoped")
+                MasterMatchGameProfileContextAccessor>(ServiceKeys.SCOPED)
 
             .AddKeyedScoped<
                 IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>,
-                MasterMatchRestorationContextAccessor>("scoped");
+                MasterMatchRestorationContextAccessor>(ServiceKeys.SCOPED);
 }

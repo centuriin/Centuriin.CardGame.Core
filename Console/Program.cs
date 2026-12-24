@@ -1,6 +1,5 @@
 ﻿using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Application.Models;
-using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Console;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.ECS.Components.Players;
@@ -20,10 +19,11 @@ using Drunkard = Centuriin.CardGame.Core.Drunkard;
 var commandLimit = 10;
 var drunkardGameTypeId = new GameTypeId(1);
 
-var builder = GameHost.CreateMasterBuilder(options => 
+var builder = GameHost.CreateMasterBuilder(options =>
     options
         .AddModule(drunkardGameTypeId, new Drunkard.GameModule())
-        .UseInMemoryStorage());
+        .UseInMemoryStorage()
+        .ConfigureHandlers(handlers => handlers.Add<ConsoleMatchJournal>()));
 
 builder.Configuration.AddJsonFile(
     Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
@@ -39,13 +39,6 @@ if (args.Contains("--trace", StringComparer.Ordinal))
             .AddSource(Telemetry.ACTIVITY_SOURCE_NAME)
             .AddConsoleExporter());
 }
-
-builder.Services
-    .AddSingleton<ConsoleMatchJournal>()
-    .AddSingleton<IApplicationHandler<MatchRunningEvent>>(sp =>
-        sp.GetRequiredService<ConsoleMatchJournal>())
-    .AddSingleton<IApplicationHandler<NewMatchEventsBatchCreatedEvent>>(sp =>
-        sp.GetRequiredService<ConsoleMatchJournal>());
 
 using var host = builder.Build();
 

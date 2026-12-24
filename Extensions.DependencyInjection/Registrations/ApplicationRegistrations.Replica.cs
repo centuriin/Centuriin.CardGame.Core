@@ -10,8 +10,6 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 
 public static partial class ApplicationRegistrations
 {
-    internal static ApplicationHandlersBuilder AddReplicaHandlers(this ApplicationHandlersBuilder handlers) => handlers;
-
     /// <summary>
     /// Registers replica sessions and remote match context accessors.
     /// </summary>
@@ -39,4 +37,8 @@ public static partial class ApplicationRegistrations
                 ServiceKeys.SCOPED,
                 typeof(ReplicaContextAccessor<,>));
     }
+
+    internal static ApplicationHandlersBuilder AddReplicaHandlers(
+        this ApplicationHandlersBuilder builder) 
+        => builder;
 }

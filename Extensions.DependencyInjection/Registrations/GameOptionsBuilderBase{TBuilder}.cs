@@ -16,18 +16,19 @@ public abstract class GameOptionsBuilderBase<TBuilder>
 {
     private bool _isBuilt;
     private readonly Dictionary<GameTypeId, IGameModule> _modules = new();
+    private readonly ApplicationHandlersBuilder _handlers;
 
     /// <summary>
     /// The service collection used to register additional dependencies.
     /// </summary>
     public IServiceCollection Services { get; }
 
-    internal IReadOnlyDictionary<GameTypeId, IGameModule> Modules => _modules;
-
     private protected GameOptionsBuilderBase(IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         Services = services;
+
+        _handlers = new(ThrowIfBuilt);
     }
 
     /// <summary>
@@ -59,7 +60,46 @@ public abstract class GameOptionsBuilderBase<TBuilder>
         return (TBuilder)this;
     }
 
-    internal void Build() => _isBuilt = true;
+    /// <summary>
+    /// Configures the host's application event subscriptions.
+    /// </summary>
+    /// <param name="setup">
+    /// Configures subscriptions after the role and shared defaults.
+    /// </param>
+    /// <returns>
+    /// This options builder.
+    /// </returns>
+    /// <remarks>
+    /// Configure subscriptions here to have the dispatcher invoke them. Use
+    /// <see cref="Services"/> to register dependencies for resolution through DI.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="setup"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// The configuration is complete or <paramref name="setup"/> attempts an invalid
+    /// subscription operation.
+    /// </exception>
+    public TBuilder ConfigureHandlers(Action<ApplicationHandlersBuilder> setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+
+        ThrowIfBuilt();
+
+        setup(_handlers);
+
+        return (TBuilder)this;
+    }
+
+    internal IServiceCollection Build(bool isMaster)
+    {
+        _isBuilt = true;
+
+        Services.AddCardGameApplication(_modules, isMaster);
+        _handlers.Register(Services);
+
+        return Services;
+    }
 
     private protected void ThrowIfBuilt()
     {
