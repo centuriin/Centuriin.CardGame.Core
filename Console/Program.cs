@@ -137,7 +137,7 @@ static async Task CloseIfActiveAsync(
     IMatchSession session)
 {
     if (ReferenceEquals(
-            await manager.FindAsync(session.MatchId, CancellationToken.None),
+            await manager.FindAsync(session.Id, CancellationToken.None),
             session))
     {
         await manager.CloseAsync(session.MatchId, CancellationToken.None);

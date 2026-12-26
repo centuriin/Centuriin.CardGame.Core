@@ -39,7 +39,7 @@ public sealed class MatchSessionCloseHandler :
 
     /// <inheritdoc/>
     /// <exception cref="ObjectDisposedException">
-    /// The session manager has been disposed.
+    /// The session cache has been disposed.
     /// </exception>
     public async Task HandleAsync(MatchEngineFailedEvent @event, CancellationToken token)
     {
@@ -57,7 +57,7 @@ public sealed class MatchSessionCloseHandler :
 
     /// <inheritdoc/>
     /// <exception cref="ObjectDisposedException">
-    /// The session manager has been disposed.
+    /// The session cache has been disposed.
     /// </exception>
     public async Task HandleAsync(MatchAbortedEvent @event, CancellationToken token)
     {

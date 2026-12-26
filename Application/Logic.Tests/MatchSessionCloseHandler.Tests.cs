@@ -54,11 +54,9 @@ public sealed class MatchSessionCloseHandlerTests
             .And.BeOfType<ArgumentNullException>();
     }
 
-    [Theory(DisplayName = "Can close by the failed engine session's identity when it is still current.")]
-    [InlineData(true)]
-    [InlineData(false)]
+    [Fact(DisplayName = "Can await closing the failed engine session by its identifier.")]
     [Trait("Category", "Unit")]
-    public async Task CanTryToCloseFailedEngineSessionAsync(bool closed)
+    public async Task CanAwaitClosureOfFailedEngineSessionAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -68,19 +66,24 @@ public sealed class MatchSessionCloseHandlerTests
             new(7),
             new(Guid.NewGuid()),
             new EngineException("The session engine failed."));
+        var close = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var closeCalls = 0;
         var manager = new Mock<IMatchSessionManager>(MockBehavior.Strict);
-        manager.Setup(x => x.TryCloseAsync(failure.MatchId, failure.SessionId, token))
+        manager.Setup(x => x.CloseAsync(failure.SessionId, token))
             .Callback(() => closeCalls++)
-            .ReturnsAsync(closed);
+            .Returns(close.Task);
 
         var handler = new MatchSessionCloseHandler(manager.Object, Mock.Of<ICloseLogger>());
 
         // Act
-        await handler.HandleAsync(failure, token);
+        var handling = handler.HandleAsync(failure, token);
+        var completedBeforeClose = handling.IsCompleted;
+        close.SetResult();
+        await handling.WaitAsync(token);
 
         // Assert
+        completedBeforeClose.Should().BeFalse();
         closeCalls.Should().Be(1);
     }
 
@@ -104,60 +107,7 @@ public sealed class MatchSessionCloseHandlerTests
             .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Can await closing the session whose batch publication failed.")]
-    [Trait("Category", "Unit")]
-    public async Task CanAwaitClosingSessionAfterPublicationFailureAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var failure = new MatchEventsPublicationFailedEvent(
-            new(Guid.NewGuid()),
-            new(7),
-            new(Guid.NewGuid()),
-            new IOException("A batch subscriber failed."));
-        var close = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var closeCalls = 0;
-        var manager = new Mock<IMatchSessionManager>(MockBehavior.Strict);
-        manager.Setup(x => x.TryCloseAsync(failure.MatchId, failure.SessionId, token))
-            .Callback(() => closeCalls++)
-            .Returns(close.Task);
-
-        var handler = new MatchSessionCloseHandler(manager.Object, Mock.Of<ICloseLogger>());
-
-        // Act
-        var handling = handler.HandleAsync(failure, token);
-        var completedBeforeClose = handling.IsCompleted;
-        close.SetResult(true);
-        await handling.WaitAsync(token);
-
-        // Assert
-        completedBeforeClose.Should().BeFalse();
-        closeCalls.Should().Be(1);
-    }
-
-    [Fact(DisplayName = "Cannot close a session without a batch publication failure event.")]
-    [Trait("Category", "Unit")]
-    public async Task CannotHandleWithoutEventsPublicationFailedEventAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var handler = new MatchSessionCloseHandler(
-            Mock.Of<IMatchSessionManager>(MockBehavior.Strict),
-            Mock.Of<ICloseLogger>());
-
-        // Act
-        var exception = await Record.ExceptionAsync(() =>
-            handler.HandleAsync((MatchEventsPublicationFailedEvent)null!, token));
-
-        // Assert
-        exception.Should().NotBeNull()
-            .And.BeOfType<ArgumentNullException>();
-    }
-
-    [Fact(DisplayName = "Can handle repeated confirmed aborts after the current session is gone.")]
+    [Fact(DisplayName = "Can request closure by match identifier for each confirmed abort.")]
     [Trait("Category", "Unit")]
     public async Task CanHandleRepeatedConfirmedAbortsAsync()
     {
@@ -166,17 +116,17 @@ public sealed class MatchSessionCloseHandlerTests
 
         var aborted = new MatchAbortedEvent(new(Guid.NewGuid()), new(7));
 
+        var closeCalls = 0;
         var manager = new Mock<IMatchSessionManager>(MockBehavior.Strict);
-        manager.SetupSequence(x => x.TryCloseAsync(aborted.MatchId, null, token))
-            .ReturnsAsync(true)
-            .ReturnsAsync(false);
+        manager.Setup(x => x.CloseAsync(aborted.MatchId, token))
+            .Callback(() => closeCalls++)
+            .Returns(Task.CompletedTask);
 
         var handler = new MatchSessionCloseHandler(manager.Object, Mock.Of<ICloseLogger>());
 
         // Act
         await handler.HandleAsync(aborted, token);
         await handler.HandleAsync(aborted, token);
-        var closeCalls = manager.Invocations.Count;
 
         // Assert
         closeCalls.Should().Be(2);

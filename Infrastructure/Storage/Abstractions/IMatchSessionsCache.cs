@@ -4,20 +4,32 @@ using Centuriin.CardGame.Core.Engine.Models;
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 
 /// <summary>
-/// Stores active match sessions by match identifier.
+/// Stores active sessions and supports lookup by match or session identifier.
 /// </summary>
 /// <remarks>
-/// The caller retains responsibility for disposing sessions stored in the cache.
+/// The caller is responsible for disposing removed sessions.
 /// </remarks>
 public interface IMatchSessionsCache
 {
+    /// <summary>
+    /// Finds the cached session associated with a match.
+    /// </summary>
+    /// <param name="matchId">
+    /// The match identifier.
+    /// </param>
+    /// <param name="token">
+    /// The cancellation token for implementations that support cancellation of the lookup.
+    /// </param>
+    /// <returns>
+    /// The associated session, or <see langword="null"/> if none was found.
+    /// </returns>
     public ValueTask<IMatchSession?> FindMatchRelatedAsync(MatchId matchId, CancellationToken token);
 
     /// <summary>
     /// Finds a cached match session by its identifier.
     /// </summary>
     /// <param name="sessionId">
-    /// The match identifier.
+    /// The match session identifier.
     /// </param>
     /// <param name="token">
     /// The cancellation token.
@@ -31,7 +43,7 @@ public interface IMatchSessionsCache
     public ValueTask<IMatchSession?> FindAsync(MatchSessionId sessionId, CancellationToken token);
 
     /// <summary>
-    /// Adds a session for a match identifier that has no cached session.
+    /// Stores a session and associates it with its match identifier.
     /// </summary>
     /// <param name="session">
     /// The match session.
@@ -39,15 +51,8 @@ public interface IMatchSessionsCache
     /// <param name="token">
     /// The cancellation token.
     /// </param>
-    /// <remarks>
-    /// A failed insertion leaves the session uncached and preserves any existing
-    /// session for the same match identifier.
-    /// </remarks>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="session"/> is <see langword="null"/>.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// A session is already cached for the same match identifier.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -55,10 +60,10 @@ public interface IMatchSessionsCache
     public ValueTask AddAsync(IMatchSession session, CancellationToken token);
 
     /// <summary>
-    /// Removes the cached session for the match.
+    /// Removes a cached session by its instance identifier.
     /// </summary>
     /// <param name="sessionId">
-    /// The match identifier.
+    /// The match session identifier.
     /// </param>
     /// <param name="token">
     /// The cancellation token.

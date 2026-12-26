@@ -20,6 +20,13 @@ public sealed class InMemoryMatchSessionsCache :
     private readonly ConcurrentDictionary<MatchId, MatchSessionId> _matchSessionsMap = [];
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Replaces any entry with the same session identifier and updates the lookup
+    /// for the match. Entries with other session identifiers remain cached.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">
+    /// The cache has been disposed.
+    /// </exception>
     public ValueTask AddAsync(IMatchSession session, CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -35,6 +42,12 @@ public sealed class InMemoryMatchSessionsCache :
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// This lookup ignores the cancellation token.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">
+    /// The cache has been disposed.
+    /// </exception>
     public ValueTask<IMatchSession?> FindMatchRelatedAsync(
         MatchId matchId, 
         CancellationToken token)
@@ -52,6 +65,9 @@ public sealed class InMemoryMatchSessionsCache :
     }
 
     /// <inheritdoc/>
+    /// <exception cref="ObjectDisposedException">
+    /// The cache has been disposed.
+    /// </exception>
     public ValueTask<IMatchSession?> FindAsync(MatchSessionId sessionId, CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -64,6 +80,9 @@ public sealed class InMemoryMatchSessionsCache :
     }
 
     /// <inheritdoc/>
+    /// <exception cref="ObjectDisposedException">
+    /// The cache has been disposed.
+    /// </exception>
     public ValueTask<IMatchSession?> RemoveAsync(MatchSessionId sessionId, CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -72,10 +91,19 @@ public sealed class InMemoryMatchSessionsCache :
 
         _ = _sessions.TryRemove(sessionId, out var session);
 
+        if (session is not null)
+        {
+            _ = _matchSessionsMap.TryRemove(
+                new KeyValuePair<MatchId, MatchSessionId>(session.MatchId, session.Id));
+        }
+
         return new(session);
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Disposes the cached sessions that support disposal and clears the cache.
+    /// </remarks>
     public async ValueTask DisposeAsync()
     {
         if (_disposed)

@@ -127,9 +127,9 @@ public sealed class MatchSessionFactoryTests
         exception.Should().BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Runs loaders in order and awaits history before returning.")]
+    [Fact(DisplayName = "Can run loaders in order and await history before returning.")]
     [Trait("Category", "Unit")]
-    public async Task RunsLoadersBeforeRestoringHistoryAsync()
+    public async Task CanRunLoadersBeforeRestoringHistoryAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -186,7 +186,7 @@ public sealed class MatchSessionFactoryTests
             [firstLoader.Object, secondLoader.Object],
             accessor.Object,
             dispatcher.Object,
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Act
         var creation = factory.CreateAsync(matchId, token);
@@ -196,6 +196,7 @@ public sealed class MatchSessionFactoryTests
 
         // Assert
         waitingForHistory.Should().BeTrue();
+        session.Id.Value.Should().NotBeEmpty();
         session.MatchId.Should().Be(matchId);
         calls.Should().Equal(
             "first loader",
@@ -298,7 +299,7 @@ public sealed class MatchSessionFactoryTests
         dispatcher.Setup(x => x.PublishAsync(
                 It.Is<MatchEngineFailedEvent>(e =>
                     e.MatchId == matchId && e.MatchVersion == MatchVersion.Default),
-                CancellationToken.None))
+                token))
             .Callback<MatchEngineFailedEvent, CancellationToken>((message, _) =>
                 notifications.Add(message))
             .Returns(Task.CompletedTask);
@@ -317,8 +318,9 @@ public sealed class MatchSessionFactoryTests
         exception.Should().NotBeNull()
             .And.BeOfType<EngineException>()
             .Which.Should().BeSameAs(failure);
-        notifications.Should().ContainSingle()
-            .Which.Exception.Should().BeSameAs(failure);
+        var notification = notifications.Should().ContainSingle().Which;
+        notification.SessionId.Value.Should().NotBeEmpty();
+        notification.Exception.Should().BeSameAs(failure);
         stoppedSessions.Should().Equal(matchId.Value);
     }
 

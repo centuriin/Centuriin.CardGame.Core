@@ -292,6 +292,8 @@ public sealed class MatchSession : IOwnedMatchSession
 
         if (engineFailedEvent is not null)
         {
+            _hasFailed = true;
+
             _logger.LogError(engineFailedEvent.Exception, "Engine error was throwing.");
 
             await _dispatcher.PublishAsync(engineFailedEvent, token);

@@ -8,8 +8,11 @@ namespace Centuriin.CardGame.Core.Application.Models;
 /// Runs match lifecycle operations and commands.
 /// </summary>
 /// <remarks>
-/// An engine failure, an error publishing a produced event batch, or cancellation
-/// of that publication makes the session unavailable for subsequent operations.
+/// An <see cref="EngineException"/> during an operation makes the session
+/// unavailable for subsequent operations, including when the exception comes
+/// from a notification handler. The local failure notification uses the
+/// operation's cancellation token. An exception while reporting the failure
+/// can replace the original exception returned to the caller.
 /// </remarks>
 public interface IMatchSession
 {
@@ -49,7 +52,7 @@ public interface IMatchSession
     /// The startup result is unsupported.
     /// </exception>
     /// <exception cref="EngineException">
-    /// The engine encountered a game error during startup.
+    /// Startup or publication of its notification raised an engine exception.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -84,7 +87,7 @@ public interface IMatchSession
     /// The command result is unsupported.
     /// </exception>
     /// <exception cref="EngineException">
-    /// The engine encountered a game error while processing the command.
+    /// Command processing or publication of its outcome raised an engine exception.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
@@ -97,20 +100,21 @@ public interface IMatchSession
     /// <param name="token">
     /// The cancellation token.
     /// </param>
-    /// <exception cref="InvalidOperationException">
-    /// The restoration context contains invalid history.
-    /// </exception>
-    /// <exception cref="EngineException">
-    /// The engine encountered a game error while replaying the recorded history.
-    /// </exception>
-    /// <exception cref="ObjectDisposedException">
-    /// The session has failed or been disposed.
-    /// </exception>
     /// <remarks>
     /// An empty response leaves the match unchanged. A successful replay of a
     /// nonempty response publishes one restoration notification.
     /// Replay and publication failures propagate without retry or guaranteed rollback.
     /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The restoration context contains invalid history.
+    /// </exception>
+    /// <exception cref="EngineException">
+    /// Reading or replaying the history or publishing the restoration notification
+    /// raised an engine exception.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">
+    /// The session has failed or been disposed.
+    /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>

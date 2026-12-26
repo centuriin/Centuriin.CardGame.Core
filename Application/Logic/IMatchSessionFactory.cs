@@ -12,7 +12,7 @@ public interface IMatchSessionFactory
     /// Loads the match, creates its session, and replays its recorded history.
     /// </summary>
     /// <param name="matchId">
-    /// The match id.
+    /// The match identifier.
     /// </param>
     /// <param name="token">
     /// The cancellation token.
@@ -22,13 +22,11 @@ public interface IMatchSessionFactory
     /// </returns>
     /// <remarks>
     /// Startup is a separate operation. Failed initialization releases the session
-    /// and its resources. Loader failures propagate without aborting the match.
-    /// An engine error while applying recorded history triggers a local failure event.
-    /// By default, the master records the match abort before publishing its
-    /// confirmation, and the replica requests to leave the match.
+    /// and its resources. Replay follows the failure behavior of
+    /// <see cref="IMatchSession.SynchronizeAsync"/>.
     /// </remarks>
     /// <exception cref="EngineException">
-    /// A game error occurred while loading the match or replaying its history.
+    /// Loading the match or synchronizing the session raised an engine exception.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
