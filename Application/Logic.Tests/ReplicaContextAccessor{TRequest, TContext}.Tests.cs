@@ -1,7 +1,10 @@
 using Centuriin.CardGame.Core.Application.Logic.Context.Replica;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
+using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Events;
+using Centuriin.CardGame.Core.Engine.Models.Profiles;
 
 using FluentAssertions;
 
@@ -18,7 +21,7 @@ using IRemoteService =
 
 public sealed class ReplicaContextAccessorTests
 {
-    [Fact(DisplayName = "Accepts a remote context service.")]
+    [Fact(DisplayName = "Can be created with a remote context service.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
@@ -29,20 +32,21 @@ public sealed class ReplicaContextAccessorTests
         accessor.Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "Requires a remote context service.")]
+    [Fact(DisplayName = "Cannot be created without a remote context service.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutRemoteService()
+    public void CannotBeCreatedWithoutRemoteService()
     {
         // Act
         var exception = Record.Exception(() => new ReplicaAccessor(null!));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Forwards the original restoration request and token.")]
+    [Fact(DisplayName = "Can forward the original restoration request and token.")]
     [Trait("Category", "Unit")]
-    public async Task ForwardsRestorationRequestAsync()
+    public async Task CanForwardRestorationRequestAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -64,6 +68,35 @@ public sealed class ReplicaContextAccessorTests
             .ReturnsAsync(response);
 
         var accessor = new ReplicaAccessor(remote.Object);
+
+        // Act
+        var context = await accessor.GetContextAsync(request, token);
+
+        // Assert
+        calls.Should().Be(1);
+        context.Should().BeSameAs(response);
+    }
+
+    [Fact(DisplayName = "Can forward the original loading request and token.")]
+    [Trait("Category", "Unit")]
+    public async Task CanForwardLoadingRequestAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var request = new MatchLoadingContextRequest(new(Guid.NewGuid()));
+        var response = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(request.MatchId, MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+
+        var calls = 0;
+        var remote = new Mock<IRemoteMatchContextService<MatchLoadingContextRequest, MatchLoadingContext>>(
+            MockBehavior.Strict);
+        remote.Setup(x => x.GetContextAsync(request, token))
+            .Callback(() => calls++)
+            .ReturnsAsync(response);
+
+        var accessor = new ReplicaContextAccessor<MatchLoadingContextRequest, MatchLoadingContext>(remote.Object);
 
         // Act
         var context = await accessor.GetContextAsync(request, token);

@@ -183,9 +183,12 @@ internal sealed class TestMatch : IDisposable
         IMatch match,
         CancellationToken token)
     {
+        var accessor = services.GetRequiredService<IMatchContextAccessor<MatchLoadingContextRequest, MatchLoadingContext>>();
+        var context = await accessor.GetContextAsync(new(match.Id), token);
+
         foreach (var loader in services.GetServices<IMatchLoader>())
         {
-            await loader.LoadAsync(match, token);
+            loader.Load(match, context);
         }
     }
 
@@ -224,12 +227,8 @@ internal sealed class TestMatch : IDisposable
 
             var services = new ServiceCollection()
                 .AddCardGameEngine()
-                .AddSingleton<IMatchContextAccessor<
-                    MatchGameProfileContextRequest, MatchGameProfileContext>>(
-                    new ProfileContextAccessor())
-                .AddSingleton<IMatchContextAccessor<
-                    MatchSnapshotContextRequest, MatchSnapshotContext>>(
-                    new SnapshotContextAccessor(scenario, deck))
+                .AddSingleton<IMatchContextAccessor<MatchLoadingContextRequest, MatchLoadingContext>>(
+                    new LoadingContextAccessor(scenario, deck))
                 .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
                 .AddSingleton<IRandomProvider>(new TestRandomProvider(shuffleOrder))
                 .BuildServiceProvider();
@@ -256,26 +255,16 @@ internal sealed class TestMatch : IDisposable
         }
     }
 
-    private sealed class ProfileContextAccessor :
-        IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>
+    private sealed class LoadingContextAccessor :
+        IMatchContextAccessor<MatchLoadingContextRequest, MatchLoadingContext>
     {
         private readonly IGameProfile _profile = new GameModule().GameProfile;
-
-        public Task<MatchGameProfileContext> GetContextAsync(
-            MatchGameProfileContextRequest request,
-            CancellationToken token) =>
-            Task.FromResult(new MatchGameProfileContext(request.MatchId, _profile));
-    }
-
-    private sealed class SnapshotContextAccessor :
-        IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>
-    {
         private readonly TestScenario? _scenario;
         private readonly ImmutableArray<TestCard> _deck;
         private readonly PlayerId _playerAId = new(Guid.CreateVersion7());
         private readonly PlayerId _playerBId = new(Guid.CreateVersion7());
 
-        public SnapshotContextAccessor(
+        public LoadingContextAccessor(
             TestScenario? scenario,
             ImmutableArray<TestCard> deck)
         {
@@ -283,8 +272,8 @@ internal sealed class TestMatch : IDisposable
             _deck = deck;
         }
 
-        public Task<MatchSnapshotContext> GetContextAsync(
-            MatchSnapshotContextRequest request,
+        public Task<MatchLoadingContext> GetContextAsync(
+            MatchLoadingContextRequest request,
             CancellationToken token)
         {
             var entities = new TestGameStateBuilder()
@@ -310,8 +299,7 @@ internal sealed class TestMatch : IDisposable
                 new TurnOrder([], []),
                 entities);
 
-            return Task.FromResult<MatchSnapshotContext>(
-                new MatchSnapshotContext(snapshot));
+            return Task.FromResult(new MatchLoadingContext(_profile, snapshot));
         }
     }
 }

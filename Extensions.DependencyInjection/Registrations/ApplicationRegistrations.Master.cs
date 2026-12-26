@@ -61,12 +61,8 @@ public static partial class ApplicationRegistrations
     private static IServiceCollection AddContexts(this IServiceCollection services) =>
         services
             .AddKeyedScoped<
-                IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>,
-                MasterMatchSnapshotContextAccessor>(ServiceKeys.SCOPED)
-
-            .AddKeyedScoped<
-                IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>,
-                MasterMatchGameProfileContextAccessor>(ServiceKeys.SCOPED)
+                IMatchContextAccessor<MatchLoadingContextRequest, MatchLoadingContext>,
+                MasterMatchLoadingContextAccessor>(ServiceKeys.SCOPED)
 
             .AddKeyedScoped<
                 IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>,

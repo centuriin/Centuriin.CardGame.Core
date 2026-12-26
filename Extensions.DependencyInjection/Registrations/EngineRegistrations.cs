@@ -37,7 +37,8 @@ public static class EngineRegistrations
     /// <paramref name="services"/> is <see langword="null"/>.
     /// </exception>
     /// <remarks>
-    /// The host supplies logging and accessors for profiles and snapshots.
+    /// The host supplies logging. Match loaders run in registration order, configuring
+    /// systems and command validation rules before loading the snapshot.
     /// </remarks>
     public static IServiceCollection AddCardGameEngine(
         this IServiceCollection services)

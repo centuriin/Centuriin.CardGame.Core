@@ -2,13 +2,11 @@ using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Engine.Logic.Commands;
 using Centuriin.CardGame.Core.Engine.Logic.Commands.Rules;
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Profiles.Commands;
-using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Commands.Rules;
+using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
-using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Profiles;
 using Centuriin.CardGame.Core.Engine.Models.Profiles.Commands;
@@ -21,9 +19,6 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Tests.Profiles.Commands;
 
-using ProfileAccessor =
-    IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>;
-
 public sealed class GameCommandValidatorLoaderTests
 {
     [Fact(DisplayName = "Can be created.")]
@@ -31,86 +26,60 @@ public sealed class GameCommandValidatorLoaderTests
     public void CanBeCreated()
     {
         // Act
-        var exception = Record.Exception(() =>
-            new GameCommandValidatorLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
-                Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
-                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
+        var loader = new GameCommandValidatorLoader(
+            Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Assert
-        exception.Should().BeNull();
-    }
-
-    [Fact(DisplayName = "Cannot be created without a profile context accessor.")]
-    [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutContextAccessor()
-    {
-        // Act
-        var exception = Record.Exception(() =>
-            new GameCommandValidatorLoader(
-                null!,
-                Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
-                Mock.Of<ICommandValidator>(MockBehavior.Strict)));
-
-        // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        loader.Should().NotBeNull();
     }
 
     [Fact(DisplayName = "Cannot be created without a command rule factory.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutRuleFactory()
+    public void CannotBeCreatedWithoutRuleFactory()
     {
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ICommandValidator>(MockBehavior.Strict)));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
     [Fact(DisplayName = "Cannot be created without a command validator.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutValidator()
+    public void CannotBeCreatedWithoutValidator()
     {
         // Act
         var exception = Record.Exception(() =>
             new GameCommandValidatorLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
                 Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
                 null!));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Registers configured rules for the command type.")]
+    [Fact(DisplayName = "Can load configured rules for the command type.")]
     [Trait("Category", "Unit")]
-    public async Task CanLoadCommandValidationsAsync()
+    public void CanLoadCommandValidations()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
         var expectedRule = Mock.Of<ICommandRule<ICommand>>(MockBehavior.Strict);
 
+        var configureCalls = 0;
         var profile = new Mock<IGameProfile>(MockBehavior.Strict);
         profile.Setup(x => x.Configure(It.IsAny<IConfigurableCommandValidator>()))
             .Callback<IConfigurableCommandValidator>(builder =>
             {
+                configureCalls++;
                 builder.AddGeneralRule<ICommandRule<ICommand>>();
                 builder.AddValidation<ICommand>();
             });
-
-        var accessor = new Mock<ProfileAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchGameProfileContextRequest>(request =>
-                    request.MatchId == matchId),
-                token))
-            .ReturnsAsync(new MatchGameProfileContext(matchId, profile.Object));
 
         var factoryCalls = 0;
         var factory = new Mock<ICommandRuleFactory>(MockBehavior.Strict);
@@ -130,70 +99,84 @@ public sealed class GameCommandValidatorLoaderTests
                 capturedRules = rules;
             });
 
-        var loader = new GameCommandValidatorLoader(
-            accessor.Object,
-            factory.Object,
-            validator.Object);
+        var context = new MatchLoadingContext(
+            profile.Object,
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+        var loader = new GameCommandValidatorLoader(factory.Object, validator.Object);
 
         // Act
-        await loader.LoadAsync(
-            Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict),
-            token);
+        loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), context);
 
         // Assert
+        configureCalls.Should().Be(1);
         registrationCalls.Should().Be(1);
         factoryCalls.Should().Be(1);
         capturedRules.Should().Equal(expectedRule);
     }
 
-    [Fact(DisplayName = "Skips command validation loading after cancellation.")]
+    [Fact(DisplayName = "Cannot load without a match.")]
     [Trait("Category", "Unit")]
-    public async Task CanNotLoadAfterCancellationAsync()
+    public void CannotLoadWithoutMatch()
     {
         // Arrange
-        var token = new CancellationToken(canceled: true);
-
+        var context = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
         var loader = new GameCommandValidatorLoader(
-            Mock.Of<ProfileAccessor>(MockBehavior.Strict),
             Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(Mock.Of<IMatch>(MockBehavior.Strict), token));
+        var exception = Record.Exception(() => loader.Load(null!, context));
 
         // Assert
-        exception.Should().BeOfType<OperationCanceledException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Propagates profile errors before creating rules.")]
+    [Fact(DisplayName = "Cannot load without a context.")]
     [Trait("Category", "Unit")]
-    public async Task CanPropagateProfileFailureAsync()
+    public void CannotLoadWithoutContext()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var accessor = new Mock<ProfileAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchGameProfileContextRequest>(request =>
-                    request.MatchId == matchId),
-                token))
-            .Throws<InvalidOperationException>();
-
         var loader = new GameCommandValidatorLoader(
-            accessor.Object,
             Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
             Mock.Of<ICommandValidator>(MockBehavior.Strict));
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(
-                Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict),
-                token));
+        var exception = Record.Exception(() =>
+            loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), null!));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create rules when profile configuration fails.")]
+    [Trait("Category", "Unit")]
+    public void CannotLoadWhenProfileConfigurationFails()
+    {
+        // Arrange
+        var failure = new InvalidOperationException("Profile configuration failed.");
+
+        var profile = new Mock<IGameProfile>(MockBehavior.Strict);
+        profile.Setup(x => x.Configure(It.IsAny<IConfigurableCommandValidator>()))
+            .Throws(failure);
+
+        var context = new MatchLoadingContext(
+            profile.Object,
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+        var loader = new GameCommandValidatorLoader(
+            Mock.Of<ICommandRuleFactory>(MockBehavior.Strict),
+            Mock.Of<ICommandValidator>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() =>
+            loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), context));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<InvalidOperationException>()
+            .Which.Should().BeSameAs(failure);
     }
 }

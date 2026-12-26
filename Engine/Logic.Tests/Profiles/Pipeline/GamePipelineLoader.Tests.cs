@@ -1,10 +1,8 @@
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.ECS.Systems;
 using Centuriin.CardGame.Core.Engine.Logic.Events.Dispatching;
 using Centuriin.CardGame.Core.Engine.Logic.Profiles.Pipeline;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
-using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.ECS;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
 using Centuriin.CardGame.Core.Engine.Models.Events;
@@ -19,9 +17,6 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Tests.Profiles.Pipeline;
 
-using ProfileAccessor =
-    IMatchContextAccessor<MatchGameProfileContextRequest, MatchGameProfileContext>;
-
 public sealed class GamePipelineLoaderTests
 {
     [Fact(DisplayName = "Can be created.")]
@@ -29,90 +24,68 @@ public sealed class GamePipelineLoaderTests
     public void CanBeCreated()
     {
         // Act
-        var exception = Record.Exception(() =>
-            new GamePipelineLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
-                Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
-                Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
-                Mock.Of<ISystemFactory>(MockBehavior.Strict)));
+        var loader = new GamePipelineLoader(
+            Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
+            Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
+            Mock.Of<ISystemFactory>(MockBehavior.Strict));
 
         // Assert
-        exception.Should().BeNull();
-    }
-
-    [Fact(DisplayName = "Cannot be created without a profile context accessor.")]
-    [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutContextAccessor()
-    {
-        // Act
-        var exception = Record.Exception(() =>
-            new GamePipelineLoader(
-                null!,
-                Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
-                Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
-                Mock.Of<ISystemFactory>(MockBehavior.Strict)));
-
-        // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        loader.Should().NotBeNull();
     }
 
     [Fact(DisplayName = "Cannot be created without a consuming dispatcher.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutConsumingDispatcher()
+    public void CannotBeCreatedWithoutConsumingDispatcher()
     {
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
                 null!,
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
     [Fact(DisplayName = "Cannot be created without a producing dispatcher.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutProducingDispatcher()
+    public void CannotBeCreatedWithoutProducingDispatcher()
     {
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 null!,
                 Mock.Of<ISystemFactory>(MockBehavior.Strict)));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
     [Fact(DisplayName = "Cannot be created without a system factory.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutSystemFactory()
+    public void CannotBeCreatedWithoutSystemFactory()
     {
         // Act
         var exception = Record.Exception(() =>
             new GamePipelineLoader(
-                Mock.Of<ProfileAccessor>(MockBehavior.Strict),
                 Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
                 Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
                 null!));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Registers configured handlers in pipeline order.")]
+    [Fact(DisplayName = "Can load configured systems in pipeline order.")]
     [Trait("Category", "Unit")]
-    public async Task CanLoadConfiguredSystemsAsync()
+    public void CanLoadConfiguredSystems()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
         var turn = Mock.Of<ITurnSystem>(MockBehavior.Strict);
 
         var movement = Mock.Of<ICardSystem>(MockBehavior.Strict);
@@ -123,19 +96,13 @@ public sealed class GamePipelineLoaderTests
         profile.Setup(x => x.Configure(It.IsAny<IConfigurableGamePipeline>()))
             .Callback<IConfigurableGamePipeline>(pipeline =>
             {
+                calls.Add("configure");
                 pipeline.Add<ITurnSystem>()
                     .ForEvent<TurnEndedEvent>();
 
                 pipeline.Add<ICardSystem>()
                     .ForEvent<CardDealtEvent>();
             });
-
-        var accessor = new Mock<ProfileAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchGameProfileContextRequest>(request =>
-                    request.MatchId == matchId),
-                token))
-            .ReturnsAsync(new MatchGameProfileContext(matchId, profile.Object));
 
         var factory = new Mock<ISystemFactory>(MockBehavior.Strict);
         factory.Setup(x => x.Create<ITurnSystem>())
@@ -155,19 +122,20 @@ public sealed class GamePipelineLoaderTests
         producing.Setup(x => x.Register<TurnEndedEvent>(turn))
             .Callback(() => calls.Add("produce-turn"));
 
+        var context = new MatchLoadingContext(
+            profile.Object,
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
         var loader = new GamePipelineLoader(
-            accessor.Object,
             consuming.Object,
             producing.Object,
             factory.Object);
 
         // Act
-        await loader.LoadAsync(
-            Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict),
-            token);
+        loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), context);
 
         // Assert
         calls.Should().Equal(
+            "configure",
             "create-turn",
             "consume-turn",
             "produce-turn",
@@ -175,57 +143,70 @@ public sealed class GamePipelineLoaderTests
             "consume-movement");
     }
 
-    [Fact(DisplayName = "Skips pipeline loading after cancellation.")]
+    [Fact(DisplayName = "Cannot load without a match.")]
     [Trait("Category", "Unit")]
-    public async Task CanNotLoadAfterCancellationAsync()
+    public void CannotLoadWithoutMatch()
     {
         // Arrange
-        var token = new CancellationToken(canceled: true);
-
+        var context = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
         var loader = new GamePipelineLoader(
-            Mock.Of<ProfileAccessor>(MockBehavior.Strict),
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<ISystemFactory>(MockBehavior.Strict));
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(Mock.Of<IMatch>(MockBehavior.Strict), token));
+        var exception = Record.Exception(() => loader.Load(null!, context));
 
         // Assert
-        exception.Should().BeOfType<OperationCanceledException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Propagates profile errors before creating systems.")]
+    [Fact(DisplayName = "Cannot load without a context.")]
     [Trait("Category", "Unit")]
-    public async Task CanPropagateProfileFailureAsync()
+    public void CannotLoadWithoutContext()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var accessor = new Mock<ProfileAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchGameProfileContextRequest>(request =>
-                    request.MatchId == matchId),
-                token))
-            .Throws<InvalidOperationException>();
-
         var loader = new GamePipelineLoader(
-            accessor.Object,
             Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
             Mock.Of<ISystemFactory>(MockBehavior.Strict));
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(
-                Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict),
-                token));
+        var exception = Record.Exception(() =>
+            loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), null!));
 
         // Assert
-        exception.Should().BeOfType<InvalidOperationException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot create systems when profile configuration fails.")]
+    [Trait("Category", "Unit")]
+    public void CannotLoadWhenProfileConfigurationFails()
+    {
+        // Arrange
+        var profile = new Mock<IGameProfile>(MockBehavior.Strict);
+        profile.Setup(x => x.Configure(It.IsAny<IConfigurableGamePipeline>()))
+            .Throws<InvalidOperationException>();
+
+        var context = new MatchLoadingContext(
+            profile.Object,
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+        var loader = new GamePipelineLoader(
+            Mock.Of<IConsumingSubscriberDispatcher>(MockBehavior.Strict),
+            Mock.Of<IProducingSubscriberDispatcher>(MockBehavior.Strict),
+            Mock.Of<ISystemFactory>(MockBehavior.Strict));
+
+        // Act
+        var exception = Record.Exception(() =>
+            loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), context));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<InvalidOperationException>();
     }
 
     public interface ITurnSystem :

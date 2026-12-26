@@ -9,7 +9,9 @@ using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
 using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
+using Centuriin.CardGame.Core.Engine.Models.Engine.State;
 using Centuriin.CardGame.Core.Engine.Models.Events;
+using Centuriin.CardGame.Core.Engine.Models.Profiles;
 
 using FluentAssertions;
 
@@ -19,6 +21,7 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Application.Logic.Tests;
 
+using ILoadingAccessor = IMatchContextAccessor<MatchLoadingContextRequest, MatchLoadingContext>;
 using IMatchDispatcher = IApplicationDispatcher<IMatchApplicationEvent>;
 using IRestorationAccessor =
     IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>;
@@ -26,7 +29,7 @@ using ISessionLogger = ICoreLogger<MatchSession>;
 
 public sealed class MatchSessionFactoryTests
 {
-    [Fact(DisplayName = "Accepts the dependencies for creating match sessions.")]
+    [Fact(DisplayName = "Can be created with session dependencies.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
@@ -34,109 +37,148 @@ public sealed class MatchSessionFactoryTests
         var factory = new MatchSessionFactory<ReplicaMatch>(
             Mock.Of<IMatchFactory>(MockBehavior.Strict),
             [],
+            Mock.Of<ILoadingAccessor>(MockBehavior.Strict),
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Assert
         factory.Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "Requires a match factory.")]
+    [Fact(DisplayName = "Cannot be created without a match factory.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutGameFactory()
+    public void CannotBeCreatedWithoutGameFactory()
     {
         // Act
         var exception = Record.Exception(() =>
             new MatchSessionFactory<ReplicaMatch>(
                 null!,
                 [],
+                Mock.Of<ILoadingAccessor>(MockBehavior.Strict),
                 Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
                 Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-                Mock.Of<ISessionLogger>(MockBehavior.Strict)));
+                Mock.Of<ISessionLogger>()));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Requires a collection of loaders.")]
+    [Fact(DisplayName = "Cannot be created without loaders.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutLoaders()
+    public void CannotBeCreatedWithoutLoaders()
     {
         // Act
         var exception = Record.Exception(() =>
             new MatchSessionFactory<ReplicaMatch>(
                 Mock.Of<IMatchFactory>(MockBehavior.Strict),
+                null!,
+                Mock.Of<ILoadingAccessor>(MockBehavior.Strict),
+                Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+                Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
+                Mock.Of<ISessionLogger>()));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
+    }
+
+    [Fact(DisplayName = "Cannot be created without a loading context accessor.")]
+    [Trait("Category", "Unit")]
+    public void CannotBeCreatedWithoutLoadingContextAccessor()
+    {
+        // Act
+        var exception = Record.Exception(() =>
+            new MatchSessionFactory<ReplicaMatch>(
+                Mock.Of<IMatchFactory>(MockBehavior.Strict),
+                [],
                 null!,
                 Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
                 Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-                Mock.Of<ISessionLogger>(MockBehavior.Strict)));
+                Mock.Of<ISessionLogger>()));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>()
+            .Which.ParamName.Should().Be("loadingContextAccessor");
     }
 
-    [Fact(DisplayName = "Requires a restoration context accessor.")]
+    [Fact(DisplayName = "Cannot be created without a restoration context accessor.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutContextAccessor()
+    public void CannotBeCreatedWithoutRestorationContextAccessor()
     {
         // Act
         var exception = Record.Exception(() =>
             new MatchSessionFactory<ReplicaMatch>(
                 Mock.Of<IMatchFactory>(MockBehavior.Strict),
                 [],
+                Mock.Of<ILoadingAccessor>(MockBehavior.Strict),
                 null!,
                 Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-                Mock.Of<ISessionLogger>(MockBehavior.Strict)));
+                Mock.Of<ISessionLogger>()));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Requires a dispatcher.")]
+    [Fact(DisplayName = "Cannot be created without a dispatcher.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutDispatcher()
+    public void CannotBeCreatedWithoutDispatcher()
     {
         // Act
         var exception = Record.Exception(() =>
             new MatchSessionFactory<ReplicaMatch>(
                 Mock.Of<IMatchFactory>(MockBehavior.Strict),
                 [],
+                Mock.Of<ILoadingAccessor>(MockBehavior.Strict),
                 Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
                 null!,
-                Mock.Of<ISessionLogger>(MockBehavior.Strict)));
+                Mock.Of<ISessionLogger>()));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Requires a logger.")]
+    [Fact(DisplayName = "Cannot be created without a logger.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutLogger()
+    public void CannotBeCreatedWithoutLogger()
     {
         // Act
         var exception = Record.Exception(() =>
             new MatchSessionFactory<ReplicaMatch>(
                 Mock.Of<IMatchFactory>(MockBehavior.Strict),
                 [],
+                Mock.Of<ILoadingAccessor>(MockBehavior.Strict),
                 Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
                 Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
                 null!));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Can run loaders in order and await history before returning.")]
+    [Theory(DisplayName = "Can run loaders in order and await recorded history before returning.")]
+    [InlineData(MatchStatus.Created, 0, 1)]
+    [InlineData(MatchStatus.Running, 3, 4)]
     [Trait("Category", "Unit")]
-    public async Task CanRunLoadersBeforeRestoringHistoryAsync()
+    public async Task CanRunLoadersBeforeRestoringHistoryAsync(
+        MatchStatus snapshotStatus,
+        int snapshotVersion,
+        int recordedVersion)
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var loadedVersion = new MatchVersion(3);
-        var restoredVersion = new MatchVersion(4);
+        var loadedVersion = new MatchVersion(snapshotVersion);
+        var restoredVersion = new MatchVersion(recordedVersion);
+        var loadingContext = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(matchId, snapshotStatus, loadedVersion, new(3), new([], []), []));
         var history = new TaskCompletionSource<MatchRestorationContext>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var batches = new BatchesCollection([new TestBatch(restoredVersion)]);
@@ -151,15 +193,20 @@ public sealed class MatchSessionFactoryTests
         match.Setup(x => x.Apply(batches))
             .Callback(() => calls.Add(nameof(IMatch.Apply)));
 
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.Setup(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .Callback(() => calls.Add("load context"))
+            .ReturnsAsync(loadingContext);
+
         var firstLoader = new Mock<IMatchLoader>(MockBehavior.Strict);
-        firstLoader.Setup(x => x.LoadAsync(match.Object, token))
-            .Callback(() => calls.Add("first loader"))
-            .Returns(Task.CompletedTask);
+        firstLoader.Setup(x => x.Load(match.Object, loadingContext))
+            .Callback(() => calls.Add("first loader"));
 
         var secondLoader = new Mock<IMatchLoader>(MockBehavior.Strict);
-        secondLoader.Setup(x => x.LoadAsync(match.Object, token))
-            .Callback(() => calls.Add("second loader"))
-            .Returns(Task.CompletedTask);
+        secondLoader.Setup(x => x.Load(match.Object, loadingContext))
+            .Callback(() => calls.Add("second loader"));
 
         var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
         matchFactory.Setup(x => x.Create<ReplicaMatch>(matchId))
@@ -184,6 +231,7 @@ public sealed class MatchSessionFactoryTests
         var factory = new MatchSessionFactory<ReplicaMatch>(
             matchFactory.Object,
             [firstLoader.Object, secondLoader.Object],
+            loading.Object,
             accessor.Object,
             dispatcher.Object,
             Mock.Of<ISessionLogger>());
@@ -199,6 +247,7 @@ public sealed class MatchSessionFactoryTests
         session.Id.Value.Should().NotBeEmpty();
         session.MatchId.Should().Be(matchId);
         calls.Should().Equal(
+            "load context",
             "first loader",
             "second loader",
             nameof(IRestorationAccessor.GetContextAsync),
@@ -206,37 +255,240 @@ public sealed class MatchSessionFactoryTests
             nameof(IMatchDispatcher.PublishAsync));
     }
 
-    [Fact(DisplayName = "Passes a loader engine failure through without aborting.")]
+    [Theory(DisplayName = "Can create a session at the snapshot version when no later packages were recorded.")]
+    [InlineData(MatchStatus.Created, 0)]
+    [InlineData(MatchStatus.Running, 3)]
+    [InlineData(MatchStatus.Finished, 7)]
     [Trait("Category", "Unit")]
-    public async Task PropagatesLoadEngineFailureAsync()
+    public async Task CanCreateSessionWithEmptyHistoryAsync(MatchStatus status, int versionValue)
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var match = Mock.Of<IMatch>(MockBehavior.Strict);
+        var version = new MatchVersion(versionValue);
+        var loadingContext = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(matchId, status, version, new(3), new([], []), []));
+        var calls = new List<string>();
+
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(status);
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.SetupGet(x => x.Version)
+            .Returns(version);
+        match.SetupGet(x => x.State)
+            .Returns(state.Object);
 
         var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
         matchFactory.Setup(x => x.Create<MasterMatch>(matchId))
-            .Returns(match);
+            .Returns(match.Object);
+
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.Setup(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .Callback(() => calls.Add("load context"))
+            .ReturnsAsync(loadingContext);
 
         var loader = new Mock<IMatchLoader>(MockBehavior.Strict);
-        loader.Setup(x => x.LoadAsync(match, token))
-            .Throws<EngineException>();
+        loader.Setup(x => x.Load(match.Object, loadingContext))
+            .Callback(() => calls.Add("load snapshot"));
+
+        var restoration = new Mock<IRestorationAccessor>(MockBehavior.Strict);
+        restoration.Setup(x => x.GetContextAsync(
+                It.Is<MatchRestorationContextRequest>(request =>
+                    request.MatchId == matchId && request.AfterVersion == version),
+                token))
+            .Callback(() => calls.Add("read history"))
+            .ReturnsAsync(new MatchRestorationContext(matchId, new BatchesCollection([])));
+
+        var factory = new MatchSessionFactory<MasterMatch>(
+            matchFactory.Object,
+            [loader.Object],
+            loading.Object,
+            restoration.Object,
+            Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        await using var session = await factory.CreateAsync(matchId, token);
+        var actualVersion = session.Version;
+        var actualStatus = session.State.Status;
+
+        // Assert
+        actualVersion.Should().Be(version);
+        actualStatus.Should().Be(status);
+        calls.Should().Equal("load context", "load snapshot", "read history");
+    }
+
+    [Fact(DisplayName = "Can request a fresh context and reuse the stored snapshot after a failed load.")]
+    [Trait("Category", "Unit")]
+    public async Task CanCreateSessionAfterFailedLoadAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var snapshot = new MatchSnapshot(matchId, MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []);
+        var firstContext = new MatchLoadingContext(Mock.Of<IGameProfile>(MockBehavior.Strict), snapshot);
+        var secondContext = new MatchLoadingContext(Mock.Of<IGameProfile>(MockBehavior.Strict), snapshot);
+        var failure = new IOException("Loading failed.");
+        var calls = new List<string>();
+
+        var firstMatch = new Mock<IMatch>(MockBehavior.Strict);
+        firstMatch.SetupGet(x => x.Id)
+            .Returns(matchId);
+
+        var secondMatch = new Mock<IMatch>(MockBehavior.Strict);
+        secondMatch.SetupGet(x => x.Id)
+            .Returns(matchId);
+        secondMatch.SetupGet(x => x.Version)
+            .Returns(snapshot.Version);
+
+        var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
+        matchFactory.SetupSequence(x => x.Create<MasterMatch>(matchId))
+            .Returns(firstMatch.Object)
+            .Returns(secondMatch.Object);
+
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.SetupSequence(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .ReturnsAsync(firstContext)
+            .ReturnsAsync(secondContext);
+
+        var loader = new Mock<IMatchLoader>(MockBehavior.Strict);
+        loader.Setup(x => x.Load(firstMatch.Object, firstContext))
+            .Callback(() => calls.Add("first load"))
+            .Throws(failure);
+        loader.Setup(x => x.Load(secondMatch.Object, secondContext))
+            .Callback(() => calls.Add("second load"));
+
+        var restoration = new Mock<IRestorationAccessor>(MockBehavior.Strict);
+        restoration.Setup(x => x.GetContextAsync(
+                It.Is<MatchRestorationContextRequest>(request =>
+                    request.MatchId == matchId && request.AfterVersion == snapshot.Version),
+                token))
+            .Callback(() => calls.Add("read history"))
+            .ReturnsAsync(new MatchRestorationContext(matchId, new BatchesCollection([])));
+
+        var factory = new MatchSessionFactory<MasterMatch>(
+            matchFactory.Object,
+            [loader.Object],
+            loading.Object,
+            restoration.Object,
+            Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => factory.CreateAsync(matchId, token));
+        await using var session = await factory.CreateAsync(matchId, token);
+        var requests = loading.Invocations.Count;
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<IOException>()
+            .Which.Should().BeSameAs(failure);
+        requests.Should().Be(2);
+        calls.Should().Equal("first load", "second load", "read history");
+    }
+
+    [Fact(DisplayName = "Cannot load a match when its context source fails.")]
+    [Trait("Category", "Unit")]
+    public async Task CannotLoadWhenContextSourceFailsAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var failure = new IOException("Reading the loading context failed.");
+        var reads = 0;
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+
+        var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
+        matchFactory.Setup(x => x.Create<MasterMatch>(matchId))
+            .Returns(match.Object);
+
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.Setup(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .Callback(() => reads++)
+            .Returns(Task.FromException<MatchLoadingContext>(failure));
+
+        var factory = new MatchSessionFactory<MasterMatch>(
+            matchFactory.Object,
+            [Mock.Of<IMatchLoader>(MockBehavior.Strict)],
+            loading.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => factory.CreateAsync(matchId, token));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<IOException>()
+            .Which.Should().BeSameAs(failure);
+        reads.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Cannot return a session when a loader fails with an engine error.")]
+    [Trait("Category", "Unit")]
+    public async Task CannotReturnSessionAfterLoaderFailureAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var loadingContext = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(matchId, MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+        var failure = new EngineException("Loading failed.");
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+
+        var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
+        matchFactory.Setup(x => x.Create<MasterMatch>(matchId))
+            .Returns(match.Object);
+
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.Setup(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .ReturnsAsync(loadingContext);
+
+        var loader = new Mock<IMatchLoader>(MockBehavior.Strict);
+        loader.Setup(x => x.Load(match.Object, loadingContext))
+            .Throws(failure);
 
         var factory = new MatchSessionFactory<MasterMatch>(
             matchFactory.Object,
             [loader.Object, Mock.Of<IMatchLoader>(MockBehavior.Strict)],
+            loading.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Act
         var exception = await Record.ExceptionAsync(() =>
             factory.CreateAsync(matchId, token));
 
         // Assert
-        exception.Should().BeOfType<EngineException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<EngineException>()
+            .Which.Should().BeSameAs(failure);
     }
 
     [Fact(DisplayName = "Cannot return a session after replay fails and can release it before returning.")]
@@ -247,6 +499,9 @@ public sealed class MatchSessionFactoryTests
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
+        var loadingContext = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(matchId, MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
         var batches = new BatchesCollection([new TestBatch(new(1))]);
         var failure = new EngineException("Applying the history failed.");
 
@@ -286,6 +541,12 @@ public sealed class MatchSessionFactoryTests
         matchFactory.Setup(x => x.Create<ReplicaMatch>(matchId))
             .Returns(match.Object);
 
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.Setup(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .ReturnsAsync(loadingContext);
+
         var accessor = new Mock<IRestorationAccessor>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(
                 It.Is<MatchRestorationContextRequest>(request =>
@@ -307,6 +568,7 @@ public sealed class MatchSessionFactoryTests
         var factory = new MatchSessionFactory<ReplicaMatch>(
             matchFactory.Object,
             [],
+            loading.Object,
             accessor.Object,
             dispatcher.Object,
             Mock.Of<ISessionLogger>());
@@ -324,42 +586,9 @@ public sealed class MatchSessionFactoryTests
         stoppedSessions.Should().Equal(matchId.Value);
     }
 
-    [Fact(DisplayName = "Passes a loader read failure through without aborting.")]
+    [Fact(DisplayName = "Cannot run the next loader after cancellation.")]
     [Trait("Category", "Unit")]
-    public async Task PropagatesLoadReadFailureAsync()
-    {
-        // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-        var match = Mock.Of<IMatch>(MockBehavior.Strict);
-
-        var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
-        matchFactory.Setup(x => x.Create<MasterMatch>(matchId))
-            .Returns(match);
-
-        var loader = new Mock<IMatchLoader>(MockBehavior.Strict);
-        loader.Setup(x => x.LoadAsync(match, token))
-            .Throws<IOException>();
-
-        var factory = new MatchSessionFactory<MasterMatch>(
-            matchFactory.Object,
-            [loader.Object],
-            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
-            Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
-
-        // Act
-        var exception = await Record.ExceptionAsync(() =>
-            factory.CreateAsync(matchId, token));
-
-        // Assert
-        exception.Should().BeOfType<IOException>();
-    }
-
-    [Fact(DisplayName = "Passes loader cancellation through without aborting.")]
-    [Trait("Category", "Unit")]
-    public async Task PropagatesLoadCancellationAsync()
+    public async Task CannotRunNextLoaderAfterCancellationAsync()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
@@ -367,29 +596,42 @@ public sealed class MatchSessionFactoryTests
         var token = cancellation.Token;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var match = Mock.Of<IMatch>(MockBehavior.Strict);
+        var loadingContext = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(matchId, MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
 
         var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
         matchFactory.Setup(x => x.Create<MasterMatch>(matchId))
-            .Returns(match);
+            .Returns(match.Object);
+
+        var loading = new Mock<ILoadingAccessor>(MockBehavior.Strict);
+        loading.Setup(x => x.GetContextAsync(
+                It.Is<MatchLoadingContextRequest>(request => request.MatchId == matchId),
+                token))
+            .ReturnsAsync(loadingContext);
 
         var loader = new Mock<IMatchLoader>(MockBehavior.Strict);
-        loader.Setup(x => x.LoadAsync(match, token))
-            .Callback(() => cancellation.Cancel())
-            .Returns(() => Task.FromCanceled(token));
+        loader.Setup(x => x.Load(match.Object, loadingContext))
+            .Callback(cancellation.Cancel);
 
         var factory = new MatchSessionFactory<MasterMatch>(
             matchFactory.Object,
             [loader.Object, Mock.Of<IMatchLoader>(MockBehavior.Strict)],
+            loading.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            factory.CreateAsync(matchId, token));
+        var exception = await Record.ExceptionAsync(() => factory.CreateAsync(matchId, token));
 
         // Assert
-        exception.Should().BeOfType<TaskCanceledException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<OperationCanceledException>()
+            .Which.CancellationToken.Should().Be(token);
     }
 }

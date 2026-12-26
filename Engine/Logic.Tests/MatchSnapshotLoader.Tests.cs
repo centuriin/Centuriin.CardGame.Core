@@ -1,8 +1,7 @@
-using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Context;
-using Centuriin.CardGame.Core.Engine.Models.Context.Requests;
 using Centuriin.CardGame.Core.Engine.Models.Engine;
+using Centuriin.CardGame.Core.Engine.Models.Profiles;
 
 using FluentAssertions;
 
@@ -12,145 +11,107 @@ using Xunit;
 
 namespace Centuriin.CardGame.Core.Engine.Logic.Tests;
 
-using ISnapshotAccessor =
-    IMatchContextAccessor<MatchSnapshotContextRequest, MatchSnapshotContext>;
-
 public sealed class MatchSnapshotLoaderTests
 {
-    [Fact(DisplayName = "Can be created with a snapshot context accessor.")]
+    [Fact(DisplayName = "Can be created.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
         // Act
-        IMatchLoader loader = new MatchSnapshotLoader(
-            Mock.Of<ISnapshotAccessor>(MockBehavior.Strict));
+        var loader = new MatchSnapshotLoader();
 
         // Assert
-        loader.Should().BeOfType<MatchSnapshotLoader>();
+        loader.Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "Cannot be created without a snapshot context accessor.")]
+    [Fact(DisplayName = "Can load the snapshot supplied by the context.")]
     [Trait("Category", "Unit")]
-    public void CanNotBeCreatedWithoutContextAccessor()
-    {
-        // Act
-        var exception = Record.Exception(() => new MatchSnapshotLoader(null!));
-
-        // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
-    }
-
-    [Fact(DisplayName = "Can load the snapshot associated with the match.")]
-    [Trait("Category", "Unit")]
-    public async Task CanLoadSnapshotAsync()
+    public void CanLoadSnapshot()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var snapshot = new Mock<IMatchSnapshot>(MockBehavior.Strict);
-        snapshot.SetupGet(x => x.MatchId)
-            .Returns(matchId);
-
-        var accessor = new Mock<ISnapshotAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchSnapshotContextRequest>(request => request.MatchId == matchId),
-                token))
-            .ReturnsAsync(new MatchSnapshotContext(snapshot.Object));
+        var snapshot = new MatchSnapshot(
+            new(Guid.NewGuid()),
+            MatchStatus.Running,
+            new(3),
+            new(7),
+            new([], []),
+            []);
+        var context = new MatchLoadingContext(Mock.Of<IGameProfile>(MockBehavior.Strict), snapshot);
 
         var loaded = new List<IMatchSnapshot>();
         var match = new Mock<IMatch>(MockBehavior.Strict);
-        match.SetupGet(x => x.Id)
-            .Returns(matchId);
-        match.Setup(x => x.LoadSnapshot(snapshot.Object))
+        match.Setup(x => x.LoadSnapshot(snapshot))
             .Callback<IMatchSnapshot>(loaded.Add);
 
-        var loader = new MatchSnapshotLoader(accessor.Object);
+        var loader = new MatchSnapshotLoader();
 
         // Act
-        await loader.LoadAsync(match.Object, token);
+        loader.Load(match.Object, context);
 
         // Assert
-        loaded.Should().ContainSingle().Which.Should().BeSameAs(snapshot.Object);
+        loaded.Should().ContainSingle()
+            .Which.Should().BeSameAs(snapshot);
     }
 
     [Fact(DisplayName = "Cannot load a snapshot without a match.")]
     [Trait("Category", "Unit")]
-    public async Task CanNotLoadWithoutMatchAsync()
+    public void CannotLoadWithoutMatch()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var loader = new MatchSnapshotLoader(
-            Mock.Of<ISnapshotAccessor>(MockBehavior.Strict));
+        var context = new MatchLoadingContext(
+            Mock.Of<IGameProfile>(MockBehavior.Strict),
+            new MatchSnapshot(new(Guid.NewGuid()), MatchStatus.Created, MatchVersion.Default, new(3), new([], []), []));
+        var loader = new MatchSnapshotLoader();
 
         // Act
-        var exception = await Record.ExceptionAsync(() => loader.LoadAsync(null!, token));
+        var exception = Record.Exception(() => loader.Load(null!, context));
 
         // Assert
-        exception.Should().BeOfType<ArgumentNullException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Can propagate a context failure without loading a snapshot.")]
+    [Fact(DisplayName = "Cannot load a snapshot without a context.")]
     [Trait("Category", "Unit")]
-    public async Task CanPropagateContextFailureAsync()
+    public void CannotLoadWithoutContext()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var accessor = new Mock<ISnapshotAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchSnapshotContextRequest>(request => request.MatchId == matchId),
-                token))
-            .Throws<KeyNotFoundException>();
-
-        var loader = new MatchSnapshotLoader(accessor.Object);
+        var loader = new MatchSnapshotLoader();
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(
-                Mock.Of<IMatch>(x => x.Id == matchId, MockBehavior.Strict),
-                token));
+        var exception = Record.Exception(() =>
+            loader.Load(Mock.Of<IMatch>(MockBehavior.Strict), null!));
 
         // Assert
-        exception.Should().BeOfType<KeyNotFoundException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<ArgumentNullException>();
     }
 
-    [Fact(DisplayName = "Propagates a failure while applying the loaded snapshot.")]
+    [Fact(DisplayName = "Cannot complete loading when the match rejects the snapshot.")]
     [Trait("Category", "Unit")]
-    public async Task CanPropagateSnapshotApplicationFailureAsync()
+    public void CannotLoadWhenMatchRejectsSnapshot()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-
-        var matchId = new MatchId(Guid.NewGuid());
-
-        var snapshot = new Mock<IMatchSnapshot>(MockBehavior.Strict);
-        snapshot.SetupGet(x => x.MatchId)
-            .Returns(matchId);
-
-        var accessor = new Mock<ISnapshotAccessor>(MockBehavior.Strict);
-        accessor.Setup(x => x.GetContextAsync(
-                It.Is<MatchSnapshotContextRequest>(request => request.MatchId == matchId),
-                token))
-            .ReturnsAsync(new MatchSnapshotContext(snapshot.Object));
+        var snapshot = new MatchSnapshot(
+            new(Guid.NewGuid()),
+            MatchStatus.Running,
+            new(3),
+            new(7),
+            new([], []),
+            []);
+        var context = new MatchLoadingContext(Mock.Of<IGameProfile>(MockBehavior.Strict), snapshot);
 
         var match = new Mock<IMatch>(MockBehavior.Strict);
-        match.SetupGet(x => x.Id)
-            .Returns(matchId);
-        match.Setup(x => x.LoadSnapshot(snapshot.Object))
+        match.Setup(x => x.LoadSnapshot(snapshot))
             .Throws<NotSupportedException>();
 
-        var loader = new MatchSnapshotLoader(accessor.Object);
+        var loader = new MatchSnapshotLoader();
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            loader.LoadAsync(match.Object, token));
+        var exception = Record.Exception(() => loader.Load(match.Object, context));
 
         // Assert
-        exception.Should().BeOfType<NotSupportedException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<NotSupportedException>();
     }
 }
