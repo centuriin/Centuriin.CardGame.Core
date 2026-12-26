@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Collections.Immutable;
 
 using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Engine.Models;
@@ -7,59 +8,103 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 namespace Centuriin.CardGame.Core.Infrastructure.Storage.InMemory;
 
 /// <summary>
-/// Stores match sessions in a concurrent in-memory dictionary.
+/// Stores active match sessions in memory.
 /// </summary>
-public sealed class InMemoryMatchSessionsCache : IMatchSessionsCache
+public sealed class InMemoryMatchSessionsCache : 
+    IMatchSessionsCache,
+    IAsyncDisposable
 {
-    private readonly ConcurrentDictionary<MatchId, IMatchSession> _sessions = [];
+    private bool _disposed;
+
+    private readonly ConcurrentDictionary<MatchSessionId, IMatchSession> _sessions = [];
+    private readonly ConcurrentDictionary<MatchId, MatchSessionId> _matchSessionsMap = [];
 
     /// <inheritdoc/>
     public ValueTask AddAsync(IMatchSession session, CancellationToken token)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         ArgumentNullException.ThrowIfNull(session);
 
         token.ThrowIfCancellationRequested();
 
-        var matchId = session.MatchId;
-
-        if (!_sessions.TryAdd(matchId, session))
-        {
-            throw new InvalidOperationException(
-                $"A session for match {matchId.Value} is already cached.");
-        }
+        _sessions[session.Id] = session;
+        _matchSessionsMap[session.MatchId] = session.Id;
 
         return ValueTask.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token)
+    public ValueTask<IMatchSession?> FindMatchRelatedAsync(
+        MatchId matchId, 
+        CancellationToken token)
     {
-        token.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
-        _sessions.TryGetValue(matchId, out var session);
+        if (!_matchSessionsMap.TryGetValue(matchId, out var sessionId))
+        {
+            return ValueTask.FromResult<IMatchSession?>(null);
+        }
+
+        _ = _sessions.TryGetValue(sessionId, out var session);
 
         return new(session);
     }
 
     /// <inheritdoc/>
-    public ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token)
+    public ValueTask<IMatchSession?> FindAsync(MatchSessionId sessionId, CancellationToken token)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         token.ThrowIfCancellationRequested();
 
-        _sessions.TryRemove(matchId, out var session);
+        _ = _sessions.TryGetValue(sessionId, out var session);
 
         return new(session);
     }
 
     /// <inheritdoc/>
-    public ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token)
+    public ValueTask<IMatchSession?> RemoveAsync(MatchSessionId sessionId, CancellationToken token)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         token.ThrowIfCancellationRequested();
 
-        var sessions = _sessions.Values.ToList();
+        _ = _sessions.TryRemove(sessionId, out var session);
+
+        return new(session);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
+        var sessions = _sessions.ToImmutableDictionary(); 
+        
+        foreach (var session in sessions.Values)
+        {
+            await DisposeIfPossibleAsync(session);
+        }
 
         _sessions.Clear();
+        _matchSessionsMap.Clear();
+    }
 
-        return new(sessions);
+    private static async Task DisposeIfPossibleAsync(IMatchSession session)
+    {
+        if (session is IAsyncDisposable asyncDisposable)
+        {
+            await asyncDisposable.DisposeAsync();
+        }
+        else if (session is IDisposable disposable)
+        {
+            disposable.Dispose();
+        }
     }
 }

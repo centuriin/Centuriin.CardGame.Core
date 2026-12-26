@@ -49,8 +49,8 @@ public interface IMatchSessionManager
     /// <summary>
     /// Removes the active session from lookup and releases its resources.
     /// </summary>
-    /// <param name="matchId">
-    /// The identifier of the match whose session the caller opened.
+    /// <param name="sessionId">
+    /// The identifier of the match session.
     /// </param>
     /// <param name="token">
     /// The cancellation token used until the session is removed.
@@ -68,12 +68,14 @@ public interface IMatchSessionManager
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation before removal.
     /// </exception>
+    public Task CloseAsync(MatchSessionId sessionId, CancellationToken token);
+
     public Task CloseAsync(MatchId matchId, CancellationToken token);
 
     /// <summary>
     /// Looks up an already open session without changing its lifecycle.
     /// </summary>
-    /// <param name="matchId">
+    /// <param name="sessionId">
     /// The match identifier.
     /// </param>
     /// <param name="token">
@@ -88,5 +90,5 @@ public interface IMatchSessionManager
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token);
+    public ValueTask<IMatchSession?> FindAsync(MatchSessionId sessionId, CancellationToken token);
 }

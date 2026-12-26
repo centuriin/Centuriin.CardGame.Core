@@ -516,6 +516,80 @@ public sealed class MatchSessionManagerTests
         exception.Should().BeOfType<OperationCanceledException>();
     }
 
+    [Fact(DisplayName = "Can keep the replacement session when a stale local failure requests closure.")]
+    [Trait("Category", "Unit")]
+    public async Task CanKeepReplacementSessionAfterStaleCloseAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var staleId = new MatchSessionId(Guid.NewGuid());
+        var replacement = Mock.Of<IOwnedMatchSession>(MockBehavior.Strict);
+
+        var conditionalRemovals = 0;
+        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
+        cache.Setup(x => x.RemoveAsync(matchId, staleId, token))
+            .Callback(() => conditionalRemovals++)
+            .ReturnsAsync((IMatchSession?)null);
+        cache.Setup(x => x.FindAsync(matchId, token))
+            .ReturnsAsync(replacement);
+
+        var manager = new MatchSessionManager(
+            Mock.Of<IMatchSessionFactory>(MockBehavior.Strict),
+            cache.Object);
+
+        // Act
+        var closed = await manager.TryCloseAsync(matchId, staleId, token);
+        var current = await manager.FindAsync(matchId, token);
+
+        // Assert
+        closed.Should().BeFalse();
+        current.Should().BeSameAs(replacement);
+        conditionalRemovals.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Can dispose only once when an abort races with closing a failed session.")]
+    [Trait("Category", "Unit")]
+    public async Task CanDisposeOnceWhenAbortAndFailureClosuresOverlapAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var sessionId = new MatchSessionId(Guid.NewGuid());
+        var disposal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var disposeCalls = 0;
+        var session = new Mock<IOwnedMatchSession>(MockBehavior.Strict);
+        session.Setup(x => x.DisposeAsync())
+            .Callback(() => disposeCalls++)
+            .Returns(new ValueTask(disposal.Task));
+
+        var cache = new Mock<IMatchSessionsCache>(MockBehavior.Strict);
+        cache.Setup(x => x.RemoveAsync(matchId, sessionId, token))
+            .ReturnsAsync(session.Object);
+        cache.Setup(x => x.RemoveAsync(matchId, token))
+            .ReturnsAsync((IMatchSession?)null);
+
+        var manager = new MatchSessionManager(
+            Mock.Of<IMatchSessionFactory>(MockBehavior.Strict),
+            cache.Object);
+
+        // Act
+        var closingFailedSession = manager.TryCloseAsync(matchId, sessionId, token);
+        var abortClosedSession = await manager.TryCloseAsync(matchId, null, token);
+        var disposalWasPending = !closingFailedSession.IsCompleted;
+        disposal.SetResult();
+        var closedFailedSession = await closingFailedSession.WaitAsync(token);
+
+        // Assert
+        closedFailedSession.Should().BeTrue();
+        abortClosedSession.Should().BeFalse();
+        disposalWasPending.Should().BeTrue();
+        disposeCalls.Should().Be(1);
+    }
+
     [Fact(DisplayName = "Looking up an unopened match does not create a session.")]
     [Trait("Category", "Unit")]
     public async Task FindsNoSessionForUnopenedMatchAsync()

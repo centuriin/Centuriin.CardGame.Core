@@ -8,10 +8,16 @@ namespace Centuriin.CardGame.Core.Application.Models;
 /// Runs match lifecycle operations and commands.
 /// </summary>
 /// <remarks>
-/// A game error makes the session unavailable for subsequent operations.
+/// An engine failure, an error publishing a produced event batch, or cancellation
+/// of that publication makes the session unavailable for subsequent operations.
 /// </remarks>
 public interface IMatchSession
 {
+    /// <summary>
+    /// Gets the unique identifier of this session instance.
+    /// </summary>
+    public MatchSessionId Id { get; }
+
     /// <summary>
     /// Gets the match identifier.
     /// </summary>
@@ -37,7 +43,7 @@ public interface IMatchSession
     /// Starting leaves matches in all other states unchanged.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">
-    /// The session has been aborted or disposed.
+    /// The session has failed or been disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The startup result is unsupported.
@@ -72,7 +78,7 @@ public interface IMatchSession
     /// <paramref name="command"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
-    /// The session has been aborted or disposed.
+    /// The session has failed or been disposed.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The command result is unsupported.
@@ -98,7 +104,7 @@ public interface IMatchSession
     /// The engine encountered a game error while replaying the recorded history.
     /// </exception>
     /// <exception cref="ObjectDisposedException">
-    /// The session has been aborted or disposed.
+    /// The session has failed or been disposed.
     /// </exception>
     /// <remarks>
     /// An empty response leaves the match unchanged. A successful replay of a

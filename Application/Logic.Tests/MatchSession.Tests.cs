@@ -30,7 +30,7 @@ public sealed class MatchSessionTests
 {
     private static readonly TimeSpan s_waitTimeout = TimeSpan.FromSeconds(5);
 
-    [Fact(DisplayName = "Exposes the match identity, state, and version.")]
+    [Fact(DisplayName = "Can be created with a match identity, state, and version.")]
     [Trait("Category", "Unit")]
     public void CanBeCreated()
     {
@@ -52,10 +52,11 @@ public sealed class MatchSessionTests
             match.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Assert
         session.MatchId.Should().Be(matchId);
+        session.Id.Value.Should().NotBeEmpty();
         session.Version.Should().Be(version);
         session.State.Should().BeSameAs(state);
     }
@@ -199,15 +200,81 @@ public sealed class MatchSessionTests
         stateReads.Should().Be(1);
     }
 
-    [Fact(DisplayName = "Handles a start failure at version zero before notifying.")]
+    [Fact(DisplayName = "Can report and propagate a canceled startup batch publication.")]
     [Trait("Category", "Unit")]
-    public async Task AbortsFailedStartAsync()
+    public async Task CanReportCanceledStartupBatchPublicationAsync()
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        var token = cancellation.Token;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var batch = new TestBatch(new(1));
+
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Created);
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.SetupGet(x => x.Version)
+            .Returns(batch.MatchVersion);
+        match.SetupGet(x => x.State)
+            .Returns(state.Object);
+        match.Setup(x => x.Start())
+            .Returns(new ExecutedResult(batch));
+
+        var notifications = new List<MatchEventsPublicationFailedEvent>();
+        var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchRunningEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.InitialEventsBatch, batch)),
+                token))
+            .Callback(() => cancellation.Cancel())
+            .Returns(() => Task.FromCanceled(token));
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchEventsPublicationFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == batch.MatchVersion),
+                CancellationToken.None))
+            .Callback<MatchEventsPublicationFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
+            .Returns(Task.CompletedTask);
+
+        using var session = new MatchSession(
+            match.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object,
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        var startup = session.StartAsync(token);
+        var exception = await Record.ExceptionAsync(() => startup);
+        var retry = await Record.ExceptionAsync(() =>
+            session.StartAsync(TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<TaskCanceledException>()
+            .Which.CancellationToken.Should().Be(token);
+        startup.IsCanceled.Should().BeTrue();
+        retry.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
+        var notification = notifications.Should().ContainSingle().Which;
+        notification.SessionId.Should().Be(session.Id);
+        notification.Exception.Should().BeSameAs(exception);
+    }
+
+    [Fact(DisplayName = "Cannot start after an engine failure and can report the failed session.")]
+    [Trait("Category", "Unit")]
+    public async Task CannotStartAfterEngineFailureAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
-        var calls = new List<string>();
+        var failure = new EngineException("Startup failed.");
         var publication = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -223,42 +290,104 @@ public sealed class MatchSessionTests
         match.SetupGet(x => x.State)
             .Returns(state.Object);
         match.Setup(x => x.Start())
-            .Throws<EngineException>();
-        match.Setup(x => x.Abort())
-            .Callback(() => calls.Add(nameof(IMatch.Abort)));
+            .Throws(failure);
 
+        var notifications = new List<MatchEngineFailedEvent>();
         var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
         dispatcher.Setup(x => x.PublishAsync(
-                new MatchAbortedEvent(matchId, MatchVersion.Default),
+                It.Is<MatchEngineFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == MatchVersion.Default),
                 CancellationToken.None))
-            .Callback(() => calls.Add(nameof(IMatchDispatcher.PublishAsync)))
+            .Callback<MatchEngineFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
             .Returns(publication.Task);
-
-        var logged = new List<Exception>();
-        var logger = new Mock<ISessionLogger>(MockBehavior.Strict);
-        logger.Setup(x => x.LogError(It.IsAny<EngineException>(), It.IsAny<string>()))
-            .Callback<Exception, string, object[]>((failure, _, _) =>
-                logged.Add(failure));
 
         using var session = new MatchSession(
             match.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             dispatcher.Object,
-            logger.Object);
+            Mock.Of<ISessionLogger>());
 
         // Act
         var start = session.StartAsync(token);
         var startWasPending = !start.IsCompleted;
         publication.SetResult();
-        var exception = await Record.ExceptionAsync(() => start.WaitAsync(token));
+        var exception = await Record.ExceptionAsync(() => start.WaitAsync(s_waitTimeout, token));
+        var retry = await Record.ExceptionAsync(() => session.StartAsync(token));
 
         // Assert
-        exception.Should().BeOfType<EngineException>();
-        logged.Should().ContainSingle().Which.Should().BeSameAs(exception);
+        exception.Should().NotBeNull()
+            .And.BeOfType<EngineException>()
+            .Which.Should().BeSameAs(failure);
+        retry.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
         startWasPending.Should().BeTrue();
-        calls.Should().Equal(
-            nameof(IMatch.Abort),
-            nameof(IMatchDispatcher.PublishAsync));
+        notifications.Should().Equal(
+            new MatchEngineFailedEvent(matchId, MatchVersion.Default, session.Id, failure));
+    }
+
+    [Fact(DisplayName = "Cannot start successfully when the startup batch publication fails.")]
+    [Trait("Category", "Unit")]
+    public async Task CannotStartWhenBatchPublicationFailsAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var batch = new TestBatch(new(1));
+        var failure = new IOException("Startup batch append failed.");
+
+        var state = new Mock<IReadOnlyMatchState>(MockBehavior.Strict);
+        state.SetupGet(x => x.Status)
+            .Returns(MatchStatus.Created);
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.SetupGet(x => x.Version)
+            .Returns(batch.MatchVersion);
+        match.SetupGet(x => x.State)
+            .Returns(state.Object);
+        match.Setup(x => x.Start())
+            .Returns(new ExecutedResult(batch));
+
+        var notifications = new List<MatchEventsPublicationFailedEvent>();
+        var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchRunningEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.InitialEventsBatch, batch)),
+                token))
+            .Returns(Task.FromException(failure));
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchEventsPublicationFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == batch.MatchVersion),
+                CancellationToken.None))
+            .Callback<MatchEventsPublicationFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
+            .Returns(Task.CompletedTask);
+
+        using var session = new MatchSession(
+            match.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object,
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => session.StartAsync(token));
+        var retry = await Record.ExceptionAsync(() => session.StartAsync(token));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<IOException>()
+            .Which.Should().BeSameAs(failure);
+        retry.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
+        notifications.Should().Equal(
+            new MatchEventsPublicationFailedEvent(
+                matchId,
+                batch.MatchVersion,
+                session.Id,
+                failure));
     }
 
     [Fact(DisplayName = "Reports execution after publishing the original batch once.")]
@@ -596,6 +725,59 @@ public sealed class MatchSessionTests
             new CommandResult(CommandStatus.Executed, nextBatch.MatchVersion));
     }
 
+    [Fact(DisplayName = "Can keep executing after a batch is published with a canceled caller token.")]
+    [Trait("Category", "Unit")]
+    public async Task CanKeepExecutingAfterSuccessfulPublicationWithCancellationAsync()
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        var token = cancellation.Token;
+        var nextToken = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var command = new TestCommand(matchId, PlayerId.System);
+        var nextCommand = new TestCommand(matchId, new(Guid.NewGuid()));
+        var batch = new TestBatch(new(7));
+        var nextBatch = new TestBatch(new(8));
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.Setup(x => x.Execute(command))
+            .Returns(new ExecutedResult(batch));
+        match.Setup(x => x.Execute(nextCommand))
+            .Returns(new ExecutedResult(nextBatch));
+
+        var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.Batch, batch)),
+                token))
+            .Callback(() => cancellation.Cancel())
+            .Returns(Task.CompletedTask);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == matchId && ReferenceEquals(e.Batch, nextBatch)),
+                nextToken))
+            .Returns(Task.CompletedTask);
+
+        using var session = new MatchSession(
+            match.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object,
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        var execution = await session.ExecuteAsync(command, token);
+        var nextExecution = await session.ExecuteAsync(nextCommand, nextToken);
+
+        // Assert
+        token.IsCancellationRequested.Should().BeTrue();
+        execution.Should().Be(new CommandResult(CommandStatus.Executed, batch.MatchVersion));
+        nextExecution.Should().Be(new CommandResult(CommandStatus.Executed, nextBatch.MatchVersion));
+    }
+
     [Fact(DisplayName = "A disposed session rejects a command before execution.")]
     [Trait("Category", "Unit")]
     public async Task RejectsCommandAfterDisposalAsync()
@@ -664,9 +846,9 @@ public sealed class MatchSessionTests
         exception.Should().BeOfType<OperationCanceledException>();
     }
 
-    [Fact(DisplayName = "Publishes a command abort even if its token is canceled.")]
+    [Fact(DisplayName = "Can report an engine failure after the command token is canceled.")]
     [Trait("Category", "Unit")]
-    public async Task AbortsFailedCommandAfterCancellationAsync()
+    public async Task CanReportEngineFailureAfterCommandCancellationAsync()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
@@ -676,7 +858,7 @@ public sealed class MatchSessionTests
         var matchId = new MatchId(Guid.NewGuid());
         var command = new TestCommand(matchId, PlayerId.System);
         var version = new MatchVersion(7);
-        var calls = new List<string>();
+        var failure = new EngineException("Command execution failed.");
 
         var match = new Mock<IMatch>(MockBehavior.Strict);
         match.SetupGet(x => x.Id)
@@ -685,42 +867,89 @@ public sealed class MatchSessionTests
             .Returns(version);
         match.Setup(x => x.Execute(command))
             .Callback(() => cancellation.Cancel())
-            .Throws<EngineException>();
-        match.Setup(x => x.Abort())
-            .Callback(() => calls.Add(nameof(IMatch.Abort)));
+            .Throws(failure);
 
+        var notifications = new List<MatchEngineFailedEvent>();
         var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
         dispatcher.Setup(x => x.PublishAsync(
-                new MatchAbortedEvent(matchId, version),
+                It.Is<MatchEngineFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == version),
                 CancellationToken.None))
-            .Callback(() => calls.Add(nameof(IMatchDispatcher.PublishAsync)))
+            .Callback<MatchEngineFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
             .Returns(Task.CompletedTask);
-
-        var logged = new List<Exception>();
-        var logger = new Mock<ISessionLogger>(MockBehavior.Strict);
-        logger.Setup(x => x.LogError(It.IsAny<EngineException>(), It.IsAny<string>()))
-            .Callback<Exception, string, object[]>((failure, _, _) =>
-                logged.Add(failure));
 
         using var session = new MatchSession(
             match.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             dispatcher.Object,
-            logger.Object);
+            Mock.Of<ISessionLogger>());
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            session.ExecuteAsync(command, token));
-        var stale = await Record.ExceptionAsync(() =>
+        var exception = await Record.ExceptionAsync(() => session.ExecuteAsync(command, token));
+        var retry = await Record.ExceptionAsync(() =>
             session.ExecuteAsync(command, TestContext.Current.CancellationToken));
 
         // Assert
-        exception.Should().BeOfType<EngineException>();
-        stale.Should().BeOfType<ObjectDisposedException>();
-        logged.Should().ContainSingle().Which.Should().BeSameAs(exception);
-        calls.Should().Equal(
-            nameof(IMatch.Abort),
-            nameof(IMatchDispatcher.PublishAsync));
+        exception.Should().NotBeNull()
+            .And.BeOfType<EngineException>()
+            .Which.Should().BeSameAs(failure);
+        retry.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
+        notifications.Should().Equal(
+            new MatchEngineFailedEvent(matchId, version, session.Id, failure));
+    }
+
+    [Fact(DisplayName = "Cannot reuse the session when the engine failure handler also fails.")]
+    [Trait("Category", "Unit")]
+    public async Task CannotReuseSessionAfterSecondaryFailureAsync()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+
+        var matchId = new MatchId(Guid.NewGuid());
+        var command = new TestCommand(matchId, PlayerId.System);
+        var version = new MatchVersion(7);
+        var engineFailure = new EngineException("Command execution failed.");
+        var handlingFailure = new IOException("Could not record the failure.");
+
+        var match = new Mock<IMatch>(MockBehavior.Strict);
+        match.SetupGet(x => x.Id)
+            .Returns(matchId);
+        match.SetupGet(x => x.Version)
+            .Returns(version);
+        match.Setup(x => x.Execute(command))
+            .Throws(engineFailure);
+
+        var notifications = new List<MatchEngineFailedEvent>();
+        var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchEngineFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == version),
+                CancellationToken.None))
+            .Callback<MatchEngineFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
+            .Returns(Task.FromException(handlingFailure));
+
+        using var session = new MatchSession(
+            match.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object,
+            Mock.Of<ISessionLogger>());
+
+        // Act
+        var exception = await Record.ExceptionAsync(() =>
+            session.ExecuteAsync(command, token).WaitAsync(s_waitTimeout, token));
+        var retry = await Record.ExceptionAsync(() => session.SynchronizeAsync(token));
+
+        // Assert
+        exception.Should().NotBeNull()
+            .And.BeOfType<IOException>()
+            .Which.Should().BeSameAs(handlingFailure);
+        retry.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
+        notifications.Should().Equal(
+            new MatchEngineFailedEvent(matchId, version, session.Id, engineFailure));
     }
 
     [Fact(DisplayName = "Passes a system failure through without aborting.")]
@@ -783,9 +1012,9 @@ public sealed class MatchSessionTests
         executeCalls.Should().Be(1);
     }
 
-    [Fact(DisplayName = "A faulted publication fails execution without retry.")]
+    [Fact(DisplayName = "Can classify a subscriber's engine exception as a batch publication failure.")]
     [Trait("Category", "Unit")]
-    public async Task PropagatesPublicationFailureWithoutRetryAsync()
+    public async Task CanClassifySubscriberEngineExceptionAsPublicationFailureAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -793,42 +1022,76 @@ public sealed class MatchSessionTests
         var matchId = new MatchId(Guid.NewGuid());
         var command = new TestCommand(matchId, PlayerId.System);
         var batch = new TestBatch(new(7));
+        var failure = new EngineException("A batch subscriber failed.");
+        var publication = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var failureHandling = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
         var executeCalls = 0;
         var match = new Mock<IMatch>(MockBehavior.Strict);
         match.SetupGet(x => x.Id)
             .Returns(matchId);
+        match.SetupGet(x => x.Version)
+            .Returns(batch.MatchVersion);
         match.Setup(x => x.Execute(command))
             .Callback(() => executeCalls++)
             .Returns(new ExecutedResult(batch));
 
         var publishCalls = 0;
+        var notifications = new List<MatchEventsPublicationFailedEvent>();
         var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
         dispatcher.Setup(x => x.PublishAsync(
                 It.Is<NewMatchEventsBatchCreatedEvent>(e =>
                     e.MatchId == matchId && ReferenceEquals(e.Batch, batch)),
                 token))
             .Callback(() => publishCalls++)
-            .Throws<EngineException>();
+            .Returns(publication.Task);
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchEventsPublicationFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == batch.MatchVersion),
+                CancellationToken.None))
+            .Callback<MatchEventsPublicationFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
+            .Returns(failureHandling.Task);
 
         using var session = new MatchSession(
             match.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             dispatcher.Object,
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            session.ExecuteAsync(command, token));
+        var execution = session.ExecuteAsync(command, token);
+        var waiting = session.ExecuteAsync(new TestCommand(matchId, new(Guid.NewGuid())), token);
+        var commandWasWaiting = !waiting.IsCompleted;
+        publication.SetException(failure);
+        var rejection = await Record.ExceptionAsync(() => waiting.WaitAsync(s_waitTimeout, token));
+        var executionWasWaiting = !execution.IsCompleted;
+        failureHandling.SetResult();
+        var exception = await Record.ExceptionAsync(() => execution.WaitAsync(s_waitTimeout, token));
 
         // Assert
-        exception.Should().BeOfType<EngineException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<EngineException>()
+            .Which.Should().BeSameAs(failure);
+        commandWasWaiting.Should().BeTrue();
+        executionWasWaiting.Should().BeTrue();
+        rejection.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
         executeCalls.Should().Be(1);
         publishCalls.Should().Be(1);
+        notifications.Should().Equal(
+            new MatchEventsPublicationFailedEvent(
+                matchId,
+                batch.MatchVersion,
+                session.Id,
+                failure));
     }
 
-    [Fact(DisplayName = "A cancelled publication cancels execution without retry.")]
+    [Fact(DisplayName = "Can report the original batch publication cancellation and block the session.")]
     [Trait("Category", "Unit")]
-    public async Task PropagatesPublicationCancellationWithoutRetryAsync()
+    public async Task CanReportBatchPublicationCancellationAsync()
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
@@ -838,43 +1101,60 @@ public sealed class MatchSessionTests
         var matchId = new MatchId(Guid.NewGuid());
         var command = new TestCommand(matchId, PlayerId.System);
         var batch = new TestBatch(new(7));
+        var failure = new OperationCanceledException(token);
 
         var executeCalls = 0;
         var match = new Mock<IMatch>(MockBehavior.Strict);
         match.SetupGet(x => x.Id)
             .Returns(matchId);
+        match.SetupGet(x => x.Version)
+            .Returns(batch.MatchVersion);
         match.Setup(x => x.Execute(command))
             .Callback(() => executeCalls++)
             .Returns(new ExecutedResult(batch));
 
-        var publishCalls = 0;
+        var notifications = new List<MatchEventsPublicationFailedEvent>();
         var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
         dispatcher.Setup(x => x.PublishAsync(
                 It.Is<NewMatchEventsBatchCreatedEvent>(e =>
                     e.MatchId == matchId && ReferenceEquals(e.Batch, batch)),
                 token))
-            .Callback(() =>
-            {
-                publishCalls++;
-                cancellation.Cancel();
-            })
-            .Returns(() => Task.FromCanceled(token));
+            .Callback(() => cancellation.Cancel())
+            .Returns(Task.FromException(failure));
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<MatchEventsPublicationFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == batch.MatchVersion),
+                CancellationToken.None))
+            .Callback<MatchEventsPublicationFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
+            .Returns(Task.CompletedTask);
 
         using var session = new MatchSession(
             match.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
             dispatcher.Object,
-            Mock.Of<ISessionLogger>(MockBehavior.Strict));
+            Mock.Of<ISessionLogger>());
 
         // Act
         var execution = session.ExecuteAsync(command, token);
         var exception = await Record.ExceptionAsync(() => execution);
+        var retry = await Record.ExceptionAsync(() =>
+            session.ExecuteAsync(command, TestContext.Current.CancellationToken));
 
         // Assert
-        exception.Should().BeOfType<TaskCanceledException>();
+        exception.Should().NotBeNull()
+            .And.BeOfType<OperationCanceledException>()
+            .Which.Should().BeSameAs(failure);
         execution.IsCanceled.Should().BeTrue();
+        retry.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
         executeCalls.Should().Be(1);
-        publishCalls.Should().Be(1);
+        notifications.Should().Equal(
+            new MatchEventsPublicationFailedEvent(
+                matchId,
+                batch.MatchVersion,
+                session.Id,
+                failure));
     }
 
     [Fact(DisplayName = "Reads after the current version and reports new batches.")]
@@ -971,9 +1251,9 @@ public sealed class MatchSessionTests
             new MatchRestoredEvent(matchId, advanced));
     }
 
-    [Fact(DisplayName = "Rejects a queued command while publishing a replay abort.")]
+    [Fact(DisplayName = "Can reject a queued command while reporting a replay engine failure.")]
     [Trait("Category", "Unit")]
-    public async Task RejectsWaitingCommandWithoutBlockingAbortAsync()
+    public async Task CanRejectQueuedCommandDuringReplayFailureHandlingAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
@@ -984,6 +1264,7 @@ public sealed class MatchSessionTests
         var applied = new MatchVersion(101);
         var batches = new BatchesCollection(
             [new TestBatch(applied), new TestBatch(new(102))]);
+        var failure = new EngineException("Applying the history failed.");
         var history = new TaskCompletionSource<MatchRestorationContext>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var publication = new TaskCompletionSource(
@@ -996,8 +1277,7 @@ public sealed class MatchSessionTests
             .Returns(initial)
             .Returns(applied);
         match.Setup(x => x.Apply(batches))
-            .Throws<EngineException>();
-        match.Setup(x => x.Abort());
+            .Throws(failure);
 
         var accessor = new Mock<IRestorationAccessor>(MockBehavior.Strict);
         accessor.Setup(x => x.GetContextAsync(
@@ -1006,23 +1286,41 @@ public sealed class MatchSessionTests
                 token))
             .Returns(history.Task);
 
+        var otherMatchId = new MatchId(Guid.NewGuid());
+        var otherCommand = new TestCommand(otherMatchId, PlayerId.System);
+        var otherBatch = new TestBatch(new(8));
+
+        var otherMatch = new Mock<IMatch>(MockBehavior.Strict);
+        otherMatch.SetupGet(x => x.Id)
+            .Returns(otherMatchId);
+        otherMatch.Setup(x => x.Execute(otherCommand))
+            .Returns(new ExecutedResult(otherBatch));
+
+        var notifications = new List<MatchEngineFailedEvent>();
         var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
         dispatcher.Setup(x => x.PublishAsync(
-                new MatchAbortedEvent(matchId, applied),
+                It.Is<MatchEngineFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == applied),
                 CancellationToken.None))
+            .Callback<MatchEngineFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
             .Returns(publication.Task);
-
-        var logged = new List<Exception>();
-        var logger = new Mock<ISessionLogger>(MockBehavior.Strict);
-        logger.Setup(x => x.LogError(It.IsAny<EngineException>(), It.IsAny<string>()))
-            .Callback<Exception, string, object[]>((failure, _, _) =>
-                logged.Add(failure));
+        dispatcher.Setup(x => x.PublishAsync(
+                It.Is<NewMatchEventsBatchCreatedEvent>(e =>
+                    e.MatchId == otherMatchId && ReferenceEquals(e.Batch, otherBatch)),
+                token))
+            .Returns(Task.CompletedTask);
 
         using var session = new MatchSession(
             match.Object,
             accessor.Object,
             dispatcher.Object,
-            logger.Object);
+            Mock.Of<ISessionLogger>());
+        using var otherSession = new MatchSession(
+            otherMatch.Object,
+            Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
+            dispatcher.Object,
+            Mock.Of<ISessionLogger>());
 
         // Act
         var restoration = session.SynchronizeAsync(token);
@@ -1032,6 +1330,8 @@ public sealed class MatchSessionTests
         var rejected = await Record.ExceptionAsync(() =>
             waiting.WaitAsync(s_waitTimeout, token));
         var restorationWasWaiting = !restoration.IsCompleted;
+        var otherResult = await otherSession.ExecuteAsync(otherCommand, token)
+            .WaitAsync(s_waitTimeout, token);
         await session.DisposeAsync();
         publication.SetResult();
         var exception = await Record.ExceptionAsync(() =>
@@ -1039,10 +1339,15 @@ public sealed class MatchSessionTests
 
         // Assert
         commandWasWaiting.Should().BeTrue();
-        rejected.Should().BeOfType<ObjectDisposedException>();
+        rejected.Should().NotBeNull()
+            .And.BeOfType<ObjectDisposedException>();
         restorationWasWaiting.Should().BeTrue();
-        exception.Should().BeOfType<EngineException>();
-        logged.Should().ContainSingle().Which.Should().BeSameAs(exception);
+        otherResult.Should().Be(new CommandResult(CommandStatus.Executed, otherBatch.MatchVersion));
+        exception.Should().NotBeNull()
+            .And.BeOfType<EngineException>()
+            .Which.Should().BeSameAs(failure);
+        notifications.Should().Equal(
+            new MatchEngineFailedEvent(matchId, applied, session.Id, failure));
     }
 
     [Fact(DisplayName = "Reports an apply failure without a restoration notification.")]

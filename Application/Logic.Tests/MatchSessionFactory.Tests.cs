@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
@@ -236,15 +238,40 @@ public sealed class MatchSessionFactoryTests
         exception.Should().BeOfType<EngineException>();
     }
 
-    [Fact(DisplayName = "Publishes an abort for a replay engine failure.")]
+    [Fact(DisplayName = "Cannot return a session after replay fails and can release it before returning.")]
     [Trait("Category", "Unit")]
-    public async Task AbortsFailedReplayAsync()
+    public async Task CannotReturnSessionAfterFailedReplayAsync()
     {
         // Arrange
         var token = TestContext.Current.CancellationToken;
 
         var matchId = new MatchId(Guid.NewGuid());
         var batches = new BatchesCollection([new TestBatch(new(1))]);
+        var failure = new EngineException("Applying the history failed.");
+
+        using var parent = new Activity(nameof(CannotReturnSessionAfterFailedReplayAsync))
+            .SetIdFormat(ActivityIdFormat.W3C)
+            .Start();
+        var traceId = parent.TraceId;
+        var stoppedSessions = new List<Guid>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == Telemetry.ACTIVITY_SOURCE_NAME,
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+                options.TraceId == traceId && options.Name == nameof(MatchSession)
+                    ? ActivitySamplingResult.AllData
+                    : ActivitySamplingResult.None,
+            ActivityStopped = activity =>
+            {
+                if (activity.TraceId == traceId
+                    && activity.OperationName == nameof(MatchSession)
+                    && activity.GetTagItem("match.id") is Guid id)
+                {
+                    stoppedSessions.Add(id);
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
 
         var match = new Mock<IMatch>(MockBehavior.Strict);
         match.SetupGet(x => x.Id)
@@ -252,8 +279,7 @@ public sealed class MatchSessionFactoryTests
         match.SetupGet(x => x.Version)
             .Returns(MatchVersion.Default);
         match.Setup(x => x.Apply(batches))
-            .Throws<EngineException>();
-        match.Setup(x => x.Abort());
+            .Throws(failure);
 
         var matchFactory = new Mock<IMatchFactory>(MockBehavior.Strict);
         matchFactory.Setup(x => x.Create<ReplicaMatch>(matchId))
@@ -267,15 +293,14 @@ public sealed class MatchSessionFactoryTests
                 token))
             .ReturnsAsync(new MatchRestorationContext(matchId, batches));
 
-        var logger = new Mock<ISessionLogger>(MockBehavior.Strict);
-        logger.Setup(x => x.LogError(It.IsAny<EngineException>(), It.IsAny<string>()));
-
-        var publications = 0;
+        var notifications = new List<MatchEngineFailedEvent>();
         var dispatcher = new Mock<IMatchDispatcher>(MockBehavior.Strict);
         dispatcher.Setup(x => x.PublishAsync(
-                new MatchAbortedEvent(matchId, MatchVersion.Default),
+                It.Is<MatchEngineFailedEvent>(e =>
+                    e.MatchId == matchId && e.MatchVersion == MatchVersion.Default),
                 CancellationToken.None))
-            .Callback(() => publications++)
+            .Callback<MatchEngineFailedEvent, CancellationToken>((message, _) =>
+                notifications.Add(message))
             .Returns(Task.CompletedTask);
 
         var factory = new MatchSessionFactory<ReplicaMatch>(
@@ -283,15 +308,18 @@ public sealed class MatchSessionFactoryTests
             [],
             accessor.Object,
             dispatcher.Object,
-            logger.Object);
+            Mock.Of<ISessionLogger>());
 
         // Act
-        var exception = await Record.ExceptionAsync(() =>
-            factory.CreateAsync(matchId, token));
+        var exception = await Record.ExceptionAsync(() => factory.CreateAsync(matchId, token));
 
         // Assert
-        exception.Should().BeOfType<EngineException>();
-        publications.Should().Be(1);
+        exception.Should().NotBeNull()
+            .And.BeOfType<EngineException>()
+            .Which.Should().BeSameAs(failure);
+        notifications.Should().ContainSingle()
+            .Which.Exception.Should().BeSameAs(failure);
+        stoppedSessions.Should().Equal(matchId.Value);
     }
 
     [Fact(DisplayName = "Passes a loader read failure through without aborting.")]

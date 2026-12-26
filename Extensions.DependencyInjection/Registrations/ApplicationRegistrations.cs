@@ -41,7 +41,7 @@ public static partial class ApplicationRegistrations
         ArgumentNullException.ThrowIfNull(setup);
 
         var builder = new GameMasterOptionsBuilder(services);
-        builder.ConfigureHandlers(handlers => 
+        builder.ConfigureHandlers(handlers =>
             handlers
                 .AddMasterHandlers()
                 .AddCommonHandlers());
@@ -78,10 +78,10 @@ public static partial class ApplicationRegistrations
         ArgumentNullException.ThrowIfNull(setup);
 
         var builder = new GameReplicaOptionsBuilder(services);
-        builder.ConfigureHandlers(handlers => 
+        builder.ConfigureHandlers(handlers =>
             handlers
-                .AddReplicaHandlers()
-                .AddCommonHandlers());
+                .AddCommonHandlers()
+                .AddReplicaHandlers());
 
         setup(builder);
 
@@ -89,9 +89,8 @@ public static partial class ApplicationRegistrations
     }
 
     internal static ApplicationHandlersBuilder AddCommonHandlers(
-        this ApplicationHandlersBuilder builder) 
-        => builder
-            .Add<MatchAbortedEvent, MatchAbortedHandler>();
+        this ApplicationHandlersBuilder builder) =>
+        builder.Add<MatchEngineFailedEvent, MatchSessionCloseHandler>();
 
     internal static void AddCardGameApplication(
         this IServiceCollection services,

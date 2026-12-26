@@ -22,10 +22,8 @@ using IMatchRestorationContextAccessor = IMatchContextAccessor<MatchRestorationC
 public sealed class MatchSession : IOwnedMatchSession
 {
     private bool _isDisposed;
-    private bool _isAborted;
+    private bool _hasFailed;
 
-    // Queued operations must acquire and release the semaphore after an abort.
-    // It has no wait handle because operations use WaitAsync.
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     private readonly Activity? _sessionActivity;
@@ -39,6 +37,9 @@ public sealed class MatchSession : IOwnedMatchSession
 
     /// <inheritdoc/>
     public MatchId MatchId => _match.Id;
+
+    /// <inheritdoc/>
+    public MatchSessionId Id { get; } = new(Guid.CreateVersion7());
 
     /// <inheritdoc/>
     public IReadOnlyMatchState State => _match.State;
@@ -95,7 +96,7 @@ public sealed class MatchSession : IOwnedMatchSession
 
         await _semaphore.WaitAsync(token);
 
-        EngineException? failure = null;
+        MatchEngineFailedEvent? engineFailure = null;
 
         try
         {
@@ -108,45 +109,37 @@ public sealed class MatchSession : IOwnedMatchSession
 
             using var _ = Telemetry.StartMatchActivity(_match.Id, _activityContext);
 
-            IEngineResult engineResult;
+            var engineResult = _match.Start();
 
-            try
+            switch (engineResult)
             {
-                engineResult = _match.Start();
-            }
-            catch (EngineException ex)
-            {
-                MarkAborted();
+                case ExecutedResult executed:
+                    await _dispatcher.PublishAsync(
+                        new MatchRunningEvent(_match.Id, executed.Batch), 
+                        token);
+                    break;
 
-                failure = ex;
-                throw;
-            }
-
-            await (engineResult switch
-            {
-                ExecutedResult executed =>
-                    _dispatcher.PublishAsync(
-                        new MatchRunningEvent(_match.Id, executed.Batch),
-                        token),
-
-                PreparedResult prepared =>
-                    _dispatcher.PublishAsync(
+                case PreparedResult prepared:
+                    await _dispatcher.PublishAsync(
                         new MatchPreparedEvent(_match.Id, prepared.MatchVersion),
-                        token),
+                        token);
 
-                _ => throw new InvalidOperationException(
-                    $"Engine result type {engineResult.GetType().Name}" +
-                    " can't be handled.")
-            });
+                    break;
+
+                default:
+                    throw new InvalidOperationException(
+                        $"Engine result type {engineResult.GetType().Name}" +
+                        " can't be handled.");
+            }
+        }
+        catch (EngineException ex)
+        {
+            engineFailure = CaptureEngineFailure(ex);
+            throw;
         }
         finally
         {
-            _semaphore.Release();
-
-            if (failure is not null)
-            {
-                await PublishAbortAsync(failure);
-            }
+            await CompleteOperationAsync(engineFailure, token);
         }
     }
 
@@ -161,7 +154,7 @@ public sealed class MatchSession : IOwnedMatchSession
 
         await _semaphore.WaitAsync(token);
 
-        EngineException? failure = null;
+        MatchEngineFailedEvent? engineFailure = null;
 
         try
         {
@@ -169,19 +162,7 @@ public sealed class MatchSession : IOwnedMatchSession
 
             using var _ = Telemetry.StartCommandActivity(command, _activityContext);
 
-            IEngineResult engineResult;
-
-            try
-            {
-                engineResult = _match.Execute(command);
-            }
-            catch (EngineException ex)
-            {
-                MarkAborted();
-
-                failure = ex;
-                throw;
-            }
+            var engineResult = _match.Execute(command);
 
             switch (engineResult)
             {
@@ -222,14 +203,14 @@ public sealed class MatchSession : IOwnedMatchSession
                         " can't be handled.");
             }
         }
+        catch (EngineException ex)
+        {
+            engineFailure = CaptureEngineFailure(ex);
+            throw;
+        }
         finally
         {
-            _semaphore.Release();
-
-            if (failure is not null)
-            {
-                await PublishAbortAsync(failure);
-            }
+            await CompleteOperationAsync(engineFailure, token);
         }
     }
 
@@ -240,7 +221,7 @@ public sealed class MatchSession : IOwnedMatchSession
 
         await _semaphore.WaitAsync(token);
 
-        EngineException? failure = null;
+        MatchEngineFailedEvent? engineFailure = null;
 
         try
         {
@@ -255,30 +236,20 @@ public sealed class MatchSession : IOwnedMatchSession
                 return;
             }
 
-            try
-            {
-                _match.Apply(context.Batches);
-            }
-            catch (EngineException ex)
-            {
-                MarkAborted();
-
-                failure = ex;
-                throw;
-            }
+            _match.Apply(context.Batches);
 
             await _dispatcher.PublishAsync(
                 new MatchRestoredEvent(_match.Id, _match.Version),
                 token);
         }
+        catch (EngineException ex)
+        {
+            engineFailure = CaptureEngineFailure(ex);
+            throw;
+        }
         finally
         {
-            _semaphore.Release();
-
-            if (failure is not null)
-            {
-                await PublishAbortAsync(failure);
-            }
+            await CompleteOperationAsync(engineFailure, token);
         }
     }
 
@@ -304,20 +275,26 @@ public sealed class MatchSession : IOwnedMatchSession
     }
 
     private void ThrowIfUnavailable() =>
-        ObjectDisposedException.ThrowIf(_isAborted || _isDisposed, this);
+        ObjectDisposedException.ThrowIf(_hasFailed || _isDisposed, this);
 
-    private void MarkAborted()
+    private MatchEngineFailedEvent CaptureEngineFailure(EngineException exception)
     {
-        _isAborted = true;
-        _match.Abort();
+        _hasFailed = true;
+
+        return new(MatchId, Version, Id, exception);
     }
 
-    private async Task PublishAbortAsync(EngineException failure)
+    private async Task CompleteOperationAsync(
+        MatchEngineFailedEvent? engineFailedEvent, 
+        CancellationToken token)
     {
-        _logger.LogError(failure, failure.Message);
+        _semaphore.Release();
 
-        await _dispatcher.PublishAsync(
-            new MatchAbortedEvent(MatchId, Version),
-            CancellationToken.None);
+        if (engineFailedEvent is not null)
+        {
+            _logger.LogError(engineFailedEvent.Exception, "Engine error was throwing.");
+
+            await _dispatcher.PublishAsync(engineFailedEvent, token);
+        }
     }
 }

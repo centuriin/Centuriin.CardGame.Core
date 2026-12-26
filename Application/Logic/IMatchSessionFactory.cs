@@ -23,7 +23,9 @@ public interface IMatchSessionFactory
     /// <remarks>
     /// Startup is a separate operation. Failed initialization releases the session
     /// and its resources. Loader failures propagate without aborting the match.
-    /// An engine error during replay aborts the match.
+    /// An engine error while applying recorded history triggers a local failure event.
+    /// By default, the master records the match abort before publishing its
+    /// confirmation, and the replica requests to leave the match.
     /// </remarks>
     /// <exception cref="EngineException">
     /// A game error occurred while loading the match or replaying its history.

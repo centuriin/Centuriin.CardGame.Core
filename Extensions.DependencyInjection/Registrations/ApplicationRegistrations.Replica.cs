@@ -1,5 +1,6 @@
 ﻿using Centuriin.CardGame.Core.Application.Logic;
 using Centuriin.CardGame.Core.Application.Logic.Context.Replica;
+using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
 using Centuriin.CardGame.Core.Engine.Logic.Engine;
 using Centuriin.CardGame.Core.Extensions.DependencyInjection.Registrations;
@@ -39,6 +40,8 @@ public static partial class ApplicationRegistrations
     }
 
     internal static ApplicationHandlersBuilder AddReplicaHandlers(
-        this ApplicationHandlersBuilder builder) 
-        => builder;
+        this ApplicationHandlersBuilder builder) =>
+        builder
+            .Add<MatchEngineFailedEvent, ReplicaMatchEngineFailedHandler>()
+            .Add<MatchAbortedEvent, MatchSessionCloseHandler>();
 }

@@ -11,10 +11,12 @@ namespace Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 /// </remarks>
 public interface IMatchSessionsCache
 {
+    public ValueTask<IMatchSession?> FindMatchRelatedAsync(MatchId matchId, CancellationToken token);
+
     /// <summary>
     /// Finds a cached match session by its identifier.
     /// </summary>
-    /// <param name="matchId">
+    /// <param name="sessionId">
     /// The match identifier.
     /// </param>
     /// <param name="token">
@@ -26,7 +28,7 @@ public interface IMatchSessionsCache
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token);
+    public ValueTask<IMatchSession?> FindAsync(MatchSessionId sessionId, CancellationToken token);
 
     /// <summary>
     /// Adds a session for a match identifier that has no cached session.
@@ -55,7 +57,7 @@ public interface IMatchSessionsCache
     /// <summary>
     /// Removes the cached session for the match.
     /// </summary>
-    /// <param name="matchId">
+    /// <param name="sessionId">
     /// The match identifier.
     /// </param>
     /// <param name="token">
@@ -67,19 +69,5 @@ public interface IMatchSessionsCache
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public ValueTask<IMatchSession?> RemoveAsync(MatchId matchId, CancellationToken token);
-
-    /// <summary>
-    /// Removes all cached sessions.
-    /// </summary>
-    /// <param name="token">
-    /// The cancellation token.
-    /// </param>
-    /// <returns>
-    /// The sessions removed from the cache.
-    /// </returns>
-    /// <exception cref="OperationCanceledException">
-    /// <paramref name="token"/> requested cancellation.
-    /// </exception>
-    public ValueTask<IEnumerable<IMatchSession>> ClearAsync(CancellationToken token);
+    public ValueTask<IMatchSession?> RemoveAsync(MatchSessionId sessionId, CancellationToken token);
 }

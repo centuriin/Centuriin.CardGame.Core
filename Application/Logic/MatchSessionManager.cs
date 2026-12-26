@@ -5,10 +5,8 @@ using Centuriin.CardGame.Core.Infrastructure.Storage.Abstractions;
 namespace Centuriin.CardGame.Core.Application.Logic;
 
 /// <inheritdoc cref="IMatchSessionManager"/>
-public sealed class MatchSessionManager : IMatchSessionManager, IAsyncDisposable
+public sealed class MatchSessionManager : IMatchSessionManager
 {
-    private bool _disposed;
-
     private readonly IMatchSessionFactory _factory;
     private readonly IMatchSessionsCache _cache;
 
@@ -35,13 +33,19 @@ public sealed class MatchSessionManager : IMatchSessionManager, IAsyncDisposable
     }
 
     /// <inheritdoc/>
-    public async Task<IMatchSession> OpenAsync(MatchId matchId, CancellationToken token)
+    public ValueTask<IMatchSession?> FindAsync(MatchSessionId sessionId, CancellationToken token)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
         token.ThrowIfCancellationRequested();
 
-        if (await _cache.FindAsync(matchId, token) is { })
+        return _cache.FindAsync(sessionId, token);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IMatchSession> OpenAsync(MatchId matchId, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+
+        if (await _cache.FindMatchRelatedAsync(matchId, token) is { })
         {
             throw new InvalidOperationException(
                 $"Session {matchId.Value} is already open.");
@@ -63,45 +67,30 @@ public sealed class MatchSessionManager : IMatchSessionManager, IAsyncDisposable
     }
 
     /// <inheritdoc/>
-    public async Task CloseAsync(MatchId matchId, CancellationToken token)
+    public async Task CloseAsync(MatchSessionId sessionId, CancellationToken token)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
         token.ThrowIfCancellationRequested();
 
-        var session = await _cache.RemoveAsync(matchId, token)
-            ?? throw new InvalidOperationException(
-                $"Session {matchId.Value} is not open.");
+        var session = await _cache.RemoveAsync(sessionId, token);
 
-        await DisposeIfPossibleAsync(session);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask<IMatchSession?> FindAsync(MatchId matchId, CancellationToken token)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        token.ThrowIfCancellationRequested();
-
-        return _cache.FindAsync(matchId, token);
-    }
-
-    /// <inheritdoc/>
-    public async ValueTask DisposeAsync()
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        var sessions = await _cache.ClearAsync(CancellationToken.None);
-
-        foreach (var session in sessions)
+        if (session is not null)
         {
             await DisposeIfPossibleAsync(session);
         }
+    }
 
-        _disposed = true;
+    /// <inheritdoc/>
+    public async Task CloseAsync(MatchId matchId, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+
+        var session = await _cache.FindMatchRelatedAsync(matchId, token);
+
+        if (session is not null)
+        {
+            await _cache.RemoveAsync(session.Id, token);
+            await DisposeIfPossibleAsync(session);
+        }
     }
 
     private static async Task DisposeIfPossibleAsync(IMatchSession session)

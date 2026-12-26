@@ -49,7 +49,7 @@ public static partial class ApplicationRegistrations
         this ApplicationHandlersBuilder builder)
         => builder
             .Add<MasterMatchJournalHandler>()
-            .Add<MatchAbortedEvent, MasterMatchAbortedHandler>();
+            .Add<MatchEngineFailedEvent, MasterMatchEngineFailedHandler>();
 
     private static IServiceCollection AddStartups(this IServiceCollection services) =>
         services

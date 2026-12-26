@@ -22,6 +22,9 @@ internal sealed class ScopedMatchSession : IOwnedMatchSession
     public MatchId MatchId => _session.MatchId;
 
     /// <inheritdoc/>
+    public MatchSessionId Id => _session.Id;
+
+    /// <inheritdoc/>
     public IReadOnlyMatchState State => _session.State;
 
     /// <inheritdoc/>
