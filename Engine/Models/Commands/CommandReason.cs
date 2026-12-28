@@ -15,27 +15,32 @@ public abstract class CommandReason
     public const int NONE = 0;
 
     /// <summary>
+    /// The unexpected exception.
+    /// </summary>
+    public const int EXCEPTION = 1;
+
+    /// <summary>
     /// The match has not started yet.
     /// </summary>
-    public const int MATCH_NOT_STARTED = 1;
+    public const int MATCH_NOT_STARTED = 2;
 
     /// <summary>
     /// The match has finished.
     /// </summary>
-    public const int MATCH_FINISHED = 2;
+    public const int MATCH_FINISHED = 3;
 
     /// <summary>
     /// The match was aborted.
     /// </summary>
-    public const int MATCH_ABORTED = 3;
+    public const int MATCH_ABORTED = 4;
 
     /// <summary>
     /// The actor was not found among the players.
     /// </summary>
-    public const int UNKNOWN_ACTOR = 4;
+    public const int UNKNOWN_ACTOR = 5;
 
     /// <summary>
     /// The actor is not the active player.
     /// </summary>
-    public const int NOT_ACTIVE_PLAYER = 5;
+    public const int NOT_ACTIVE_PLAYER = 6;
 }

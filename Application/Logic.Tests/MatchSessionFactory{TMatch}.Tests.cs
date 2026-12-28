@@ -25,7 +25,7 @@ using ILoadingAccessor = IMatchContextAccessor<MatchLoadingContextRequest, Match
 using IMatchDispatcher = IApplicationDispatcher<IMatchApplicationEvent>;
 using IRestorationAccessor =
     IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>;
-using ISessionLogger = ICoreLogger<MatchSession>;
+using ISessionLogger = ICoreLogger<OwnedMatchSession>;
 
 public sealed class MatchSessionFactoryTests
 {

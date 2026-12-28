@@ -28,7 +28,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     private readonly IMatchLoadingContextAccessor _loadingContextAccessor;
     private readonly IMatchRestorationContextAccessor _restorationContextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
-    private readonly ICoreLogger<MatchSession> _logger;
+    private readonly ICoreLogger<OwnedMatchSession> _logger;
 
     /// <summary>
     /// Creates a <see cref="MatchSessionFactory{TMatch}"/>.
@@ -62,7 +62,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
         IMatchLoadingContextAccessor loadingContextAccessor,
         IMatchRestorationContextAccessor restorationContextAccessor,
         IApplicationDispatcher<IMatchApplicationEvent> dispatcher,
-        ICoreLogger<MatchSession> logger)
+        ICoreLogger<OwnedMatchSession> logger)
     {
         ArgumentNullException.ThrowIfNull(gameFactory);
         _matchFactory = gameFactory;
@@ -100,9 +100,11 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
             loader.Load(match, context);
         }
 
-        var session = new MatchSession(
-            match,
-            _restorationContextAccessor,
+        var session = new OwnedMatchSession(
+            new MatchSession(
+                match,
+                _restorationContextAccessor,
+                _dispatcher),
             _dispatcher,
             _logger);
 
