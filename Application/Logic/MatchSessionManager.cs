@@ -7,7 +7,7 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 /// <inheritdoc cref="IMatchSessionManager"/>
 public sealed class MatchSessionManager : IMatchSessionManager
 {
-    private readonly IMatchSessionFactory _factory;
+    private readonly IOwnedMatchSessionFactory _factory;
     private readonly IMatchSessionsCache _cache;
 
     /// <summary>
@@ -23,7 +23,7 @@ public sealed class MatchSessionManager : IMatchSessionManager
     /// <paramref name="factory"/> or <paramref name="cache"/> is
     /// <see langword="null"/>.
     /// </exception>
-    public MatchSessionManager(IMatchSessionFactory factory, IMatchSessionsCache cache)
+    public MatchSessionManager(IOwnedMatchSessionFactory factory, IMatchSessionsCache cache)
     {
         ArgumentNullException.ThrowIfNull(factory);
         _factory = factory;
@@ -73,9 +73,9 @@ public sealed class MatchSessionManager : IMatchSessionManager
 
         var session = await _cache.RemoveAsync(sessionId, token);
 
-        if (session is not null)
+        if (session is IOwnedMatchSession owned)
         {
-            await DisposeIfPossibleAsync(session);
+            await owned.DisposeAsync();
         }
     }
 
@@ -89,19 +89,11 @@ public sealed class MatchSessionManager : IMatchSessionManager
         if (session is not null)
         {
             await _cache.RemoveAsync(session.Id, token);
-            await DisposeIfPossibleAsync(session);
-        }
-    }
 
-    private static async Task DisposeIfPossibleAsync(IMatchSession session)
-    {
-        if (session is IAsyncDisposable asyncDisposable)
-        {
-            await asyncDisposable.DisposeAsync();
-        }
-        else if (session is IDisposable disposable)
-        {
-            disposable.Dispose();
+            if (session is IOwnedMatchSession owned)
+            {
+                await owned.DisposeAsync();
+            }
         }
     }
 }

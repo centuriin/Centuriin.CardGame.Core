@@ -28,7 +28,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     private readonly IMatchLoadingContextAccessor _loadingContextAccessor;
     private readonly IMatchRestorationContextAccessor _restorationContextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
-    private readonly ICoreLogger<OwnedMatchSession> _logger;
+    private readonly ICoreLogger<MatchSession> _logger;
 
     /// <summary>
     /// Creates a <see cref="MatchSessionFactory{TMatch}"/>.
@@ -62,7 +62,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
         IMatchLoadingContextAccessor loadingContextAccessor,
         IMatchRestorationContextAccessor restorationContextAccessor,
         IApplicationDispatcher<IMatchApplicationEvent> dispatcher,
-        ICoreLogger<OwnedMatchSession> logger)
+        ICoreLogger<MatchSession> logger)
     {
         ArgumentNullException.ThrowIfNull(gameFactory);
         _matchFactory = gameFactory;
@@ -84,7 +84,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
     }
 
     /// <inheritdoc/>
-    public async Task<IOwnedMatchSession> CreateAsync(
+    public async Task<IMatchSession> CreateAsync(
         MatchId matchId,
         CancellationToken token)
     {
@@ -92,7 +92,7 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
 
         var match = _matchFactory.Create<TMatch>(matchId);
 
-        var context = 
+        var context =
             await _loadingContextAccessor.GetContextAsync(new(match.Id), token);
 
         foreach (var loader in _loaders)
@@ -100,24 +100,14 @@ public sealed class MatchSessionFactory<TMatch> : IMatchSessionFactory
             loader.Load(match, context);
         }
 
-        var session = new OwnedMatchSession(
-            new MatchSession(
-                match,
-                _restorationContextAccessor,
-                _dispatcher),
+        var session = new MatchSession(
+            match,
+            _restorationContextAccessor,
             _dispatcher,
             _logger);
 
-        try
-        {
-            await session.SynchronizeAsync(token);
+        await session.SynchronizeAsync(token);
 
-            return session;
-        }
-        catch
-        {
-            await session.DisposeAsync();
-            throw;
-        }
+        return session;
     }
 }

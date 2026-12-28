@@ -36,6 +36,8 @@ public interface IMatchSession
     /// </summary>
     public MatchVersion Version { get; }
 
+    public bool IsFailed { get; }
+
     /// <summary>
     /// Starts a created match and publishes a startup notification.
     /// </summary>

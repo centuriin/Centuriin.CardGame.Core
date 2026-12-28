@@ -9,7 +9,7 @@ namespace Centuriin.CardGame.Core.Extensions.DependencyInjection;
 /// <summary>
 /// Creates and loads a session in its own service scope.
 /// </summary>
-internal sealed class ScopedMatchSessionFactory : IMatchSessionFactory
+internal sealed class ScopedMatchSessionFactory : IOwnedMatchSessionFactory
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
@@ -46,7 +46,7 @@ internal sealed class ScopedMatchSessionFactory : IMatchSessionFactory
             var provider = scope.ServiceProvider;
 
             var factory =
-                provider.GetRequiredKeyedService<IMatchSessionFactory>(ServiceKeys.SCOPED);
+                provider.GetRequiredKeyedService<IOwnedMatchSessionFactory>(ServiceKeys.SCOPED);
 
             var session = new ScopedMatchSession(
                 scope,

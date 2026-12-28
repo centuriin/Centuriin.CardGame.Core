@@ -36,9 +36,9 @@ public static partial class ApplicationRegistrations
             .AddStartups()
             .AddContexts()
 
-            .AddKeyedScoped<
+            .AddScoped<
                 IMatchSessionFactory,
-                MatchSessionFactory<MasterMatch>>(ServiceKeys.SCOPED)
+                MatchSessionFactory<MasterMatch>>()
 
             .AddScoped<IMatchDescriptionsCreator, MatchDescriptionsCreator>()
 

@@ -30,6 +30,9 @@ internal sealed class ScopedMatchSession : IOwnedMatchSession
     /// <inheritdoc/>
     public MatchVersion Version => _session.Version;
 
+    /// <inheritdoc/>
+    public bool IsFailed => _session.IsFailed;
+
     /// <summary>
     /// Creates a <see cref="ScopedMatchSession"/>.
     /// </summary>

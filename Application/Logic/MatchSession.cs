@@ -1,6 +1,7 @@
 ﻿using Centuriin.CardGame.Core.Application.Models;
 using Centuriin.CardGame.Core.Application.Models.Events;
 using Centuriin.CardGame.Core.Engine.Logic.Context;
+using Centuriin.CardGame.Core.Engine.Logic.Observability.Logging;
 using Centuriin.CardGame.Core.Engine.Models;
 using Centuriin.CardGame.Core.Engine.Models.Commands;
 using Centuriin.CardGame.Core.Engine.Models.Context;
@@ -21,6 +22,7 @@ public sealed class MatchSession : IMatchSession
     private readonly IMatch _match;
     private readonly IMatchRestorationContextAccessor _restorationContextAccessor;
     private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
+    private readonly ICoreLogger<MatchSession> _logger;
 
     /// <inheritdoc/>
     public MatchId MatchId => _match.Id;
@@ -34,6 +36,9 @@ public sealed class MatchSession : IMatchSession
     /// <inheritdoc/>
     public MatchVersion Version => _match.Version;
 
+    /// <inheritdoc/>
+    public bool IsFailed { get; private set; }
+
     /// <summary>
     /// Creates a <see cref="MatchSession"/>.
     /// </summary>
@@ -46,14 +51,19 @@ public sealed class MatchSession : IMatchSession
     /// <param name="dispatcher">
     /// The dispatcher used to publish application notifications.
     /// </param>
+    /// <param name="logger">
+    /// Logger.
+    /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="match"/>, <paramref name="restorationContextAccessor"/>,
-    /// <paramref name="dispatcher"/> is <see langword="null"/>.
+    /// <paramref name="dispatcher"/> or <paramref name="logger"/>
+    /// is <see langword="null"/>.
     /// </exception>
     public MatchSession(
         IMatch match,
         IMatchRestorationContextAccessor restorationContextAccessor,
-        IApplicationDispatcher<IMatchApplicationEvent> dispatcher)
+        IApplicationDispatcher<IMatchApplicationEvent> dispatcher,
+        ICoreLogger<MatchSession> logger)
     {
         ArgumentNullException.ThrowIfNull(match);
         _match = match;
@@ -63,6 +73,9 @@ public sealed class MatchSession : IMatchSession
 
         ArgumentNullException.ThrowIfNull(dispatcher);
         _dispatcher = dispatcher;
+
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -70,33 +83,43 @@ public sealed class MatchSession : IMatchSession
     {
         token.ThrowIfCancellationRequested();
 
-        if (_match.State.Status is not MatchStatus.Created)
+        ThrowIfFailed();
+
+        try
         {
-            return;
+            if (_match.State.Status is not MatchStatus.Created)
+            {
+                return;
+            }
+
+            var engineResult = _match.Start();
+
+            switch (engineResult)
+            {
+                case ExecutedResult executed:
+                    await _dispatcher.PublishAsync(
+                        new MatchRunningEvent(_match.Id, executed.Batch),
+                        token);
+                    break;
+
+                case PreparedResult prepared:
+                    await _dispatcher.PublishAsync(
+                        new MatchPreparedEvent(_match.Id, prepared.MatchVersion),
+                        token);
+
+                    break;
+
+                default:
+                    throw new InvalidOperationException(
+                        $"Engine result type {engineResult.GetType().Name}" +
+                        " can't be handled.");
+            }
         }
-
-        var engineResult = _match.Start();
-
-        switch (engineResult)
+        catch (EngineException ex)
         {
-            case ExecutedResult executed:
-                await _dispatcher.PublishAsync(
-                    new MatchRunningEvent(_match.Id, executed.Batch),
-                    token);
-                break;
-
-            case PreparedResult prepared:
-                await _dispatcher.PublishAsync(
-                    new MatchPreparedEvent(_match.Id, prepared.MatchVersion),
-                    token);
-
-                break;
-
-            default:
-                throw new InvalidOperationException(
-                    $"Engine result type {engineResult.GetType().Name}" +
-                    " can't be handled.");
+            await ProduceEngineFailedEventAsync(ex, token);
         }
+        
     }
 
     /// <inheritdoc/>
@@ -108,45 +131,56 @@ public sealed class MatchSession : IMatchSession
 
         token.ThrowIfCancellationRequested();
 
-        var engineResult = _match.Execute(command);
+        ThrowIfFailed();
 
-        switch (engineResult)
+        try
         {
-            case ExecutedResult executed:
-                await _dispatcher.PublishAsync(
-                    new NewMatchEventsBatchCreatedEvent(_match.Id, executed.Batch),
-                    token);
+            var engineResult = _match.Execute(command);
 
-                return new(CommandStatus.Executed, executed.MatchVersion);
+            switch (engineResult)
+            {
+                case ExecutedResult executed:
+                    await _dispatcher.PublishAsync(
+                        new NewMatchEventsBatchCreatedEvent(_match.Id, executed.Batch),
+                        token);
 
-            case RejectedResult rejected:
-                await _dispatcher.PublishAsync(
-                    new MatchCommandDeclinedEvent(
-                        _match.Id,
+                    return new(CommandStatus.Executed, executed.MatchVersion);
+
+                case RejectedResult rejected:
+                    await _dispatcher.PublishAsync(
+                        new MatchCommandDeclinedEvent(
+                            _match.Id,
+                            rejected.MatchVersion,
+                            command,
+                            rejected.StatusCode),
+                        token);
+
+                    return new(
+                        CommandStatus.Rejected,
                         rejected.MatchVersion,
-                        command,
-                        rejected.StatusCode),
-                    token);
+                        rejected.StatusCode);
 
-                return new(
-                    CommandStatus.Rejected,
-                    rejected.MatchVersion,
-                    rejected.StatusCode);
+                case PreparedResult prepared:
+                    await _dispatcher.PublishAsync(
+                        new MatchCommandPreparedEvent(
+                            _match.Id,
+                            prepared.MatchVersion,
+                            command),
+                        token);
 
-            case PreparedResult prepared:
-                await _dispatcher.PublishAsync(
-                    new MatchCommandPreparedEvent(
-                        _match.Id,
-                        prepared.MatchVersion,
-                        command),
-                    token);
+                    return new(CommandStatus.Prepared, prepared.MatchVersion);
 
-                return new(CommandStatus.Prepared, prepared.MatchVersion);
+                default:
+                    throw new InvalidOperationException(
+                        $"Engine result type {engineResult.GetType().Name}" +
+                        " can't be handled.");
+            }
+        }
+        catch (EngineException ex)
+        {
+            await ProduceEngineFailedEventAsync(ex, token);
 
-            default:
-                throw new InvalidOperationException(
-                    $"Engine result type {engineResult.GetType().Name}" +
-                    " can't be handled.");
+            return new(CommandStatus.Rejected, Version, CommandReason.EXCEPTION);
         }
     }
 
@@ -155,19 +189,51 @@ public sealed class MatchSession : IMatchSession
     {
         token.ThrowIfCancellationRequested();
 
-        var context = await _restorationContextAccessor.GetContextAsync(
-            new(MatchId, Version),
-            token);
+        ThrowIfFailed();
 
-        if (context.Batches.Count == 0)
+        try
         {
-            return;
+            var context = await _restorationContextAccessor.GetContextAsync(
+                new(MatchId, Version),
+                token);
+
+            if (context.Batches.Count == 0)
+            {
+                return;
+            }
+
+            _match.Apply(context.Batches);
+
+            await _dispatcher.PublishAsync(
+                new MatchRestoredEvent(_match.Id, _match.Version),
+                token);
+        }
+        catch (EngineException ex)
+        {
+            await ProduceEngineFailedEventAsync(ex, token);
         }
 
-        _match.Apply(context.Batches);
+    }
+
+    private void ThrowIfFailed()
+    {
+        if (IsFailed)
+        {
+            throw new InvalidOperationException(
+                "Session was failed and can't be used more.");
+        }
+    }
+
+    private async Task ProduceEngineFailedEventAsync(
+        EngineException exception,
+        CancellationToken token)
+    {
+        IsFailed = true;
+
+        _logger.LogError(exception, "Engine error was throwing.");
 
         await _dispatcher.PublishAsync(
-            new MatchRestoredEvent(_match.Id, _match.Version),
+            new MatchEngineFailedEvent(MatchId, Version, Id, exception),
             token);
     }
 }

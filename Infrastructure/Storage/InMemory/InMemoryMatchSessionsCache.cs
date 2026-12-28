@@ -117,22 +117,13 @@ public sealed class InMemoryMatchSessionsCache :
         
         foreach (var session in sessions.Values)
         {
-            await DisposeIfPossibleAsync(session);
+            if (session is IOwnedMatchSession owned)
+            {
+                await owned.DisposeAsync();
+            }
         }
 
         _sessions.Clear();
         _matchSessionsMap.Clear();
-    }
-
-    private static async Task DisposeIfPossibleAsync(IMatchSession session)
-    {
-        if (session is IAsyncDisposable asyncDisposable)
-        {
-            await asyncDisposable.DisposeAsync();
-        }
-        else if (session is IDisposable disposable)
-        {
-            disposable.Dispose();
-        }
     }
 }

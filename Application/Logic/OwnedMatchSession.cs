@@ -12,34 +12,13 @@ namespace Centuriin.CardGame.Core.Application.Logic;
 public sealed class OwnedMatchSession : IOwnedMatchSession
 {
     private bool _disposed;
-    private bool _isFailed;
 
     private readonly IMatchSession _session;
-    private readonly IApplicationDispatcher<IMatchApplicationEvent> _dispatcher;
-    private readonly ICoreLogger<OwnedMatchSession> _logger;
 
-    private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly SemaphoreSlim _semaphore = new(initialCount: 1, maxCount: 1);
 
     private readonly Activity? _activity;
     private readonly ActivityContext _activityContext;
-
-    public OwnedMatchSession(
-        IMatchSession session,
-        IApplicationDispatcher<IMatchApplicationEvent> dispatcher,
-        ICoreLogger<OwnedMatchSession> logger)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        _session = session;
-
-        ArgumentNullException.ThrowIfNull(dispatcher);
-        _dispatcher = dispatcher;
-
-        ArgumentNullException.ThrowIfNull(logger);
-        _logger = logger;
-
-        _activity = Telemetry.StartMatchSessionActivity(this);
-        _activityContext = _activity?.Context ?? default;
-    }
 
     /// <inheritdoc/>
     public MatchSessionId Id => _session.Id;
@@ -54,6 +33,18 @@ public sealed class OwnedMatchSession : IOwnedMatchSession
     public MatchVersion Version => _session.Version;
 
     /// <inheritdoc/>
+    public bool IsFailed => _session.IsFailed;
+
+    public OwnedMatchSession(IMatchSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        _session = session;
+
+        _activity = Telemetry.StartMatchSessionActivity(this);
+        _activityContext = _activity?.Context ?? default;
+    }
+
+    /// <inheritdoc/>
     public async Task StartAsync(CancellationToken token)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -62,17 +53,11 @@ public sealed class OwnedMatchSession : IOwnedMatchSession
 
         await _semaphore.WaitAsync(token);
 
-        ThrowIfFailed();
-
         try
         {
             using var _ = Telemetry.StartMatchActivity(_session.MatchId, _activityContext);
 
             await _session.StartAsync(token);
-        }
-        catch (EngineException ex)
-        {
-            await ProduceEngineFailedEventAsync(ex, token);
         }
         finally
         {
@@ -93,19 +78,11 @@ public sealed class OwnedMatchSession : IOwnedMatchSession
 
         await _semaphore.WaitAsync(token);
 
-        ThrowIfFailed();
-
         try
         {
             using var _ = Telemetry.StartCommandActivity(command, _activityContext);
 
             return await _session.ExecuteAsync(command, token);
-        }
-        catch (EngineException ex)
-        {
-            await ProduceEngineFailedEventAsync(ex, token);
-
-            return new(CommandStatus.Rejected, Version, CommandReason.EXCEPTION);
         }
         finally
         {
@@ -122,15 +99,9 @@ public sealed class OwnedMatchSession : IOwnedMatchSession
 
         await _semaphore.WaitAsync(token);
 
-        ThrowIfFailed();
-
         try
         {
             await _session.SynchronizeAsync(token);
-        }
-        catch (EngineException ex)
-        {
-            await ProduceEngineFailedEventAsync(ex, token);
         }
         finally
         {
@@ -158,27 +129,5 @@ public sealed class OwnedMatchSession : IOwnedMatchSession
         Dispose();
 
         return ValueTask.CompletedTask;
-    }
-
-    private void ThrowIfFailed()
-    {
-        if (_isFailed)
-        {
-            throw new InvalidOperationException(
-                "Session was failed and can't be used more.");
-        }
-    }
-
-    private async Task ProduceEngineFailedEventAsync(
-        EngineException exception,
-        CancellationToken token)
-    {
-        _isFailed = true;
-
-        _logger.LogError(exception, "Engine error was throwing.");
-
-        await _dispatcher.PublishAsync(
-            new MatchEngineFailedEvent(MatchId, Version, Id, exception),
-            token);
     }
 }

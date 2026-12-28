@@ -31,7 +31,7 @@ public interface IMatchSessionFactory
     /// <exception cref="OperationCanceledException">
     /// <paramref name="token"/> requested cancellation.
     /// </exception>
-    public Task<IOwnedMatchSession> CreateAsync(
+    public Task<IMatchSession> CreateAsync(
         MatchId matchId,
         CancellationToken token);
 }

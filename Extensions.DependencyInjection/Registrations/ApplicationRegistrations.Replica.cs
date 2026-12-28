@@ -29,9 +29,9 @@ public static partial class ApplicationRegistrations
         ArgumentNullException.ThrowIfNull(services);
 
         return services
-            .AddKeyedScoped<
+            .AddScoped<
                 IMatchSessionFactory,
-                MatchSessionFactory<ReplicaMatch>>(ServiceKeys.SCOPED)
+                MatchSessionFactory<ReplicaMatch>>()
 
             .AddKeyedScoped(
                 typeof(IMatchContextAccessor<,>),

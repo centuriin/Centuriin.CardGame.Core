@@ -108,7 +108,12 @@ public static partial class ApplicationRegistrations
                 typeof(IMatchContextAccessor<,>),
                 typeof(ScopedGameContextAccessor<,>))
 
-            .AddSingleton<IMatchSessionFactory, ScopedMatchSessionFactory>()
+            .AddSingleton<
+                IOwnedMatchSessionFactory, 
+                ScopedMatchSessionFactory>()
+            .AddKeyedScoped<
+                IOwnedMatchSessionFactory, 
+                OwnedMatchSessionFactory>(ServiceKeys.SCOPED)
 
             .AddSingleton<IMatchSessionManager, MatchSessionManager>();
     }

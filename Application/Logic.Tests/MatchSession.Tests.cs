@@ -22,7 +22,7 @@ using Xunit;
 namespace Centuriin.CardGame.Core.Application.Logic.Tests;
 
 using IMatchDispatcher = IApplicationDispatcher<IMatchApplicationEvent>;
-using ISessionLogger = ICoreLogger<MatchSession>;
+using ISessionLogger = ICoreLogger<OwnedMatchSession>;
 using IRestorationAccessor =
     IMatchContextAccessor<MatchRestorationContextRequest, MatchRestorationContext>;
 
@@ -48,11 +48,10 @@ public sealed class MatchSessionTests
             .Returns(state);
 
         // Act
-        using var session = new MatchSession(
+        var session = new MatchSession(
             match.Object,
             Mock.Of<IRestorationAccessor>(MockBehavior.Strict),
-            Mock.Of<IMatchDispatcher>(MockBehavior.Strict),
-            Mock.Of<ISessionLogger>());
+            Mock.Of<IMatchDispatcher>(MockBehavior.Strict));
 
         // Assert
         session.MatchId.Should().Be(matchId);
